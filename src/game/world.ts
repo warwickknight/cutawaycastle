@@ -1,6 +1,6 @@
 import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, Staircase } from './types';
 
-export const WORLD_WIDTH = 1180;
+export const WORLD_WIDTH = 1760;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -95,6 +95,7 @@ export const ROOMS: RoomDef[] = [
       { x: 642, y: 252 },
     ],
     decor: [
+      { kind: 'page_bed', x: 426, y: 304, w: 26, h: 16 },
       { kind: 'hearth', x: 452, y: 266, w: 54, h: 54 },
       { kind: 'banner', x: 522, y: 218, color: '#a82834' },
       { kind: 'banner', x: 566, y: 218, color: '#2b4d82' },
@@ -215,18 +216,55 @@ export const ROOMS: RoomDef[] = [
       { kind: 'barrel', x: 204, y: 532 },
     ],
   },
+  // ---- Day 2 Sunlit Warwick Castle Grounds (East of Barbican) ----
+  {
+    id: 'bailey',
+    name: "Outer Bailey & Ethelfleda's Mound",
+    subtitle: 'Tournament Pavilion & Castle Forge',
+    bounds: { x: 1100, y: 200, w: 320, h: 240 },
+    wallColor: '#2d4732',
+    wallAccent: '#3d6143',
+    floorColor: '#3d6338',
+    ambientLight: 'rgba(255, 235, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'forge', x: 1132, y: 400, w: 46, h: 40 },
+      { kind: 'pavilion', x: 1226, y: 368, w: 86, h: 72 },
+      { kind: 'banner', x: 1364, y: 382, color: '#a82834' },
+    ],
+  },
+  {
+    id: 'mill',
+    name: 'The Avon Castle Mill & Wharf',
+    subtitle: 'Waterwheel & Royal Provision Barge',
+    bounds: { x: 1420, y: 200, w: 320, h: 240 },
+    wallColor: '#28404a',
+    wallAccent: '#355663',
+    floorColor: '#5c4734',
+    ambientLight: 'rgba(255, 235, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'mill_house', x: 1468, y: 344, w: 96, h: 96 },
+      { kind: 'waterwheel', x: 1584, y: 416 },
+      { kind: 'barge', x: 1650, y: 432, w: 72, h: 20 },
+    ],
+  },
 ];
 
 export const PLATFORMS: Platform[] = [
-  // Outer castle walls (left & far right)
+  // Outer castle walls (left & Barbican east wall with Day 2 Grounds Gate at y=394..440!)
   { x: 80, y: 80, w: 12, h: 492, style: 'stone' },
-  { x: 1088, y: 80, w: 12, h: 372, style: 'stone' },
+  { x: 1088, y: 80, w: 12, h: 314, style: 'stone' },
+  // Castle Grounds Gate (opens when Pip wakes up on Day 2 Morning!)
+  { x: 1088, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
+  // Far-east riverbank boundary at edge of Avon Mill Wharf
+  { x: 1740, y: 200, w: 12, h: 252, style: 'stone' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
 
-  // Ground foundation slab (y = 440..452) with West Dungeon stairwell opening at x=92..136
-  { x: 136, y: 440, w: 964, h: 12, style: 'stone' },
+  // Ground foundation slab (y = 440..452) extending all the way through the Outer Grounds!
+  { x: 136, y: 440, w: 1616, h: 12, style: 'stone' },
   { x: 92, y: 440, w: 44, h: 6, oneWay: true, style: 'stone' },
 
   // Caesar's Tower Dungeon bottom floor & right wall
@@ -306,6 +344,16 @@ export const PLATFORMS: Platform[] = [
   { x: 868, y: 414, w: 56, h: 6, oneWay: true, style: 'stone' },
   { x: 804, y: 388, w: 52, h: 6, oneWay: true, style: 'wood' },
   { x: 866, y: 362, w: 76, h: 6, oneWay: true, style: 'stone' },
+
+  // Day 2 Outer Bailey & Ethelfleda's Mound: forge -> pavilion beam -> Mound crest (holds Forged Winch Pin!)
+  { x: 1188, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
+  { x: 1244, y: 386, w: 68, h: 6, oneWay: true, style: 'rafter' },
+  { x: 1316, y: 358, w: 72, h: 6, oneWay: true, style: 'stone' },
+
+  // Day 2 Avon Castle Mill: mill porch -> waterwheel pier -> high grain loft (holds Royal Feast Basket!)
+  { x: 1472, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
+  { x: 1538, y: 386, w: 62, h: 6, oneWay: true, style: 'rafter' },
+  { x: 1478, y: 358, w: 78, h: 6, oneWay: true, style: 'rafter' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -568,6 +616,30 @@ export const INITIAL_NPCS: NPC[] = [
     facing: 1,
     roomId: 'ramparts',
   },
+  // ---- Day 2 Castle Grounds NPCs ----
+  {
+    id: 'hal',
+    name: 'Blacksmith Hal',
+    role: 'Master Castle Smith',
+    sprite: 'hal',
+    x: 1170,
+    y: 440,
+    facing: 1,
+    roomId: 'bailey',
+  },
+  {
+    id: 'ned',
+    name: 'Provisioner Ned',
+    role: 'Avon Mill & Feast Keeper',
+    sprite: 'ned',
+    x: 1456,
+    y: 440,
+    facing: 1,
+    patrolMinX: 1444,
+    patrolMaxX: 1482,
+    patrolSpeed: 10,
+    roomId: 'mill',
+  },
 ];
 
 export const HOTSPOTS: Hotspot[] = [
@@ -724,6 +796,65 @@ export const HOTSPOTS: Hotspot[] = [
     roomId: 'undercroft',
     kind: 'chest',
     icon: '🧨',
+  },
+  // ---- Day 1 -> Day 2 Sleep & Castle Grounds Hotspots ----
+  {
+    id: 'page_bed',
+    label: "Pip's Page Bed (Sleep)",
+    x: 424,
+    y: 298,
+    w: 28,
+    h: 22,
+    roomId: 'great_hall',
+    kind: 'lever',
+    icon: '🛏️',
+  },
+  {
+    id: 'grounds_gate',
+    label: 'Castle Grounds Gate',
+    x: 1074,
+    y: 396,
+    w: 26,
+    h: 44,
+    roomId: 'courtyard',
+    kind: 'grate',
+    icon: '🚪',
+    removedWhenFlag: 'isMorning',
+  },
+  {
+    id: 'gate_pin',
+    label: 'Forged Iron Winch Pin',
+    x: 1344,
+    y: 342,
+    w: 16,
+    h: 16,
+    roomId: 'bailey',
+    kind: 'item',
+    icon: '⚙️',
+    removedWhenFlag: 'foundGatePin',
+  },
+  {
+    id: 'outer_royal_gate',
+    label: 'Broken Outer Royal Gate',
+    x: 1384,
+    y: 396,
+    w: 28,
+    h: 44,
+    roomId: 'bailey',
+    kind: 'lever',
+    icon: '🏰',
+  },
+  {
+    id: 'feast_basket',
+    label: 'Royal Feast Basket',
+    x: 1506,
+    y: 342,
+    w: 18,
+    h: 16,
+    roomId: 'mill',
+    kind: 'item',
+    icon: '🥧',
+    removedWhenFlag: 'foundFeastBasket',
   },
 ];
 

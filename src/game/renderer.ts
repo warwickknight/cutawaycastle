@@ -86,12 +86,19 @@ export function renderWorld(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
-  // Deep twilight sky gradient
+  // Sky backdrop: Starlit Twilight (Day 1) vs Golden Elizabethan Morning (Day 2!)
   const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-  grad.addColorStop(0, '#0f0b1c');
-  grad.addColorStop(0.5, '#201633');
-  grad.addColorStop(0.82, '#3b2338');
-  grad.addColorStop(1, '#181320');
+  if (state.flags.isMorning) {
+    grad.addColorStop(0, '#3a78bd');
+    grad.addColorStop(0.55, '#78b8e8');
+    grad.addColorStop(0.86, '#f2d9a2');
+    grad.addColorStop(1, '#4b7048');
+  } else {
+    grad.addColorStop(0, '#0f0b1c');
+    grad.addColorStop(0.5, '#201633');
+    grad.addColorStop(0.82, '#3b2338');
+    grad.addColorStop(1, '#181320');
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
@@ -100,15 +107,15 @@ export function renderWorld(
   ctx.scale(state.zoom, state.zoom);
   ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
 
-  // Animated sky elements (stars, drifting clouds, moon halo, chimney smoke)
-  drawAnimatedSky(ctx, state.time);
+  // Animated sky elements (stars/moon on Day 1, golden sun & white clouds on Day 2!)
+  drawAnimatedSky(ctx, state.time, state.flags.isMorning);
 
   // Blit pre-baked 2x high-res cutaway castle architecture & staircases
   const castleBg = getStaticCastleCanvas();
   ctx.drawImage(castleBg, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
   // Animated River Avon shimmer & reflections
-  drawAnimatedRiver(ctx, state.time);
+  drawAnimatedRiver(ctx, state.time, state.flags.isMorning);
 
   // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
   for (const room of ROOMS) {
@@ -198,46 +205,68 @@ export function renderWorld(
   ctx.restore();
 }
 
-function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number): void {
-  // Subtle moon halo
-  const moonGrad = ctx.createRadialGradient(34, 48, 4, 34, 48, 38);
-  moonGrad.addColorStop(0, 'rgba(255, 240, 190, 0.25)');
-  moonGrad.addColorStop(1, 'rgba(255, 240, 190, 0)');
-  ctx.fillStyle = moonGrad;
-  ctx.fillRect(0, 10, 80, 80);
+function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number, isMorning: boolean): void {
+  if (isMorning) {
+    // Radiant golden morning sun & halo
+    const sunGrad = ctx.createRadialGradient(1320, 92, 8, 1320, 92, 90);
+    sunGrad.addColorStop(0, 'rgba(255, 248, 196, 0.72)');
+    sunGrad.addColorStop(0.5, 'rgba(255, 224, 130, 0.28)');
+    sunGrad.addColorStop(1, 'rgba(255, 224, 130, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(1220, 0, 200, 190);
 
-  // Crescent Tudor Moon (2x crisp)
-  ctx.save();
-  ctx.scale(0.5, 0.5);
-  px(ctx, 52, 82, 26, 26, '#fae8ad');
-  px(ctx, 56, 78, 18, 34, '#fae8ad');
-  px(ctx, 64, 78, 20, 24, '#161028');
-  px(ctx, 68, 84, 18, 20, '#161028');
-  ctx.restore();
+    px(ctx, 1304, 76, 32, 32, '#fff4b8');
+    px(ctx, 1308, 72, 24, 40, '#fff4b8');
+    px(ctx, 1300, 80, 40, 24, '#fff4b8');
 
-  // Twinkling stars
-  const stars = [
-    [18, 20], [64, 34], [116, 18], [174, 32], [238, 14], [306, 38], [374, 18],
-    [452, 20], [528, 14], [612, 30], [696, 18], [776, 34], [818, 62], [44, 78],
-    [146, 54], [280, 52], [352, 46], [798, 22],
-  ];
-  for (let i = 0; i < stars.length; i++) {
-    const [sx, sy] = stars[i];
-    const pulse = Math.sin(time * 2.8 + i * 1.9);
-    const col = pulse > 0.35 ? '#fff6d6' : pulse > -0.2 ? '#b8b0d4' : '#6c658a';
-    px(ctx, sx, sy, 1.5, 1.5, col);
-    if (pulse > 0.7 && i % 3 === 0) {
-      px(ctx, sx - 1, sy, 3.5, 0.5, '#fff6d6');
-      px(ctx, sx + 0.5, sy - 1, 0.5, 3.5, '#fff6d6');
+    // Bright fluffy white morning clouds drifting across the entire sky
+    for (let i = 0; i < 8; i++) {
+      const cx = ((i * 240 + time * (5 + (i % 3) * 1.4)) % (WORLD_WIDTH + 140)) - 70;
+      const cy = 26 + (i % 3) * 28;
+      px(ctx, cx, cy, 56, 8, 'rgba(255, 252, 242, 0.82)');
+      px(ctx, cx + 10, cy - 5, 36, 6, 'rgba(255, 255, 255, 0.9)');
     }
-  }
+  } else {
+    // Subtle moon halo
+    const moonGrad = ctx.createRadialGradient(34, 48, 4, 34, 48, 38);
+    moonGrad.addColorStop(0, 'rgba(255, 240, 190, 0.25)');
+    moonGrad.addColorStop(1, 'rgba(255, 240, 190, 0)');
+    ctx.fillStyle = moonGrad;
+    ctx.fillRect(0, 10, 80, 80);
 
-  // Slowly drifting twilight pixel clouds
-  for (let i = 0; i < 4; i++) {
-    const cx = ((i * 230 + time * (3 + i * 0.8)) % (WORLD_WIDTH + 120)) - 60;
-    const cy = 28 + (i % 2) * 26;
-    px(ctx, cx, cy, 46, 5, 'rgba(65, 48, 86, 0.45)');
-    px(ctx, cx + 8, cy - 3, 28, 4, 'rgba(78, 56, 98, 0.45)');
+    // Crescent Tudor Moon (2x crisp)
+    ctx.save();
+    ctx.scale(0.5, 0.5);
+    px(ctx, 52, 82, 26, 26, '#fae8ad');
+    px(ctx, 56, 78, 18, 34, '#fae8ad');
+    px(ctx, 64, 78, 20, 24, '#161028');
+    px(ctx, 68, 84, 18, 20, '#161028');
+    ctx.restore();
+
+    // Twinkling stars
+    const stars = [
+      [18, 20], [64, 34], [116, 18], [174, 32], [238, 14], [306, 38], [374, 18],
+      [452, 20], [528, 14], [612, 30], [696, 18], [776, 34], [818, 62], [44, 78],
+      [146, 54], [280, 52], [352, 46], [798, 22], [940, 24], [1060, 18], [1220, 32],
+    ];
+    for (let i = 0; i < stars.length; i++) {
+      const [sx, sy] = stars[i];
+      const pulse = Math.sin(time * 2.8 + i * 1.9);
+      const col = pulse > 0.35 ? '#fff6d6' : pulse > -0.2 ? '#b8b0d4' : '#6c658a';
+      px(ctx, sx, sy, 1.5, 1.5, col);
+      if (pulse > 0.7 && i % 3 === 0) {
+        px(ctx, sx - 1, sy, 3.5, 0.5, '#fff6d6');
+        px(ctx, sx + 0.5, sy - 1, 0.5, 3.5, '#fff6d6');
+      }
+    }
+
+    // Slowly drifting twilight pixel clouds
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 270 + time * (3 + i * 0.6)) % (WORLD_WIDTH + 120)) - 60;
+      const cy = 28 + (i % 2) * 26;
+      px(ctx, cx, cy, 46, 5, 'rgba(65, 48, 86, 0.45)');
+      px(ctx, cx + 8, cy - 3, 28, 4, 'rgba(78, 56, 98, 0.45)');
+    }
   }
 
   // Rising pixel smoke from Great Hall chimney (x = 474, y = 20)
@@ -246,7 +275,9 @@ function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number): void {
     const sx = 474 + Math.sin(t * 5 + i) * 6 + t * 14;
     const sy = 20 - t * 24;
     const sz = 4 + t * 5;
-    ctx.fillStyle = `rgba(175, 165, 185, ${(1 - t) * 0.35})`;
+    ctx.fillStyle = isMorning
+      ? `rgba(240, 236, 232, ${(1 - t) * 0.42})`
+      : `rgba(175, 165, 185, ${(1 - t) * 0.35})`;
     ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(sz), Math.round(sz * 0.7));
   }
 }
@@ -277,22 +308,27 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
   px(ctx, 434, 454, WORLD_WIDTH - 434, 4, '#213952');
 
   // Castle grassy embankment & retaining stone wall above the Avon
-  px(ctx, 48, 440, 1066, 12, '#243b28');
-  px(ctx, 54, 439, 1054, 3, '#395e3a');
-  px(ctx, 424, 448, 682, 8, '#3f3a47');
-  for (let rx = 426; rx < 1100; rx += 12) {
+  px(ctx, 48, 440, 1706, 12, '#2b4a2e');
+  px(ctx, 54, 439, 1694, 3, '#477a48');
+  px(ctx, 424, 448, 1326, 8, '#3f3a47');
+  for (let rx = 426; rx < 1742; rx += 12) {
     px(ctx, rx, 449, 10, 3, '#524b5c');
     px(ctx, rx + 5, 453, 10, 2, '#322e3a');
   }
 }
 
-function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number): void {
-  // Moonlight & torchlight water ripples on River Avon (right of dungeon bedrock)
-  for (let i = 0; i < 26; i++) {
-    const rx = 442 + ((i * 34 + Math.floor(time * (7 + (i % 3) * 2))) % (WORLD_WIDTH - 460));
+function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number, isMorning: boolean): void {
+  if (isMorning) {
+    // Bright sunlit turquoise tint over the River Avon
+    px(ctx, 434, 454, WORLD_WIDTH - 434, 156, 'rgba(42, 130, 178, 0.48)');
+  }
+  for (let i = 0; i < 36; i++) {
+    const rx = 442 + ((i * 38 + Math.floor(time * (8 + (i % 3) * 2))) % (WORLD_WIDTH - 460));
     const ry = 464 + (i % 6) * 14;
     const w = 10 + (i % 3) * 6;
-    const col = i % 4 === 0 ? '#4d7599' : '#2a4866';
+    const col = isMorning
+      ? i % 3 === 0 ? '#c4f0ff' : '#5cb6db'
+      : i % 4 === 0 ? '#4d7599' : '#2a4866';
     px(ctx, rx, ry, w, 1.5, col);
   }
 }
@@ -404,6 +440,25 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
       px(ctx, ax, y + 10, 6, 98, '#4f4b5e');
       px(ctx, ax + 6, y + 8, 42, 6, '#5c586e');
     }
+  } else if (room.id === 'bailey' || room.id === 'mill') {
+    // Open-air sunlit Warwick Castle Grounds (no indoor wall — sky shines straight through!)
+    if (room.id === 'bailey') {
+      // Ethelfleda's Mound (1068 grassy Norman Motte hill!)
+      for (let mx = 0; mx < 116; mx += 4) {
+        const mh = Math.sin((mx / 116) * Math.PI) * 74;
+        px(ctx, 1296 + mx, 440 - mh, 5, mh, '#2d5431');
+        px(ctx, 1296 + mx, 440 - mh, 5, 4, '#477d46');
+      }
+      // Low stone bailey fence
+      drawAshlarBlockArea(ctx, x, 426, w, 14, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
+    } else {
+      // Timber wharf pilings along the Avon Mill
+      px(ctx, x, 432, w, 8, '#6e472b');
+      px(ctx, x, 432, w, 2, '#9c6840');
+      for (let wx = x + 14; wx < x + w - 10; wx += 36) {
+        px(ctx, wx, 438, 6, 20, '#4a2e1b');
+      }
+    }
   } else if (room.id === 'solar') {
     // Rich crimson Tudor damask wallpaper + dark oak wainscoting!
     px(ctx, x, y, w, h, '#471e2b');
@@ -452,7 +507,13 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
   }
 
   // Timber ceiling joists (classic cutaway dollhouse cross-section!)
-  if (room.id !== 'battlements' && room.id !== 'ramparts' && room.id !== 'courtyard') {
+  if (
+    room.id !== 'battlements' &&
+    room.id !== 'ramparts' &&
+    room.id !== 'courtyard' &&
+    room.id !== 'bailey' &&
+    room.id !== 'mill'
+  ) {
     px(ctx, x, y, w, 4.5, '#291a14');
     px(ctx, x, y + 4.5, w, 1, '#543624');
     for (let jx = x + 10; jx < x + w - 8; jx += 24) {
@@ -701,6 +762,60 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         }
         break;
       }
+      case 'page_bed': {
+        // Pip's cozy timber page pallet & crimson quilt beside the Great Hall hearth!
+        px(ctx, d.x, d.y + 8, 26, 8, '#5e3b22');
+        px(ctx, d.x + 2, d.y + 4, 22, 6, '#a82834');
+        px(ctx, d.x + 2, d.y + 4, 22, 2, '#f5c851');
+        px(ctx, d.x + 3, d.y + 1, 8, 4, '#f4ead5'); // plump pillow
+        break;
+      }
+      case 'forge': {
+        // Castle Forge stone furnace & iron anvil
+        drawAshlarBlockArea(ctx, d.x, d.y, 32, 40, '#4f4959', '#625b6e', '#3a3542', '#231f29', 8, 5);
+        px(ctx, d.x + 6, d.y + 18, 20, 14, '#1c1218');
+        px(ctx, d.x + 36, d.y + 28, 14, 12, '#3d424f'); // anvil
+        px(ctx, d.x + 33, d.y + 25, 20, 5, '#697282');
+        break;
+      }
+      case 'pavilion': {
+        // Striped crimson & gold Tudor Jousting Pavilion Tent!
+        const pw = d.w ?? 86;
+        const ph = d.h ?? 72;
+        px(ctx, d.x + 4, d.y + 22, pw - 8, ph - 22, '#f2e6cf');
+        for (let sx = d.x + 4; sx < d.x + pw - 8; sx += 16) {
+          px(ctx, sx, d.y + 22, 8, ph - 22, '#a82834');
+        }
+        // Conical striped roof
+        for (let r = 0; r < 11; r++) {
+          const rw = pw - r * 7;
+          px(ctx, d.x + (pw - rw) / 2, d.y + 20 - r * 2, rw, 2.5, r % 2 === 0 ? '#a82834' : '#f5c851');
+        }
+        // Pennant flag at peak
+        px(ctx, d.x + pw / 2 - 1, d.y - 12, 2, 14, '#c89b46');
+        px(ctx, d.x + pw / 2 + 1, d.y - 12, 12, 5, '#f5c851');
+        break;
+      }
+      case 'mill_house': {
+        // Half-timbered Tudor Castle Mill on the River Avon!
+        const mw = d.w ?? 96;
+        const mh = d.h ?? 96;
+        px(ctx, d.x, d.y + 24, mw, mh - 24, '#e6d8be'); // wattle & daub plaster
+        // Dark Tudor oak timber framing
+        px(ctx, d.x, d.y + 24, 5, mh - 24, '#4d2f1c');
+        px(ctx, d.x + mw - 5, d.y + 24, 5, mh - 24, '#4d2f1c');
+        px(ctx, d.x + mw / 2 - 2, d.y + 24, 4, mh - 24, '#4d2f1c');
+        px(ctx, d.x, d.y + 56, mw, 4, '#4d2f1c');
+        // Pitched slate roof
+        for (let r = 0; r < 10; r++) {
+          px(ctx, d.x - 4 + r * 4, d.y + 22 - r * 2.4, mw + 8 - r * 8, 3, r % 2 === 0 ? '#572831' : '#6e343f');
+        }
+        // Mill window & arched doorway
+        px(ctx, d.x + 14, d.y + 34, 18, 16, '#2b2029');
+        px(ctx, d.x + 16, d.y + 36, 14, 12, '#d9a43b');
+        px(ctx, d.x + 62, d.y + 64, 20, 32, '#3d2415');
+        break;
+      }
     }
   }
 }
@@ -855,6 +970,35 @@ function drawAnimatedRoomDecor(
       px(ctx, d.x - 11, d.y - 38 + fl, 22, 16, '#f56e24');
       px(ctx, d.x - 7, d.y - 44 - fl * 0.5, 14, 18, '#ffd24d');
       px(ctx, d.x - 3, d.y - 36, 6, 10, '#ffffff');
+    } else if (d.kind === 'forge') {
+      const fl = Math.sin(time * 12) * 1.5;
+      px(ctx, d.x + 8, d.y + 24 + fl, 16, 8, '#f57c24');
+      px(ctx, d.x + 11, d.y + 26, 10, 5, '#fff099');
+    } else if (d.kind === 'waterwheel') {
+      // Animated turning wooden waterwheel splashing in the River Avon!
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(time * 1.1);
+      ctx.strokeStyle = '#6e4426';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * 24, Math.sin(a) * 24);
+        ctx.stroke();
+      }
+      ctx.restore();
+      px(ctx, d.x - 4, d.y - 4, 8, 8, '#3d2415');
+    } else if (d.kind === 'barge') {
+      const bob = Math.round(Math.sin(time * 2.5) * 2);
+      px(ctx, d.x, d.y + 8 + bob, 72, 12, '#5e3b22');
+      px(ctx, d.x + 4, d.y + 10 + bob, 64, 5, '#8c5a32');
+      px(ctx, d.x + 12, d.y + 2 + bob, 16, 8, '#d9a43b'); // supply crate
+      px(ctx, d.x + 36, d.y + 1 + bob, 14, 9, '#a82834'); // royal wine cask
     }
   }
 
@@ -872,7 +1016,7 @@ function drawDynamicDoors(ctx: CanvasRenderingContext2D, flags: GameFlags, time:
   for (const p of PLATFORMS) {
     if (!p.solidFlag || flags[p.solidFlag as keyof GameFlags]) continue;
 
-    if (p.solidFlag === 'unlockedGrate' || p.solidFlag === 'freedTom') {
+    if (p.solidFlag === 'unlockedGrate' || p.solidFlag === 'freedTom' || p.solidFlag === 'isMorning') {
       px(ctx, p.x, p.y, p.w, p.h, '#1c1e26');
       for (let gy = p.y; gy < p.y + p.h; gy += 7) {
         px(ctx, p.x, gy, p.w, 2, '#697282');
@@ -947,6 +1091,21 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       const col = fixed ? '#4cd97b' : powered ? '#f5c851' : '#d94148';
       px(ctx, h.x + 9, h.y + 9, 6, 6, col);
       px(ctx, h.x + 11, h.y + 11, 2, 2, '#ffffff');
+    } else if (h.id === 'gate_pin') {
+      const glint = Math.sin(time * 7) > 0 ? '#ffffff' : '#b8c4d4';
+      px(ctx, h.x + 2, h.y + 2 + bob, 12, 12, '#1a1118');
+      px(ctx, h.x + 4, h.y + 4 + bob, 8, 8, '#8f9bad');
+      px(ctx, h.x + 6, h.y + 6 + bob, 4, 4, glint);
+    } else if (h.id === 'feast_basket') {
+      px(ctx, h.x + 1, h.y + 5 + bob, 16, 10, '#1a1118');
+      px(ctx, h.x + 2, h.y + 6 + bob, 14, 8, '#b87d4b');
+      px(ctx, h.x + 4, h.y + 3 + bob, 10, 4, '#f5c851'); // golden pies!
+      px(ctx, h.x + 6, h.y + 1 + bob, 6, 3, '#a82834');
+    } else if (h.id === 'outer_royal_gate') {
+      const fixed = flags.repairedOuterGate;
+      px(ctx, h.x + 4, h.y, 20, 44, '#4d2f1c');
+      px(ctx, h.x + 6, h.y + 4, 16, 36, fixed ? '#6e472b' : '#2e1d16');
+      px(ctx, h.x + 10, h.y + 18, 8, 8, fixed ? '#4cd97b' : '#d94148');
     }
   }
 }
@@ -1255,6 +1414,8 @@ function drawRoomFacades(
   time: number
 ): void {
   for (const room of ROOMS) {
+    // Outdoor sunlit Castle Grounds never get covered by indoor castle stonework!
+    if (room.id === 'bailey' || room.id === 'mill') continue;
     const alpha = alphas[room.id];
     if (alpha <= 0.01) continue;
 

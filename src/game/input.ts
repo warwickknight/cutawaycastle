@@ -117,18 +117,18 @@ export class InputManager {
   }
 
   private bindJoystick(): void {
+    const zone = document.getElementById('joystick-zone');
     const base = document.getElementById('joystick-base');
     const knob = document.getElementById('joystick-knob');
-    if (!base || !knob) return;
+    if (!zone || !base || !knob) return;
 
     const maxDist = 36;
+    let originX = 0;
+    let originY = 0;
 
     const updateStick = (clientX: number, clientY: number) => {
-      const rect = base.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
+      let dx = clientX - originX;
+      let dy = clientY - originY;
       const dist = Math.hypot(dx, dy);
 
       if (dist > maxDist) {
@@ -157,35 +157,47 @@ export class InputManager {
       this.touchHeld.up = false;
       this.touchHeld.down = false;
       knob.style.transform = 'translate(0px, 0px)';
+      // Return floating joystick smoothly to its resting spot
+      base.style.left = '';
+      base.style.top = '';
+      base.style.bottom = '';
       base.classList.remove('active');
       this.syncState();
     };
 
-    base.addEventListener('pointerdown', (e: PointerEvent) => {
+    zone.addEventListener('pointerdown', (e: PointerEvent) => {
       e.preventDefault();
       this.joyPointerId = e.pointerId;
       try {
-        base.setPointerCapture(e.pointerId);
+        zone.setPointerCapture(e.pointerId);
       } catch {
         // Ignore if capture unavailable
       }
+      // Move joystick center dynamically right under the player's thumb!
+      const zRect = zone.getBoundingClientRect();
+      const half = base.offsetWidth / 2;
+      originX = e.clientX;
+      originY = e.clientY;
+      base.style.left = `${Math.round(e.clientX - zRect.left - half)}px`;
+      base.style.top = `${Math.round(e.clientY - zRect.top - half)}px`;
+      base.style.bottom = 'auto';
       base.classList.add('active');
       updateStick(e.clientX, e.clientY);
     });
 
-    base.addEventListener('pointermove', (e: PointerEvent) => {
+    zone.addEventListener('pointermove', (e: PointerEvent) => {
       if (e.pointerId !== this.joyPointerId) return;
       e.preventDefault();
       updateStick(e.clientX, e.clientY);
     });
 
-    base.addEventListener('pointerup', (e: PointerEvent) => {
+    zone.addEventListener('pointerup', (e: PointerEvent) => {
       if (e.pointerId !== this.joyPointerId) return;
       e.preventDefault();
       releaseStick();
     });
 
-    base.addEventListener('pointercancel', (e: PointerEvent) => {
+    zone.addEventListener('pointercancel', (e: PointerEvent) => {
       if (e.pointerId !== this.joyPointerId) return;
       e.preventDefault();
       releaseStick();

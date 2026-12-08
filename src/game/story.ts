@@ -123,6 +123,18 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🌹',
     description: "Queen Elizabeth I's secret golden brooch hidden behind the Solar bookcase!",
   },
+  gate_pin: {
+    id: 'gate_pin',
+    name: 'Forged Winch Pin',
+    icon: '⚙️',
+    description: 'Repairs the jammed Outer Royal Gate in the Bailey so Queen Elizabeth’s carriage can enter.',
+  },
+  feast_basket: {
+    id: 'feast_basket',
+    name: 'Royal Feast Basket',
+    icon: '🥧',
+    description: 'Golden venison pies & Tudor sweetmeats rescued from the Avon Castle Mill rafters!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -162,6 +174,12 @@ export function createInitialFlags(): GameFlags {
     bookcaseOpened: false,
     foundRoseBrooch: false,
     repairedFireworks: false,
+    isMorning: false,
+    foundGatePin: false,
+    repairedOuterGate: false,
+    foundFeastBasket: false,
+    deliveredFeast: false,
+    day2Complete: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -169,26 +187,27 @@ export function createInitialFlags(): GameFlags {
 }
 
 export function getCurrentObjective(flags: GameFlags): string {
+  if (flags.day2Complete) {
+    return 'Queen Elizabeth I has arrived! Explore sunlit Warwick Castle & Grounds!';
+  }
+  if (flags.isMorning) {
+    if (!flags.repairedOuterGate) {
+      return !flags.foundGatePin
+        ? "Day 2: Climb Ethelfleda's Mound in the Outer Bailey for the Forged Winch Pin"
+        : 'Day 2: Repair the Broken Outer Royal Gate in the Outer Bailey!';
+    }
+    if (!flags.deliveredFeast) {
+      return !flags.foundFeastBasket
+        ? 'Day 2: Jump up the Avon Castle Mill rafters to rescue the Royal Feast Basket'
+        : 'Day 2: Deliver the Royal Feast Basket to Provisioner Ned at the Avon Mill!';
+    }
+    return 'Day 2: Report to Earl Ambrose Dudley (or Blacksmith Hal) to welcome Queen Elizabeth I!';
+  }
   if (flags.mysterySolved) {
-    return 'Celebrate! Queen Elizabeth I arrives under the 1572 fireworks!';
+    return "Rest in Pip's Page Bed (Great Hall) to wake up for Day 2 Morning!";
   }
   if (flags.act1Complete) {
-    if (!flags.foundClasp) {
-      return 'Act 2: Search the Peacock Courtyard (east of Kitchens) for spy evidence';
-    }
-    if (!flags.foundDungeonKey && !flags.freedTom) {
-      return 'Act 2: Grab the Dungeon Key on the Barbican Gatehouse winch catwalk';
-    }
-    if (!flags.freedTom) {
-      return "Act 2: Descend to Caesar's Tower Dungeon (below Undercroft) & free Tom";
-    }
-    if (!flags.gotFlintFuse) {
-      return "Act 2: Speak to Tom the Locksmith in Caesar's Tower Dungeon";
-    }
-    if (!flags.confrontedSpy) {
-      return 'Act 2: Confront the spy Lord Vane on the Barbican Watch Ramparts!';
-    }
-    return 'Act 2: Light the Royal Signal Beacon on the Barbican Watch Ramparts!';
+    return "Rest in Pip's Page Bed (Great Hall) for Morning — or stop Lord Vane on the Ramparts!";
   }
   if (flags.foundSignet) {
     return 'Return the Royal Signet Ring to Earl Ambrose in the Great Hall!';
@@ -225,13 +244,49 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
 
   switch (npcId) {
     case 'earl': {
+      if (flags.day2Complete) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · Day 2 Morning',
+          sprite: 'earl',
+          text: 'The Outer Gate stands wide, the Royal Feast is set, and Queen Elizabeth I’s gilded coach is rolling into Warwick! Huzzah, Pip — finest page in all of England!',
+          choices: [{ label: 'Long live Queen Elizabeth I!' }],
+        };
+      }
+      if (flags.isMorning && flags.repairedOuterGate && flags.deliveredFeast) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · Day 2 Morning',
+          sprite: 'earl',
+          text: 'Magnificent work, Pip! The Outer Royal Gate is mended and the Avon Mill feast baskets are safely in Cook Martha’s hands! Sound the trumpets — Queen Elizabeth I has arrived at Warwick Castle!',
+          choices: [
+            {
+              label: 'Welcome Queen Elizabeth I! 👑',
+              action: () => {
+                flags.day2Complete = true;
+                flags.mysterySolved = true;
+                ctx.triggerVictory();
+              },
+            },
+          ],
+        };
+      }
+      if (flags.isMorning) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · Day 2 Morning',
+          sprite: 'earl',
+          text: 'Good morning, Pip! The Castle Grounds Gate east of the Peacock Courtyard is open wide! Please help Blacksmith Hal mend the Broken Outer Gate and help Provisioner Ned rescue our missing feast pies at the Avon Mill!',
+          choices: [{ label: 'Out to the Castle Grounds I go!' }],
+        };
+      }
       if (flags.mysterySolved) {
         return {
           speaker: 'Earl Ambrose Dudley',
           role: 'Earl of Warwick · 1572',
           sprite: 'earl',
-          text: 'Huzzah, young Pip! Her Majesty Queen Elizabeth I herself praised your sharp eyes! Enjoy the fireworks over the River Avon!',
-          choices: [{ label: 'Thank you, Your Lordship!' }],
+          text: 'Huzzah, young Pip! Rest your head in your Page Bed right here beside the Great Hall hearth whenever you are ready to wake up for Day 2 Morning and explore the Castle Grounds!',
+          choices: [{ label: "I'll get some rest!" }],
         };
       }
       if (flags.foundSignet && !flags.act1Complete) {
@@ -263,8 +318,8 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
           speaker: 'Earl Ambrose Dudley',
           role: 'Earl of Warwick · 1572',
           sprite: 'earl',
-          text: 'The Signet is safe, Pip — now hurry east into the Barbican Gatehouse and Peacock Courtyard! Unmask the Kenilworth spy and relight the Royal Signal Beacon before Queen Elizabeth crosses the bridge!',
-          choices: [{ label: "I'm on it, Your Lordship!" }],
+          text: 'The Signet is safe, Pip! You can rest in your Page Bed right beside the hearth to wake up on Day 2 Morning and head into the Castle Grounds — or check the Barbican Ramparts for that Kenilworth spy first!',
+          choices: [{ label: 'Got it, Your Lordship!' }],
         };
       }
       if (!flags.metEarl) {
@@ -615,6 +670,96 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'spy',
         text: 'Step back, little page! I am merely admiring the twilight from the Barbican Ramparts. Without hard proof, you cannot accuse a nobleman of anything!',
         choices: [{ label: 'I need proof from the Peacock Courtyard...' }],
+      };
+    }
+
+    case 'hal': {
+      if (flags.day2Complete) {
+        return {
+          speaker: 'Blacksmith Hal',
+          role: 'Master Castle Smith',
+          sprite: 'hal',
+          text: 'That Outer Royal Gate swung open smooth as butter for Queen Elizabeth’s carriage! Fine work, young Pip!',
+          choices: [{ label: 'Glad to help, Hal!' }],
+        };
+      }
+      if (flags.repairedOuterGate && flags.deliveredFeast) {
+        return {
+          speaker: 'Blacksmith Hal',
+          role: 'Master Castle Smith',
+          sprite: 'hal',
+          text: 'Both the Outer Gate and the Royal Feast are ready! Head back to Earl Ambrose Dudley — or let me ring the arrival horn right now to welcome Queen Elizabeth I!',
+          choices: [
+            {
+              label: 'Welcome Queen Elizabeth I now! 👑',
+              action: () => {
+                flags.day2Complete = true;
+                flags.mysterySolved = true;
+                ctx.triggerVictory();
+              },
+            },
+            { label: "I'll tell Earl Ambrose myself!" },
+          ],
+        };
+      }
+      if (flags.repairedOuterGate) {
+        return {
+          speaker: 'Blacksmith Hal',
+          role: 'Master Castle Smith',
+          sprite: 'hal',
+          text: 'The Outer Royal Gate is good as new! Now head further east to the Avon Castle Mill — Provisioner Ned needs help rescuing the missing Royal Feast Basket!',
+          choices: [{ label: 'Off to the Avon Mill!' }],
+        };
+      }
+      return {
+        speaker: 'Blacksmith Hal',
+        role: 'Master Castle Smith',
+        sprite: 'hal',
+        text: 'Morning, Pip! The Outer Royal Gate jammed solid overnight — Queen Elizabeth’s carriage can’t enter! I forged a spare Iron Winch Pin, but a cheeky magpie dropped it up on Ethelfleda’s Mound above the striped Jousting Pavilion. Can you hop up and fetch it?',
+        choices: [{ label: "I'll climb the Pavilion & Mound for the pin!" }],
+      };
+    }
+
+    case 'ned': {
+      if (flags.deliveredFeast) {
+        return {
+          speaker: 'Provisioner Ned',
+          role: 'Avon Mill & Feast Keeper',
+          sprite: 'ned',
+          text: 'Those golden venison pies are steaming hot and ready for Her Majesty’s banquet! Thank you, Pip!',
+          choices: [{ label: 'Smells delicious!' }],
+        };
+      }
+      if (ctx.hasItem('feast_basket')) {
+        return {
+          speaker: 'Provisioner Ned',
+          role: 'Avon Mill & Feast Keeper',
+          sprite: 'ned',
+          text: 'You rescued the Royal Feast Basket from the high mill rafters! Bless your nimble feet, Pip — I’ll rush these golden pies straight to Cook Martha!',
+          choices: [
+            {
+              label: 'Hand over the Royal Feast Basket 🥧',
+              action: () => {
+                ctx.removeItem('feast_basket');
+                flags.deliveredFeast = true;
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_feast_saved',
+                  title: 'Royal Feast Rescued',
+                  text: 'You recovered the missing Royal Feast Basket from the Avon Castle Mill just in time for Queen Elizabeth I’s banquet!',
+                });
+                ctx.toast('Royal Feast Basket delivered! 🥧✨');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Provisioner Ned',
+        role: 'Avon Mill & Feast Keeper',
+        sprite: 'ned',
+        text: 'Disaster, Pip! While unloading the royal barge by the Avon waterwheel, our Royal Feast Basket got hoisted up onto the high Mill House rafters! Hop across the mill porch and wheel pier to bring it down!',
+        choices: [{ label: "I'll climb the Mill rafters right away!" }],
       };
     }
 

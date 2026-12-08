@@ -65,6 +65,7 @@ export interface EngineCallbacks {
   onOpenDialogue: (node: DialogueNode) => void;
   onOpenCipher: () => void;
   onOpenFusePuzzle: () => void;
+  onOpenDawn: () => void;
   onToast: (msg: string) => void;
   onVictory: () => void;
   onZoomChange: (fullCutaway: boolean) => void;
@@ -109,10 +110,15 @@ export class GameEngine {
     priest_hole: 1,
     courtyard: 1,
     dungeon: 1,
+    bailey: 0,
+    mill: 0,
   };
   private cameraX = 560;
   private cameraY = 285;
   private zoom = 2.6;
+  private mapZoomScale = 1;
+  private mapPanX = 0;
+  private mapPanY = 0;
 
   private nearbyTarget: {
     x: number;
@@ -207,6 +213,8 @@ export class GameEngine {
       priest_hole: 1,
       courtyard: 1,
       dungeon: 1,
+      bailey: 0,
+      mill: 0,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -338,7 +346,25 @@ export class GameEngine {
 
   public toggleFullCutaway(): void {
     this.showFullCutaway = !this.showFullCutaway;
+    this.mapZoomScale = 1;
+    this.mapPanX = 0;
+    this.mapPanY = 0;
     this.cb.onZoomChange(this.showFullCutaway);
+  }
+
+  public panMap(dxScreen: number, dyScreen: number): void {
+    if (!this.showFullCutaway) return;
+    this.mapPanX -= dxScreen / this.zoom;
+    this.mapPanY -= dyScreen / this.zoom;
+    const maxPanX = WORLD_WIDTH * 0.45;
+    const maxPanY = WORLD_HEIGHT * 0.42;
+    this.mapPanX = Math.max(-maxPanX, Math.min(maxPanX, this.mapPanX));
+    this.mapPanY = Math.max(-maxPanY, Math.min(maxPanY, this.mapPanY));
+  }
+
+  public zoomMap(factor: number): void {
+    if (!this.showFullCutaway) return;
+    this.mapZoomScale = Math.max(0.85, Math.min(3.5, this.mapZoomScale * factor));
   }
 
   private handleResize = (): void => {
@@ -1006,6 +1032,65 @@ export class GameEngine {
         }
         break;
       }
+
+      case 'page_bed': {
+        if (this.flags.isMorning) {
+          ctx.toast('No time for napping — Queen Elizabeth I arrives this morning! ☀️');
+        } else if (!this.flags.act1Complete) {
+          sfx.error();
+          ctx.toast('Finish finding the Royal Signet Ring for Earl Ambrose before going to bed!');
+        } else {
+          this.flags.isMorning = true;
+          this.discoveredRooms.add('bailey');
+          this.discoveredRooms.add('mill');
+          sfx.secret();
+          this.saveGame();
+          this.cb.onOpenDawn();
+        }
+        break;
+      }
+
+      case 'grounds_gate': {
+        sfx.error();
+        ctx.toast("The Castle Grounds open at dawn! Solve Act 1 and sleep in Pip's Page Bed (Great Hall).");
+        break;
+      }
+
+      case 'gate_pin': {
+        this.flags.foundGatePin = true;
+        ctx.addItem(ITEMS.gate_pin);
+        sfx.pickup();
+        ctx.toast('Found the Forged Iron Winch Pin! Repair the Broken Outer Royal Gate! ⚙️');
+        break;
+      }
+
+      case 'outer_royal_gate': {
+        if (this.flags.repairedOuterGate) {
+          ctx.toast('The Outer Royal Gate is repaired and ready for Queen Elizabeth I! 🏰');
+        } else if (!ctx.hasItem('gate_pin')) {
+          sfx.error();
+          ctx.toast("Jammed! Climb Ethelfleda's Mound above the Pavilion for Hal's Forged Winch Pin.");
+        } else {
+          ctx.removeItem('gate_pin');
+          this.flags.repairedOuterGate = true;
+          sfx.secret();
+          ctx.addClue({
+            id: 'clue_gate_repaired',
+            title: 'Outer Royal Gate Mended',
+            text: 'You fitted the Forged Iron Winch Pin into the Outer Royal Gate — Queen Elizabeth I’s carriage can now enter Warwick Castle!',
+          });
+          ctx.toast('CLANG! The Outer Royal Gate is repaired and swings wide! 🏰✨');
+        }
+        break;
+      }
+
+      case 'feast_basket': {
+        this.flags.foundFeastBasket = true;
+        ctx.addItem(ITEMS.feast_basket);
+        sfx.pickup();
+        ctx.toast('Rescued the Royal Feast Basket! Bring it to Provisioner Ned! 🥧');
+        break;
+      }
     }
   }
 
@@ -1050,11 +1135,11 @@ export class GameEngine {
     let targetY: number;
 
     if (this.showFullCutaway) {
-      // Fit entire 840x500 Warwick Castle cutaway cleanly into viewport
-      targetZoom = Math.min((vw - 24) / WORLD_WIDTH, (vh - 110) / WORLD_HEIGHT);
-      targetZoom = Math.max(0.45, Math.min(targetZoom, 2.2));
-      targetX = WORLD_WIDTH / 2;
-      targetY = WORLD_HEIGHT / 2 - 4;
+      // Fit entire Warwick Castle cutaway cleanly into viewport, then apply pinch-zoom & pan!
+      const fitZoom = Math.min((vw - 24) / WORLD_WIDTH, (vh - 110) / WORLD_HEIGHT);
+      targetZoom = Math.max(0.32, Math.min(fitZoom * this.mapZoomScale, 3.2));
+      targetX = WORLD_WIDTH / 2 + this.mapPanX;
+      targetY = WORLD_HEIGHT / 2 - 4 + this.mapPanY;
     } else {
       // Closer, punchier zoom — especially on mobile portrait & landscape!
       const isMobilePortrait = vw < 640 && vh > vw;

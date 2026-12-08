@@ -47,8 +47,11 @@ const tabHistory = document.getElementById('tab-history')!;
 const historyCountEl = document.getElementById('history-count')!;
 
 const victoryOverlay = document.getElementById('victory-overlay')!;
+const dawnOverlay = document.getElementById('dawn-overlay')!;
+const btnWakeUp = document.getElementById('btn-wake-up')!;
 const btnKeepExploring = document.getElementById('btn-keep-exploring')!;
 const btnReplay = document.getElementById('btn-replay')!;
+const touchControls = document.getElementById('touch-controls')!;
 
 let dialIndices = [0, 2, 0]; // Start on Crown, Lion, Crown
 let dialogueOpenedAt = 0;
@@ -122,6 +125,7 @@ function closeAllModals(): void {
   cipherOverlay.classList.add('hidden');
   fuseOverlay.classList.add('hidden');
   journalOverlay.classList.add('hidden');
+  dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
   if (titleOverlay.classList.contains('hidden')) {
     engine.setPaused(false);
@@ -287,6 +291,10 @@ const engine = new GameEngine(canvas, {
     renderFuseBoard();
     fuseOverlay.classList.remove('hidden');
   },
+  onOpenDawn: () => {
+    engine.setPaused(true);
+    dawnOverlay.classList.remove('hidden');
+  },
   onToast: showToast,
   onVictory: () => {
     dialogueOverlay.classList.add('hidden');
@@ -295,6 +303,10 @@ const engine = new GameEngine(canvas, {
   },
   onZoomChange: (full) => {
     btnZoom.classList.toggle('active', full);
+    touchControls.classList.toggle('hidden', full);
+    if (full) {
+      showToast('Cutaway Map: Pinch to zoom & drag to pan!');
+    }
   },
 });
 
@@ -326,12 +338,71 @@ btnNewGame.addEventListener('click', () => {
   showToast('A fresh mystery begins in Warwick Castle, August 1572!');
 });
 
-// Direct tap-to-interact on NPCs & objects right on the canvas
+// Canvas pointer handling:
+// - Normal play: tap directly on nearby NPCs & objects
+// - Full Cutaway Map mode: 1-finger drag to pan, 2-finger pinch to zoom!
+const activePointers = new Map<number, { x: number; y: number }>();
+let lastPinchDist = 0;
+
 canvas.addEventListener('pointerdown', (e: PointerEvent) => {
   if (!titleOverlay.classList.contains('hidden')) return;
   sfx.unlock();
+
+  if (engine.showFullCutaway) {
+    e.preventDefault();
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore
+    }
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+    return;
+  }
+
   engine.handleCanvasTap(e.clientX, e.clientY);
 });
+
+canvas.addEventListener('pointermove', (e: PointerEvent) => {
+  if (!engine.showFullCutaway || !activePointers.has(e.pointerId)) return;
+  e.preventDefault();
+  const prev = activePointers.get(e.pointerId)!;
+  const dx = e.clientX - prev.x;
+  const dy = e.clientY - prev.y;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 1) {
+    engine.panMap(dx, dy);
+  } else if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    if (lastPinchDist > 8 && dist > 8) {
+      engine.zoomMap(dist / lastPinchDist);
+    }
+    lastPinchDist = dist;
+    engine.panMap(dx * 0.5, dy * 0.5);
+  }
+});
+
+const clearCanvasPointer = (e: PointerEvent) => {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) lastPinchDist = 0;
+};
+canvas.addEventListener('pointerup', clearCanvasPointer);
+canvas.addEventListener('pointercancel', clearCanvasPointer);
+
+canvas.addEventListener(
+  'wheel',
+  (e: WheelEvent) => {
+    if (!engine.showFullCutaway) return;
+    e.preventDefault();
+    engine.zoomMap(e.deltaY < 0 ? 1.12 : 0.89);
+  },
+  { passive: false }
+);
 
 // Save progress automatically when leaving or hiding the tab
 window.addEventListener('pagehide', () => {
@@ -387,6 +458,11 @@ dialogueClose.addEventListener('click', closeAllModals);
 cipherClose.addEventListener('click', closeAllModals);
 fuseClose.addEventListener('click', closeAllModals);
 journalClose.addEventListener('click', closeAllModals);
+btnWakeUp.addEventListener('click', () => {
+  dawnOverlay.classList.add('hidden');
+  engine.setPaused(false);
+  showToast('Good morning! Head east through the Peacock Courtyard to the Castle Grounds! ☀️');
+});
 
 // Cipher dial arrows
 document.querySelectorAll<HTMLButtonElement>('.dial-arrow').forEach((btn) => {

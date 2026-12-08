@@ -117,6 +117,12 @@ export function drawCharacter(
     case 'spy':
       drawSpy(ctx, bob, animTime);
       break;
+    case 'hal':
+      drawHal(ctx, bob);
+      break;
+    case 'ned':
+      drawNed(ctx, bob, stride);
+      break;
   }
 
   ctx.restore();
@@ -579,6 +585,49 @@ function drawPeacock(ctx: CanvasRenderingContext2D, time: number, moving: boolea
   px(ctx, 8, -28, 1.5, 1.5, '#ffffff'); // eye
   px(ctx, 5, -33, 2, 4, '#5ce1e6'); // royal crest feathers
   px(ctx, 8, -32, 2, 3, '#f5c851');
+}
+
+function drawHal(ctx: CanvasRenderingContext2D, bob: number): void {
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#362721');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#47342c');
+
+  // Heavy leather blacksmith apron & rolled sleeves
+  px(ctx, -11, -31 + bob, 22, 20, OUT);
+  px(ctx, -10, -30 + bob, 20, 18, '#d9cbb4'); // linen shirt
+  px(ctx, -7, -28 + bob, 14, 17, '#54321e'); // dark leather apron
+  px(ctx, -5, -26 + bob, 10, 13, '#6e4328');
+  // Forging hammer in hand
+  px(ctx, 10, -28 + bob, 3, 14, '#7d4f2c');
+  px(ctx, 8, -32 + bob, 8, 5, '#697282');
+
+  // Head & stout beard
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#e0ac84');
+  px(ctx, -5, -36 + bob, 10, 5, '#3b2518');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+  px(ctx, -7, -45 + bob, 14, 4, '#3b2518');
+}
+
+function drawNed(ctx: CanvasRenderingContext2D, bob: number, stride: number): void {
+  px(ctx, -5 + stride, -12, 4, 12, OUT);
+  px(ctx, -4 + stride, -11, 2, 10, '#4a3a2c');
+  px(ctx, 2 - stride, -12, 4, 12, OUT);
+  px(ctx, 3 - stride, -11, 2, 10, '#5e4a38');
+
+  // Miller/Provisioner tunic & flour-dusted apron
+  px(ctx, -10, -30 + bob, 20, 19, OUT);
+  px(ctx, -9, -29 + bob, 18, 17, '#3b668c');
+  px(ctx, -6, -26 + bob, 12, 14, '#efe6d5'); // floury apron
+
+  // Head & straw cap
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#f0c098');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+  px(ctx, -9, -46 + bob, 18, 5, OUT);
+  px(ctx, -8, -45 + bob, 16, 3, '#d9b259');
+  px(ctx, -6, -48 + bob, 12, 3, '#ebd07a');
 }
 
 /**

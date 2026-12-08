@@ -9,7 +9,9 @@ export type RoomId =
   | 'dungeon'
   | 'courtyard'
   | 'barbican'
-  | 'ramparts';
+  | 'ramparts'
+  | 'bailey'
+  | 'mill';
 
 export interface Rect {
   x: number;
@@ -90,7 +92,13 @@ export interface RoomDef {
       | 'fountain'
       | 'topiary'
       | 'portcullis_winch'
-      | 'beacon';
+      | 'beacon'
+      | 'page_bed'
+      | 'pavilion'
+      | 'forge'
+      | 'waterwheel'
+      | 'mill_house'
+      | 'barge';
     x: number;
     y: number;
     w?: number;
@@ -113,7 +121,9 @@ export type SpriteId =
   | 'giles'
   | 'flora'
   | 'spy'
-  | 'peacock';
+  | 'peacock'
+  | 'hal'
+  | 'ned';
 
 export interface NPC {
   id: string;
@@ -243,6 +253,12 @@ export interface GameFlags {
   bookcaseOpened: boolean;
   foundRoseBrooch: boolean;
   repairedFireworks: boolean;
+  isMorning: boolean;
+  foundGatePin: boolean;
+  repairedOuterGate: boolean;
+  foundFeastBasket: boolean;
+  deliveredFeast: boolean;
+  day2Complete: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;
