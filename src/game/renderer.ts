@@ -1084,7 +1084,7 @@ function drawPromptBubble(
 ): void {
   const floatY = y - 36 + Math.round(Math.sin(time * 6) * 2);
   ctx.font = 'bold 8px monospace';
-  const text = `[E] ${label}`;
+  const text = `◆ ${label}`;
   const tw = ctx.measureText(text).width + 10;
   const bx = Math.round(x - tw / 2);
   const by = Math.round(floatY - 12);

@@ -46,6 +46,7 @@ const btnKeepExploring = document.getElementById('btn-keep-exploring')!;
 const btnReplay = document.getElementById('btn-replay')!;
 
 let dialIndices = [0, 2, 0]; // Start on Crown, Lion, Crown
+let dialogueOpenedAt = 0;
 
 function showToast(msg: string): void {
   const el = document.createElement('div');
@@ -207,6 +208,7 @@ function renderFuseBoard(): void {
 
 function openDialogue(node: DialogueNode): void {
   engine.setPaused(true);
+  dialogueOpenedAt = performance.now();
   drawPortrait(portraitCanvas, node.sprite);
   dialogueSpeaker.textContent = node.speaker;
   dialogueRole.textContent = node.role;
@@ -218,6 +220,8 @@ function openDialogue(node: DialogueNode): void {
     btn.className = 'choice-btn';
     btn.textContent = `▸ ${choice.label}`;
     btn.addEventListener('click', () => {
+      // Prevent mobile ghost-click from the ACT button tap that opened this dialogue
+      if (performance.now() - dialogueOpenedAt < 350) return;
       sfx.talk();
       choice.action?.();
       if (choice.next) {
