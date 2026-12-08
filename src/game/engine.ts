@@ -1172,7 +1172,7 @@ export class GameEngine {
     this.cameraY += (targetY - this.cameraY) * smooth;
   }
 
-  private spawnFireworkBurst(): void {
+  private spawnFireworkBurst(silent = false): void {
     const colors = ['#f5c851', '#ff5964', '#5ce1e6', '#b8ff70', '#ff9f43'];
     const fx = 110 + Math.random() * 960;
     const fy = 26 + Math.random() * 44;
@@ -1200,16 +1200,22 @@ export class GameEngine {
       color,
       particles,
     });
-    sfx.firework();
+    if (!silent) {
+      sfx.firework();
+    }
   }
 
   private updateFireworks(dt: number): void {
-    if (this.flags.mysterySolved) {
+    // Only launch continuous sky fireworks during Night Victory or after Day 2 Arrival
+    const showFireworks =
+      (this.flags.mysterySolved && !this.flags.isMorning) || this.flags.day2Complete;
+    if (showFireworks) {
       this.fireworkTimer -= dt;
       if (this.fireworkTimer <= 0) {
-        this.spawnFireworkBurst();
+        // Keep background fireworks silent so they never interrupt the calm lute soundtrack!
+        this.spawnFireworkBurst(true);
         if (this.flags.repairedFireworks) {
-          this.spawnFireworkBurst();
+          this.spawnFireworkBurst(true);
         }
         this.fireworkTimer = this.flags.repairedFireworks ? 0.55 + Math.random() * 0.6 : 0.75 + Math.random() * 0.9;
       }

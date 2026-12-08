@@ -142,8 +142,8 @@ class SoundEngine {
   }
 
   public firework(): void {
-    this.playTone(150, 0.18, 'sawtooth', 0.05, 0, 60);
-    this.playTone(620 + Math.random() * 300, 0.1, 'square', 0.04, 0.04, 240);
+    // Soft, gentle distant pop (no harsh high-pitched square beep)
+    this.playTone(140, 0.14, 'triangle', 0.035, 0, 55);
   }
 
   public fanfare(): void {
