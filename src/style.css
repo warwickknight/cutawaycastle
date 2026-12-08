@@ -576,15 +576,64 @@ body {
 
 .touch-left {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   pointer-events: auto;
 }
 
-.dpad-mid {
+/* Virtual Thumb Joystick */
+.joystick-base {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 200, 81, 0.55);
+  background: radial-gradient(
+    circle,
+    rgba(38, 25, 36, 0.58) 0%,
+    rgba(22, 14, 22, 0.78) 100%
+  );
+  box-shadow:
+    inset 0 0 12px rgba(0, 0, 0, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  touch-action: none;
   display: flex;
-  gap: 34px;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-base.active {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 14px rgba(245, 200, 81, 0.2),
+    0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.joy-dir {
+  position: absolute;
+  font-size: 10px;
+  color: rgba(245, 200, 81, 0.42);
+  pointer-events: none;
+}
+.joy-up { top: 8px; left: 50%; transform: translateX(-50%); }
+.joy-down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.joy-left { left: 9px; top: 50%; transform: translateY(-50%); }
+.joy-right { right: 9px; top: 50%; transform: translateY(-50%); }
+
+.joystick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at 35% 35%, #d94148, #8c1e2a);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  transition: transform 0.05s linear;
+}
+
+.joystick-base.active .joystick-knob {
+  transition: none;
+  background: radial-gradient(circle at 35% 35%, #f5c851, #b86a24);
 }
 
 .touch-right {
@@ -645,12 +694,13 @@ body {
   .pixel-pill.subtle {
     font-size: 15px;
   }
-  .touch-btn {
-    width: 48px;
-    height: 48px;
+  .joystick-base {
+    width: 108px;
+    height: 108px;
   }
-  .dpad-mid {
-    gap: 28px;
+  .joystick-knob {
+    width: 44px;
+    height: 44px;
   }
   .action-jump,
   .action-interact {

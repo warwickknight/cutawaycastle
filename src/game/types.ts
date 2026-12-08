@@ -159,6 +159,7 @@ export interface PlayerState {
   facing: 1 | -1;
   onGround: boolean;
   onStairs: boolean;
+  crouching: boolean;
   activeStairId: string | null;
   stairProgress: number; // 0 = bottom, 1 = top
   coyoteTimer: number;

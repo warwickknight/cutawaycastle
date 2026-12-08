@@ -169,12 +169,13 @@
       <!-- Mobile Touch Controls -->
       <div id="touch-controls" aria-label="Touch Controls">
         <div class="touch-left">
-          <button class="touch-btn dpad-up" data-control="up" aria-label="Climb Up">▲</button>
-          <div class="dpad-mid">
-            <button class="touch-btn dpad-left" data-control="left" aria-label="Move Left">◀</button>
-            <button class="touch-btn dpad-right" data-control="right" aria-label="Move Right">▶</button>
+          <div id="joystick-base" class="joystick-base" aria-label="Movement Joystick">
+            <span class="joy-dir joy-up">▲</span>
+            <span class="joy-dir joy-down">▼</span>
+            <span class="joy-dir joy-left">◀</span>
+            <span class="joy-dir joy-right">▶</span>
+            <div id="joystick-knob" class="joystick-knob"></div>
           </div>
-          <button class="touch-btn dpad-down" data-control="down" aria-label="Climb Down">▼</button>
         </div>
         <div class="touch-right">
           <button class="touch-btn action-interact" data-control="interact" aria-label="Interact">

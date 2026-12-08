@@ -131,6 +131,7 @@ export class GameEngine {
       facing: -1,
       onGround: false,
       onStairs: false,
+      crouching: false,
       activeStairId: null,
       stairProgress: 0,
       coyoteTimer: 0,
@@ -322,35 +323,39 @@ export class GameEngine {
     const up = this.input.isDown('up');
     const down = this.input.isDown('down');
     const jumpPressed = this.input.justPressed('jump');
+    const joyUpJump = this.input.joyUpJumpJustPressed();
 
     if (this.dropThroughTimer > 0) {
       this.dropThroughTimer -= dt;
     }
 
-    if (jumpPressed) {
-      if (down && p.onGround && !p.onStairs) {
-        // Drop through one-way platforms
-        this.dropThroughTimer = 0.22;
-        p.y += 2;
-        p.onGround = false;
-      } else {
-        p.jumpBufferTimer = 0.12;
-      }
-    } else if (p.jumpBufferTimer > 0) {
-      p.jumpBufferTimer -= dt;
-    }
-
-    // Enter staircase
+    // Enter staircase first if Up or Down is pressed at a stair entry
     if (!p.onStairs && (up || down)) {
       const entry = this.findStaircaseToEnter(up, down);
       if (entry) {
         p.onStairs = true;
+        p.crouching = false;
         p.activeStairId = entry.stair.id;
         p.stairProgress = entry.progress;
         p.vx = 0;
         p.vy = 0;
         p.onGround = true;
       }
+    }
+
+    // Jump button OR Joystick Up (when not at/on stairs!)
+    if (jumpPressed || (joyUpJump && !p.onStairs)) {
+      if (jumpPressed && down && p.onGround && !p.onStairs) {
+        // Drop through one-way platforms
+        this.dropThroughTimer = 0.22;
+        p.y += 2;
+        p.onGround = false;
+        p.crouching = false;
+      } else {
+        p.jumpBufferTimer = 0.12;
+      }
+    } else if (p.jumpBufferTimer > 0) {
+      p.jumpBufferTimer -= dt;
     }
 
     if (p.onStairs) {
@@ -420,13 +425,17 @@ export class GameEngine {
       }
     }
 
-    // Horizontal movement
+    // Crouch when holding Down on the ground (away from stairs)
+    p.crouching = p.onGround && down && !p.onStairs;
+
+    // Horizontal movement (stealthier speed while crouching!)
+    const speed = p.crouching ? MOVE_SPEED * 0.52 : MOVE_SPEED;
     let targetVx = 0;
     if (left) {
-      targetVx = -MOVE_SPEED;
+      targetVx = -speed;
       p.facing = -1;
     } else if (right) {
-      targetVx = MOVE_SPEED;
+      targetVx = speed;
       p.facing = 1;
     }
     p.vx += (targetVx - p.vx) * Math.min(1, dt * 18);

@@ -20,6 +20,7 @@ export interface DrawCharacterOpts {
   moving?: boolean;
   jumping?: boolean;
   onStairs?: boolean;
+  crouching?: boolean;
   holdingKey?: boolean;
 }
 
@@ -35,7 +36,16 @@ export function drawCharacter(
   sprite: SpriteId,
   opts: DrawCharacterOpts
 ): void {
-  const { x, y, facing, animTime, moving = false, jumping = false, onStairs = false } = opts;
+  const {
+    x,
+    y,
+    facing,
+    animTime,
+    moving = false,
+    jumping = false,
+    onStairs = false,
+    crouching = false,
+  } = opts;
 
   ctx.save();
   ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
@@ -75,7 +85,7 @@ export function drawCharacter(
 
   switch (sprite) {
     case 'pip':
-      drawPip(ctx, bob, stride, liftL, liftR, jumping, onStairs, animTime);
+      drawPip(ctx, bob, stride, liftL, liftR, jumping, onStairs, crouching, animTime);
       break;
     case 'earl':
       drawEarl(ctx, bob, stride);
@@ -120,21 +130,24 @@ function drawPip(
   liftR: number,
   jumping: boolean,
   onStairs: boolean,
+  crouching: boolean,
   time: number
 ): void {
-  const jOff = jumping ? -2 : 0;
-  const legL = jumping ? -3 : stride;
-  const legR = jumping ? 3 : -stride;
+  const jOff = jumping ? -2 : crouching ? 7 : 0;
+  const legL = jumping ? -3 : crouching ? Math.round(stride * 0.4) : stride;
+  const legR = jumping ? 3 : crouching ? Math.round(-stride * 0.4) : -stride;
+  const legH = crouching ? 6 : 11;
+  const legTop = crouching ? -6 : -11;
 
   // Back leg & leather boot
-  px(ctx, -6 + legR, -11 + liftR, 5, 11, OUT);
-  px(ctx, -5 + legR, -10 + liftR, 3, 5, '#4b3324'); // hose
+  px(ctx, -6 + legR, legTop + liftR, 5, legH, OUT);
+  if (!crouching) px(ctx, -5 + legR, -10 + liftR, 3, 5, '#4b3324'); // hose
   px(ctx, -5 + legR, -5 + liftR, 4, 5, '#593622'); // boot
   px(ctx, -4 + legR, -5 + liftR, 2, 2, '#7d4f32'); // highlight
 
   // Front leg & boot
-  px(ctx, 1 + legL, -11 + liftL, 5, 11, OUT);
-  px(ctx, 2 + legL, -10 + liftL, 3, 5, '#5c3f2c');
+  px(ctx, 1 + legL, legTop + liftL, 5, legH, OUT);
+  if (!crouching) px(ctx, 2 + legL, -10 + liftL, 3, 5, '#5c3f2c');
   px(ctx, 2 + legL, -5 + liftL, 5, 5, '#6e4228');
   px(ctx, 3 + legL, -4 + liftL, 3, 2, '#945d3b');
 

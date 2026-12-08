@@ -143,6 +143,7 @@ export function renderWorld(
     moving: Math.abs(state.player.vx) > 6,
     jumping: !state.player.onGround && !state.player.onStairs,
     onStairs: state.player.onStairs,
+    crouching: state.player.crouching,
   });
 
   // Subtle staircase prompt hint if Pip is standing at bottom/top of stairs

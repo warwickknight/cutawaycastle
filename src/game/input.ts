@@ -29,6 +29,13 @@ export class InputManager {
     interact: false,
   };
 
+  // Virtual thumb-joystick normalized vector (-1..1)
+  public joyX = 0;
+  public joyY = 0;
+  private joyPointerId: number | null = null;
+  private joyUpJumpHeld = false;
+  private prevJoyUpJumpHeld = false;
+
   public onToggleMap?: () => void;
   public onToggleJournal?: () => void;
   public onEscape?: () => void;
@@ -38,6 +45,7 @@ export class InputManager {
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.resetAll);
     this.bindTouchButtons();
+    this.bindJoystick();
   }
 
   private handleKeyDown = (e: KeyboardEvent): void => {
@@ -73,6 +81,14 @@ export class InputManager {
     (Object.keys(this.touchHeld) as ControlName[]).forEach((k) => {
       this.touchHeld[k] = false;
     });
+    this.joyX = 0;
+    this.joyY = 0;
+    this.joyPointerId = null;
+    this.joyUpJumpHeld = false;
+    const knob = document.getElementById('joystick-knob');
+    const base = document.getElementById('joystick-base');
+    if (knob) knob.style.transform = 'translate(0px, 0px)';
+    if (base) base.classList.remove('active');
     this.syncState();
   };
 
@@ -103,6 +119,84 @@ export class InputManager {
     });
   }
 
+  private bindJoystick(): void {
+    const base = document.getElementById('joystick-base');
+    const knob = document.getElementById('joystick-knob');
+    if (!base || !knob) return;
+
+    const maxDist = 36;
+
+    const updateStick = (clientX: number, clientY: number) => {
+      const rect = base.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxDist) {
+        dx = (dx / dist) * maxDist;
+        dy = (dy / dist) * maxDist;
+      }
+
+      knob.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
+      this.joyX = dx / maxDist;
+      this.joyY = dy / maxDist;
+
+      // Directional thresholds with comfortable deadzone
+      this.touchHeld.left = this.joyX < -0.24;
+      this.touchHeld.right = this.joyX > 0.24;
+      this.touchHeld.up = this.joyY < -0.45;
+      this.touchHeld.down = this.joyY > 0.45;
+      this.joyUpJumpHeld = this.joyY < -0.56;
+      this.syncState();
+    };
+
+    const releaseStick = () => {
+      this.joyPointerId = null;
+      this.joyX = 0;
+      this.joyY = 0;
+      this.touchHeld.left = false;
+      this.touchHeld.right = false;
+      this.touchHeld.up = false;
+      this.touchHeld.down = false;
+      this.joyUpJumpHeld = false;
+      knob.style.transform = 'translate(0px, 0px)';
+      base.classList.remove('active');
+      this.syncState();
+    };
+
+    base.addEventListener('pointerdown', (e: PointerEvent) => {
+      e.preventDefault();
+      this.joyPointerId = e.pointerId;
+      try {
+        base.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture unavailable
+      }
+      base.classList.add('active');
+      updateStick(e.clientX, e.clientY);
+    });
+
+    base.addEventListener('pointermove', (e: PointerEvent) => {
+      if (e.pointerId !== this.joyPointerId) return;
+      e.preventDefault();
+      updateStick(e.clientX, e.clientY);
+    });
+
+    base.addEventListener('pointerup', (e: PointerEvent) => {
+      if (e.pointerId !== this.joyPointerId) return;
+      e.preventDefault();
+      releaseStick();
+    });
+
+    base.addEventListener('pointercancel', (e: PointerEvent) => {
+      if (e.pointerId !== this.joyPointerId) return;
+      e.preventDefault();
+      releaseStick();
+    });
+  }
+
   private syncState(): void {
     this.held.left =
       this.touchHeld.left || this.keyHeld.has('ArrowLeft') || this.keyHeld.has('KeyA');
@@ -126,9 +220,14 @@ export class InputManager {
     return this.held[ctrl] && !this.prev[ctrl];
   }
 
+  public joyUpJumpJustPressed(): boolean {
+    return this.joyUpJumpHeld && !this.prevJoyUpJumpHeld;
+  }
+
   public endFrame(): void {
     (Object.keys(this.held) as ControlName[]).forEach((k) => {
       this.prev[k] = this.held[k];
     });
+    this.prevJoyUpJumpHeld = this.joyUpJumpHeld;
   }
 }
