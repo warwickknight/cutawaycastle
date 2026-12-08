@@ -123,7 +123,9 @@ export type SpriteId =
   | 'spy'
   | 'peacock'
   | 'hal'
-  | 'ned';
+  | 'ned'
+  | 'queen'
+  | 'archer';
 
 export interface NPC {
   id: string;
@@ -259,6 +261,10 @@ export interface GameFlags {
   foundFeastBasket: boolean;
   deliveredFeast: boolean;
   day2Complete: boolean;
+  wonArchery: boolean;
+  archeryBestScore: number;
+  presentedBrooch: boolean;
+  metQueen: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

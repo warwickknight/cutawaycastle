@@ -136,8 +136,16 @@ export function renderWorld(
     px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
   }
 
-  // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet)
+  // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet, Archery Target)
   drawHotspots(ctx, state.flags, state.time);
+
+  // Queen Elizabeth I's Gilded Royal Carriage & Tournament Bunting in Outer Bailey
+  if (state.flags.isMorning) {
+    drawTournamentBunting(ctx, state.time);
+  }
+  if (state.flags.day2Complete) {
+    drawRoyalCarriage(ctx, state.time);
+  }
 
   // Collectible 1572 Warwick Historical Fact Scrolls
   drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time);
@@ -145,6 +153,8 @@ export function renderWorld(
   // High-res 16-bit NPCs
   for (const npc of state.npcs) {
     if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
+    if (npc.id === 'queen' && !state.flags.day2Complete) continue;
+    if (npc.id === 'archer' && !state.flags.isMorning) continue;
     drawCharacter(ctx, npc.sprite, {
       x: npc.x,
       y: npc.y,
@@ -1106,7 +1116,68 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 4, h.y, 20, 44, '#4d2f1c');
       px(ctx, h.x + 6, h.y + 4, 16, 36, fixed ? '#6e472b' : '#2e1d16');
       px(ctx, h.x + 10, h.y + 18, 8, 8, fixed ? '#4cd97b' : '#d94148');
+    } else if (h.id === 'archery_target') {
+      // Wooden tripod legs
+      px(ctx, h.x + 4, h.y + 20, 2, 10, '#5c3a21');
+      px(ctx, h.x + 16, h.y + 20, 2, 10, '#5c3a21');
+      px(ctx, h.x + 10, h.y + 22, 2, 8, '#422816');
+      // Concentric Tudor straw target butt
+      px(ctx, h.x + 2, h.y + 4, 18, 18, '#1a1118');
+      px(ctx, h.x + 3, h.y + 5, 16, 16, '#f2e8cf'); // white outer
+      px(ctx, h.x + 5, h.y + 7, 12, 12, '#2b589c'); // blue ring
+      px(ctx, h.x + 7, h.y + 9, 8, 8, '#c9303e');   // red ring
+      px(ctx, h.x + 9, h.y + 11, 4, 4, '#f5c851');  // gold bullseye!
+      // Stuck golden arrow if Pip won the tournament!
+      if (flags.wonArchery) {
+        px(ctx, h.x + 11, h.y + 12, 9, 1.5, '#f5c851');
+        px(ctx, h.x + 18, h.y + 10, 3, 2, '#d93848');
+        px(ctx, h.x + 18, h.y + 13, 3, 2, '#d93848');
+      }
     }
+  }
+}
+
+function drawTournamentBunting(ctx: CanvasRenderingContext2D, time: number): void {
+  // Festive crimson & gold pennants strung across the Outer Bailey Pavilion
+  const colors = ['#a82834', '#f5c851', '#2b589c', '#f5c851'];
+  for (let i = 0; i < 12; i++) {
+    const bx = 1136 + i * 22;
+    const sag = Math.round(Math.sin((i / 11) * Math.PI) * 8);
+    const sway = Math.round(Math.sin(time * 4 + i * 0.7) * 1);
+    px(ctx, bx, 338 + sag, 22, 1, '#5e3c24');
+    px(ctx, bx + 4 + sway, 339 + sag, 8, 6, colors[i % colors.length]);
+    px(ctx, bx + 6 + sway, 345 + sag, 4, 3, colors[i % colors.length]);
+  }
+}
+
+function drawRoyalCarriage(ctx: CanvasRenderingContext2D, time: number): void {
+  const cx = 1192;
+  const cy = 398;
+  // Soft ground shadow
+  px(ctx, cx + 2, cy + 40, 56, 4, 'rgba(12, 8, 16, 0.38)');
+  // Ornate gilded carriage body
+  px(ctx, cx + 6, cy + 6, 48, 26, '#1a1118');
+  px(ctx, cx + 7, cy + 7, 46, 24, '#8f1928');  // royal crimson lacquer
+  px(ctx, cx + 7, cy + 7, 46, 4, '#d9a43b');   // gold roof trim
+  px(ctx, cx + 7, cy + 27, 46, 4, '#d9a43b');  // gold lower sill
+  // Arched carriage window with velvet curtains
+  px(ctx, cx + 19, cy + 12, 22, 13, '#2b1b29');
+  px(ctx, cx + 20, cy + 13, 20, 11, '#f5d47a'); // warm interior
+  px(ctx, cx + 20, cy + 13, 5, 11, '#b52236');  // left curtain
+  px(ctx, cx + 35, cy + 13, 5, 11, '#b52236');  // right curtain
+  // Royal crown finial on top of coach
+  px(ctx, cx + 26, cy + 1, 8, 5, '#e3ad3b');
+  px(ctx, cx + 29, cy - 1, 2, 3, Math.sin(time * 5) > 0 ? '#ffffff' : '#f7d265');
+  // Coach lanterns (glowing gold)
+  px(ctx, cx + 4, cy + 13, 3, 5, '#fae084');
+  px(ctx, cx + 53, cy + 13, 3, 5, '#fae084');
+  // Gilded spoked carriage wheels
+  for (const wx of [cx + 12, cx + 44]) {
+    px(ctx, wx - 6, cy + 28, 12, 12, '#1a1118');
+    px(ctx, wx - 5, cy + 29, 10, 10, '#d9a43b');
+    px(ctx, wx - 3, cy + 31, 6, 6, '#3b241d');
+    px(ctx, wx - 1, cy + 29, 2, 10, '#f7d265'); // vertical spoke
+    px(ctx, wx - 5, cy + 33, 10, 2, '#f7d265'); // horizontal spoke
   }
 }
 
@@ -1276,6 +1347,8 @@ const NPC_CHATTER: Record<string, string> = {
   herald: 'Hear ye, hear ye!',
   ignis: 'Steady the powder...',
   tom: 'Anyone out there?!',
+  archer: 'Step up to the butts!',
+  queen: 'Splendid Warwick Castle!',
 };
 
 function drawNpcChatter(

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import './style.css';
 import { sfx } from './game/audio';
 import { GameEngine } from './game/engine';
@@ -19,6 +20,8 @@ const btnJournal = document.getElementById('btn-journal')!;
 const btnZoom = document.getElementById('btn-zoom')!;
 const btnSound = document.getElementById('btn-sound')!;
 const soundIcon = document.getElementById('sound-icon')!;
+const btnRefresh = document.getElementById('btn-refresh')!;
+const versionTagBtn = document.getElementById('version-tag')!;
 
 const dialogueOverlay = document.getElementById('dialogue-overlay')!;
 const portraitCanvas = document.getElementById('portrait-canvas') as HTMLCanvasElement;
@@ -38,6 +41,16 @@ const fuseClose = document.getElementById('fuse-close')!;
 const fuseGrid = document.getElementById('fuse-grid')!;
 const fuseFeedback = document.getElementById('fuse-feedback')!;
 
+const archeryOverlay = document.getElementById('archery-overlay')!;
+const archeryClose = document.getElementById('archery-close')!;
+const archeryCanvas = document.getElementById('archery-canvas') as HTMLCanvasElement;
+const archeryArrowsEl = document.getElementById('archery-arrows')!;
+const archeryScoreEl = document.getElementById('archery-score')!;
+const archeryBestEl = document.getElementById('archery-best')!;
+const archeryFeedback = document.getElementById('archery-feedback')!;
+const archeryShootBtn = document.getElementById('archery-shoot')!;
+const archeryRetryBtn = document.getElementById('archery-retry')!;
+
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const journalList = document.getElementById('journal-list')!;
@@ -47,6 +60,9 @@ const tabHistory = document.getElementById('tab-history')!;
 const historyCountEl = document.getElementById('history-count')!;
 
 const victoryOverlay = document.getElementById('victory-overlay')!;
+const victoryTitle = document.getElementById('victory-title')!;
+const victorySubtitle = document.getElementById('victory-subtitle')!;
+const victoryBlurb = document.getElementById('victory-blurb')!;
 const dawnOverlay = document.getElementById('dawn-overlay')!;
 const btnWakeUp = document.getElementById('btn-wake-up')!;
 const btnKeepExploring = document.getElementById('btn-keep-exploring')!;
@@ -124,12 +140,187 @@ function closeAllModals(): void {
   dialogueOverlay.classList.add('hidden');
   cipherOverlay.classList.add('hidden');
   fuseOverlay.classList.add('hidden');
+  archeryOverlay.classList.add('hidden');
+  stopArcheryLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
   if (titleOverlay.classList.contains('hidden')) {
     engine.setPaused(false);
   }
+}
+
+// ---- Royal Tudor Archery Tournament Mini-Game ----
+let archeryRafId = 0;
+let archeryTime = 0;
+let archeryArrowsLeft = 3;
+let archeryRoundScore = 0;
+let archeryShots: Array<{ x: number; y: number; pts: number }> = [];
+let archeryCrossX = 120;
+let archeryCrossY = 120;
+
+function stopArcheryLoop(): void {
+  if (archeryRafId) {
+    cancelAnimationFrame(archeryRafId);
+    archeryRafId = 0;
+  }
+}
+
+function resetArcheryRound(): void {
+  archeryArrowsLeft = 3;
+  archeryRoundScore = 0;
+  archeryShots = [];
+  archeryTime = Math.random() * 6;
+  archeryArrowsEl.textContent = '3';
+  archeryScoreEl.textContent = '0';
+  archeryBestEl.textContent = String(engine.flags.archeryBestScore);
+  archeryFeedback.style.color = '#f5c851';
+  archeryFeedback.textContent = 'Aim for the golden bullseye (10 pts)!';
+  archeryShootBtn.classList.remove('hidden');
+  archeryRetryBtn.classList.add('hidden');
+}
+
+function drawArcheryFrame(ts: number): void {
+  const ctx = archeryCanvas.getContext('2d');
+  if (!ctx) return;
+
+  // Smooth figure-8 wind-drifting crosshair; gently speeds up with each arrow!
+  const speed = 1.65 + (3 - archeryArrowsLeft) * 0.42;
+  archeryTime = ts * 0.001 * speed;
+  if (archeryArrowsLeft > 0) {
+    archeryCrossX = 120 + Math.sin(archeryTime * 1.35) * 76;
+    archeryCrossY = 120 + Math.sin(archeryTime * 2.1) * 58;
+  }
+
+  ctx.imageSmoothingEnabled = false;
+  // Tudor meadow & wooden butt backdrop
+  ctx.fillStyle = '#253d2b';
+  ctx.fillRect(0, 0, 240, 240);
+  ctx.fillStyle = '#5c3a21';
+  ctx.fillRect(108, 188, 24, 52);
+  ctx.fillRect(58, 198, 12, 42);
+  ctx.fillRect(170, 198, 12, 42);
+
+  // Concentric straw archery target rings
+  const rings: Array<[number, string]> = [
+    [94, '#b8945a'], // straw rim
+    [84, '#f2e8cf'], // white (1 pt)
+    [62, '#2b589c'], // blue (3 pts)
+    [40, '#c9303e'], // red (6 pts)
+    [18, '#f5c851'], // gold bullseye (10 pts)
+  ];
+  for (const [r, col] of rings) {
+    ctx.beginPath();
+    ctx.arc(120, 120, r, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#1b111a';
+    ctx.stroke();
+  }
+
+  // Stuck arrows from previous shots
+  for (const shot of archeryShots) {
+    ctx.fillStyle = '#1b111a';
+    ctx.fillRect(shot.x - 3, shot.y - 3, 6, 6);
+    ctx.fillStyle = shot.pts === 10 ? '#fff4b8' : '#d9a43b';
+    ctx.fillRect(shot.x - 2, shot.y - 2, 4, 4);
+    // Fletching feathers
+    ctx.strokeStyle = '#f2e8cf';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(shot.x, shot.y);
+    ctx.lineTo(shot.x + 14, shot.y - 14);
+    ctx.stroke();
+    ctx.fillStyle = '#d93848';
+    ctx.fillRect(shot.x + 11, shot.y - 17, 6, 6);
+  }
+
+  // Gliding crosshair reticle while arrows remain
+  if (archeryArrowsLeft > 0) {
+    const cx = Math.round(archeryCrossX);
+    const cy = Math.round(archeryCrossY);
+    ctx.strokeStyle = '#1b111a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fff4b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.moveTo(cx - 18, cy);
+    ctx.lineTo(cx - 6, cy);
+    ctx.moveTo(cx + 6, cy);
+    ctx.lineTo(cx + 18, cy);
+    ctx.moveTo(cx, cy - 18);
+    ctx.lineTo(cx, cy - 6);
+    ctx.moveTo(cx, cy + 6);
+    ctx.lineTo(cx, cy + 18);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff5964';
+    ctx.fillRect(cx - 2, cy - 2, 4, 4);
+  }
+
+  archeryRafId = requestAnimationFrame(drawArcheryFrame);
+}
+
+function shootArcheryArrow(): void {
+  if (archeryArrowsLeft <= 0) return;
+  const dist = Math.hypot(archeryCrossX - 120, archeryCrossY - 120);
+  let pts = 0;
+  let label = 'Miss! (0 pts)';
+  if (dist <= 19) {
+    pts = 10;
+    label = 'GOLD BULLSEYE! +10 pts 🎯';
+  } else if (dist <= 41) {
+    pts = 6;
+    label = 'Red Ring! +6 pts';
+  } else if (dist <= 63) {
+    pts = 3;
+    label = 'Blue Ring! +3 pts';
+  } else if (dist <= 85) {
+    pts = 1;
+    label = 'Outer Ring! +1 pt';
+  }
+
+  archeryShots.push({ x: Math.round(archeryCrossX), y: Math.round(archeryCrossY), pts });
+  archeryArrowsLeft -= 1;
+  archeryRoundScore += pts;
+  archeryArrowsEl.textContent = String(archeryArrowsLeft);
+  archeryScoreEl.textContent = String(archeryRoundScore);
+
+  if (pts >= 6) sfx.pickup();
+  else if (pts > 0) sfx.talk();
+  else sfx.error();
+
+  archeryFeedback.style.color = pts === 10 ? '#7df5a8' : pts > 0 ? '#f5c851' : '#ff8c8c';
+  archeryFeedback.textContent = label;
+
+  if (archeryArrowsLeft === 0) {
+    const won = engine.completeArcheryRound(archeryRoundScore);
+    archeryBestEl.textContent = String(engine.flags.archeryBestScore);
+    archeryShootBtn.classList.add('hidden');
+    archeryRetryBtn.classList.remove('hidden');
+    if (won) {
+      archeryFeedback.style.color = '#7df5a8';
+      archeryFeedback.textContent = `VICTORY! ${archeryRoundScore}/30 — Champion of the Tudor Butts! 🏆`;
+    } else {
+      archeryFeedback.style.color = '#ff8c8c';
+      archeryFeedback.textContent = `Final Score: ${archeryRoundScore}/30 — Score 20+ to win the Golden Arrow!`;
+    }
+  }
+}
+
+function openArcheryModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  resetArcheryRound();
+  archeryOverlay.classList.remove('hidden');
+  stopArcheryLoop();
+  archeryRafId = requestAnimationFrame(drawArcheryFrame);
 }
 
 // ---- Master Ignis's 3x3 Rotating Copper Fuse Pipe Mini-Game ----
@@ -256,7 +447,10 @@ function openDialogue(node: DialogueNode): void {
         openDialogue(engine.getSecondaryDialogueNode(choice.next));
       } else {
         dialogueOverlay.classList.add('hidden');
-        if (victoryOverlay.classList.contains('hidden')) {
+        if (
+          victoryOverlay.classList.contains('hidden') &&
+          archeryOverlay.classList.contains('hidden')
+        ) {
           engine.setPaused(false);
         }
       }
@@ -291,6 +485,7 @@ const engine = new GameEngine(canvas, {
     renderFuseBoard();
     fuseOverlay.classList.remove('hidden');
   },
+  onOpenArchery: openArcheryModal,
   onOpenDawn: () => {
     engine.setPaused(true);
     dawnOverlay.classList.remove('hidden');
@@ -299,6 +494,19 @@ const engine = new GameEngine(canvas, {
   onVictory: () => {
     dialogueOverlay.classList.add('hidden');
     engine.setPaused(true);
+    if (engine.flags.day2Complete) {
+      victoryTitle.textContent = 'HER MAJESTY ARRIVES!';
+      victorySubtitle.textContent = 'Queen Elizabeth I · August 13, 1572';
+      victoryBlurb.textContent =
+        'The Outer Royal Gate stands wide, the Royal Feast is saved, and Queen Elizabeth I’s gilded carriage has rolled into the Outer Bailey! Meet Her Majesty beside her carriage and compete in Master Rowan’s Tudor Archery Tournament!';
+      btnKeepExploring.textContent = 'Meet Queen Elizabeth I! 👑';
+    } else {
+      victoryTitle.textContent = 'MYSTERY SOLVED!';
+      victorySubtitle.textContent = 'Long Live Queen Elizabeth I!';
+      victoryBlurb.textContent =
+        'You recovered the Royal Signet Ring, freed Tom the Locksmith from Caesar’s Tower Dungeon, unmasked Lord Vane of Kenilworth, and lit the Barbican Signal Beacon! Watch the 1572 fireworks burst over Warwick Castle, or rest in your Page Bed for Day 2 Morning.';
+      btnKeepExploring.textContent = 'Watch Fireworks & Explore';
+    }
     victoryOverlay.classList.remove('hidden');
   },
   onZoomChange: (full) => {
@@ -411,12 +619,56 @@ window.addEventListener('pagehide', () => {
   }
 });
 
-// Register PWA service worker for Add to Home Screen & offline play
+// Register PWA service worker in production only; during local dev, unregister stale SWs
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if (import.meta.env.PROD) {
+      navigator.serviceWorker
+        .register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
+    } else {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+    }
   });
 }
+
+/**
+ * Clears all Service Workers & Cache Storage (while keeping localStorage game save!)
+ * and reloads with a fresh cache-busting query string so the latest build always loads.
+ */
+async function hardRefreshLatest(): Promise<void> {
+  if (titleOverlay.classList.contains('hidden')) {
+    engine.saveGame();
+  }
+  showToast('Clearing cache & loading latest build...');
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {
+    // Proceed to cache-busted reload even if storage APIs are restricted
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+btnRefresh.addEventListener('click', () => {
+  void hardRefreshLatest();
+});
+
+versionTagBtn.addEventListener('click', () => {
+  void hardRefreshLatest();
+});
 
 tabClues.addEventListener('click', () => {
   tabClues.classList.add('active');
@@ -457,6 +709,23 @@ btnSound.addEventListener('click', () => {
 dialogueClose.addEventListener('click', closeAllModals);
 cipherClose.addEventListener('click', closeAllModals);
 fuseClose.addEventListener('click', closeAllModals);
+archeryClose.addEventListener('click', closeAllModals);
+archeryShootBtn.addEventListener('click', shootArcheryArrow);
+archeryRetryBtn.addEventListener('click', () => {
+  sfx.talk();
+  resetArcheryRound();
+});
+window.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (!archeryOverlay.classList.contains('hidden') && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    if (archeryArrowsLeft > 0) {
+      shootArcheryArrow();
+    } else {
+      sfx.talk();
+      resetArcheryRound();
+    }
+  }
+});
 journalClose.addEventListener('click', closeAllModals);
 btnWakeUp.addEventListener('click', () => {
   dawnOverlay.classList.add('hidden');
@@ -492,7 +761,7 @@ cipherSubmit.addEventListener('click', () => {
 btnKeepExploring.addEventListener('click', () => {
   victoryOverlay.classList.add('hidden');
   engine.setPaused(false);
-  if (!engine.showFullCutaway) {
+  if (!engine.flags.day2Complete && !engine.showFullCutaway) {
     engine.toggleFullCutaway();
   }
 });

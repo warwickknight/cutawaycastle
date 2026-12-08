@@ -65,6 +65,7 @@ export interface EngineCallbacks {
   onOpenDialogue: (node: DialogueNode) => void;
   onOpenCipher: () => void;
   onOpenFusePuzzle: () => void;
+  onOpenArchery: () => void;
   onOpenDawn: () => void;
   onToast: (msg: string) => void;
   onVictory: () => void;
@@ -330,6 +331,8 @@ export class GameEngine {
     // Check tapped NPCs within generous reach
     for (const npc of this.npcs) {
       if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
+      if (npc.id === 'queen' && !this.flags.day2Complete) continue;
+      if (npc.id === 'archer' && !this.flags.isMorning) continue;
       const tapDist = Math.hypot(worldX - npc.x, worldY - (npc.y - 12));
       const playerDist = Math.hypot(px - npc.x, py - (npc.y - 10));
       if (tapDist <= 24 && playerDist <= 56) {
@@ -817,6 +820,8 @@ export class GameEngine {
 
     for (const npc of this.npcs) {
       if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
+      if (npc.id === 'queen' && !this.flags.day2Complete) continue;
+      if (npc.id === 'archer' && !this.flags.isMorning) continue;
       const dx = npc.x - px;
       const dy = npc.y - 10 - py;
       const d = Math.hypot(dx, dy);
@@ -881,6 +886,9 @@ export class GameEngine {
         sfx.fanfare();
         this.spawnFireworkBurst();
         this.cb.onVictory();
+      },
+      openArchery: () => {
+        this.cb.onOpenArchery();
       },
       playSound: (kind) => sfx[kind](),
     };
@@ -1114,7 +1122,38 @@ export class GameEngine {
         ctx.toast('Rescued the Royal Feast Basket! Bring it to Provisioner Ned! 🥧');
         break;
       }
+
+      case 'archery_target': {
+        sfx.talk();
+        this.cb.onOpenArchery();
+        break;
+      }
     }
+  }
+
+  public completeArcheryRound(score: number): boolean {
+    const ctx = this.makeStoryContext();
+    if (score > this.flags.archeryBestScore) {
+      this.flags.archeryBestScore = score;
+    }
+    const won = score >= 20;
+    if (won && !this.flags.wonArchery) {
+      this.flags.wonArchery = true;
+      ctx.addItem(ITEMS.golden_arrow);
+      ctx.addClue({
+        id: 'clue_archery_champ',
+        title: 'Champion Archer of Warwick',
+        text: `You scored ${score}/30 at Master Rowan's Royal Tudor Archery Butts and won the Golden Arrow Trophy!`,
+      });
+      sfx.fanfare();
+      this.spawnFireworkBurst();
+      ctx.toast(`BULLSEYE CHAMPION (${score}/30)! Won the Golden Arrow Trophy! 🏹✨`);
+    } else if (won) {
+      sfx.fanfare();
+      ctx.toast(`Splendid shooting, Pip! Score: ${score}/30 (Best: ${this.flags.archeryBestScore}/30) 🏹`);
+    }
+    this.saveGame();
+    return won;
   }
 
   public completeFusePuzzle(): void {

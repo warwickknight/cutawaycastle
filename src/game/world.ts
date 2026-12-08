@@ -640,6 +640,26 @@ export const INITIAL_NPCS: NPC[] = [
     patrolSpeed: 10,
     roomId: 'mill',
   },
+  {
+    id: 'archer',
+    name: 'Master Rowan',
+    role: 'Royal Master of Archery',
+    sprite: 'archer',
+    x: 1308,
+    y: 440,
+    facing: 1,
+    roomId: 'bailey',
+  },
+  {
+    id: 'queen',
+    name: 'Queen Elizabeth I',
+    role: 'Queen of England & Ireland · 1572',
+    sprite: 'queen',
+    x: 1262,
+    y: 440,
+    facing: -1,
+    roomId: 'bailey',
+  },
 ];
 
 export const HOTSPOTS: Hotspot[] = [
@@ -855,6 +875,18 @@ export const HOTSPOTS: Hotspot[] = [
     kind: 'item',
     icon: '🥧',
     removedWhenFlag: 'foundFeastBasket',
+  },
+  {
+    id: 'archery_target',
+    label: 'Tudor Archery Target',
+    x: 1340,
+    y: 410,
+    w: 22,
+    h: 30,
+    roomId: 'bailey',
+    kind: 'chest',
+    icon: '🏹',
+    hiddenUntilFlag: 'isMorning',
   },
 ];
 

@@ -55,6 +55,33 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 540,
     roomId: 'dungeon',
   },
+  {
+    id: 'hist_ethelfleda',
+    title: "Ethelfleda's Mound",
+    year: '914 AD',
+    fact: 'Æthelflæd, Lady of the Mercians and daughter of King Alfred the Great, fortified Warwick in 914 AD. After 1068, William the Conqueror raised this towering Norman motte atop the site.',
+    x: 1368,
+    y: 342,
+    roomId: 'bailey',
+  },
+  {
+    id: 'hist_tudor_archery',
+    title: 'Elizabethan Longbows & Butts',
+    year: 'Tudor Law · 1572',
+    fact: 'Under Tudor statutes, every English town maintained archery "butts" for weekly yew longbow practice. Royal progresses like Queen Elizabeth I’s 1572 visit featured grand pageants and archery contests!',
+    x: 1252,
+    y: 370,
+    roomId: 'bailey',
+  },
+  {
+    id: 'hist_avon_mill',
+    title: 'The Castle Mill & River Avon',
+    year: 'Medieval – 1894',
+    fact: 'Warwick Castle’s watermill harnessed the River Avon to grind grain for the castle kitchens for centuries — and in 1894 its wheelhouse was even converted to generate Warwick Castle’s own electricity!',
+    x: 1584,
+    y: 370,
+    roomId: 'mill',
+  },
 ];
 
 export interface StoryContext {
@@ -65,6 +92,7 @@ export interface StoryContext {
   addClue: (clue: Clue) => void;
   toast: (msg: string) => void;
   triggerVictory: () => void;
+  openArchery?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
 }
 
@@ -135,6 +163,12 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🥧',
     description: 'Golden venison pies & Tudor sweetmeats rescued from the Avon Castle Mill rafters!',
   },
+  golden_arrow: {
+    id: 'golden_arrow',
+    name: 'Golden Arrow Trophy',
+    icon: '🏹',
+    description: 'Champion prize of the 1572 Warwick Castle Tudor Archery Tournament!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -180,6 +214,10 @@ export function createInitialFlags(): GameFlags {
     foundFeastBasket: false,
     deliveredFeast: false,
     day2Complete: false,
+    wonArchery: false,
+    archeryBestScore: 0,
+    presentedBrooch: false,
+    metQueen: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -188,7 +226,13 @@ export function createInitialFlags(): GameFlags {
 
 export function getCurrentObjective(flags: GameFlags): string {
   if (flags.day2Complete) {
-    return 'Queen Elizabeth I has arrived! Explore sunlit Warwick Castle & Grounds!';
+    if (!flags.metQueen) {
+      return 'Meet Queen Elizabeth I beside her Royal Carriage in the Outer Bailey!';
+    }
+    if (!flags.wonArchery) {
+      return "Compete in Master Rowan's Tudor Archery Tournament in the Outer Bailey!";
+    }
+    return 'Champion Page of Warwick! Explore the Castle & collect all 9 History Scrolls!';
   }
   if (flags.isMorning) {
     if (!flags.repairedOuterGate) {
@@ -760,6 +804,82 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'ned',
         text: 'Disaster, Pip! While unloading the royal barge by the Avon waterwheel, our Royal Feast Basket got hoisted up onto the high Mill House rafters! Hop across the mill porch and wheel pier to bring it down!',
         choices: [{ label: "I'll climb the Mill rafters right away!" }],
+      };
+    }
+
+    case 'archer': {
+      if (flags.wonArchery) {
+        return {
+          speaker: 'Master Rowan',
+          role: 'Royal Master of Archery',
+          sprite: 'archer',
+          text: `A true yeoman's eye, Pip! Your Golden Arrow sits proudly in the bullseye (Best Score: ${flags.archeryBestScore}/30). Fancy another three arrows at the Royal Butts?`,
+          choices: [
+            {
+              label: 'Shoot another round! 🏹',
+              action: () => ctx.openArchery?.(),
+            },
+            { label: 'Maybe later, Master Rowan!' },
+          ],
+        };
+      }
+      return {
+        speaker: 'Master Rowan',
+        role: 'Royal Master of Archery',
+        sprite: 'archer',
+        text: 'Step up to the Tudor Archery Butts, young Pip! Score 20 points or more in three arrows and you shall win the Golden Arrow Trophy for Her Majesty’s Royal Tournament!',
+        choices: [
+          {
+            label: 'Enter the Archery Tournament! 🏹',
+            action: () => ctx.openArchery?.(),
+          },
+          { label: "I'll practice in a moment" },
+        ],
+      };
+    }
+
+    case 'queen': {
+      flags.metQueen = true;
+      if (ctx.hasItem('rose_brooch') && !flags.presentedBrooch) {
+        return {
+          speaker: 'Queen Elizabeth I',
+          role: 'Queen of England & Ireland · 1572',
+          sprite: 'queen',
+          text: 'Well met, brave Pip! Earl Ambrose has told us of your cleverness with our Royal Signet and the Kenilworth spy. Wait — is that our lost Golden Tudor Rose Brooch from the Solar?!',
+          choices: [
+            {
+              label: 'Present the Golden Tudor Rose Brooch 🌹',
+              action: () => {
+                ctx.removeItem('rose_brooch');
+                flags.presentedBrooch = true;
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_royal_favor',
+                  title: "Queen Elizabeth I's Royal Favour",
+                  text: 'You returned the lost Golden Tudor Rose Brooch to Queen Elizabeth I in the Outer Bailey and earned Her Majesty’s highest gratitude!',
+                });
+                ctx.toast('Her Majesty accepts the Golden Tudor Rose Brooch! 👑🌹');
+              },
+            },
+            { label: 'At your service, Your Majesty!' },
+          ],
+        };
+      }
+      if (flags.wonArchery) {
+        return {
+          speaker: 'Queen Elizabeth I',
+          role: 'Queen of England & Ireland · 1572',
+          sprite: 'queen',
+          text: `By our Royal Seal, Pip — you recovered our Signet, unmasked Lord Vane, mended our gate, AND won the Golden Arrow Trophy (${flags.archeryBestScore}/30)! We hereby name you Royal Page & Champion Archer of Warwick Castle!`,
+          choices: [{ label: 'Thank you, Your Majesty! 👑🏹' }],
+        };
+      }
+      return {
+        speaker: 'Queen Elizabeth I',
+        role: 'Queen of England & Ireland · 1572',
+        sprite: 'queen',
+        text: 'What a splendid morning at Warwick Castle! Thank you, young Pip, for mending the Outer Royal Gate and rescuing our banquet feast. Step over to Master Rowan’s Archery Butts — we should love to see our finest page loose an arrow!',
+        choices: [{ label: 'At once, Your Majesty! 👑' }],
       };
     }
 

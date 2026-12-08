@@ -123,6 +123,12 @@ export function drawCharacter(
     case 'ned':
       drawNed(ctx, bob, stride);
       break;
+    case 'queen':
+      drawQueen(ctx, bob, animTime);
+      break;
+    case 'archer':
+      drawArcher(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -628,6 +634,97 @@ function drawNed(ctx: CanvasRenderingContext2D, bob: number, stride: number): vo
   px(ctx, -9, -46 + bob, 18, 5, OUT);
   px(ctx, -8, -45 + bob, 16, 3, '#d9b259');
   px(ctx, -6, -48 + bob, 12, 3, '#ebd07a');
+}
+
+function drawQueen(ctx: CanvasRenderingContext2D, bob: number, time: number): void {
+  // Grand Elizabethan crimson & gold farthingale gown
+  px(ctx, -14, -22 + bob, 28, 22, OUT);
+  px(ctx, -13, -21 + bob, 26, 20, '#9e1b2d'); // deep Tudor crimson skirt
+  px(ctx, -13, -21 + bob, 5, 20, '#781221');  // shaded side
+  px(ctx, 7, -21 + bob, 6, 20, '#bf263b');    // lit side
+  // Cream & gold embroidered forepart panel
+  px(ctx, -5, -21 + bob, 10, 20, '#f2e2b8');
+  px(ctx, -4, -18 + bob, 8, 2, '#d9a43b');
+  px(ctx, -4, -12 + bob, 8, 2, '#d9a43b');
+  px(ctx, -4, -6 + bob, 8, 2, '#d9a43b');
+  px(ctx, -1, -20 + bob, 2, 18, '#f7d265');
+
+  // Fitted jeweled bodice & puffed crimson sleeves
+  px(ctx, -11, -33 + bob, 22, 13, OUT);
+  px(ctx, -10, -32 + bob, 20, 11, '#a82034');
+  px(ctx, -5, -32 + bob, 10, 11, '#f5d47a'); // gold stomacher
+  px(ctx, -2, -30 + bob, 4, 2, '#ffffff');   // pearl necklace
+  px(ctx, -1, -26 + bob, 2, 2, '#d93848');   // ruby brooch
+
+  // Towering white Elizabethan lace fan ruff behind head
+  px(ctx, -11, -40 + bob, 22, 9, OUT);
+  px(ctx, -10, -39 + bob, 20, 7, '#faf6ec');
+  for (let rx = -8; rx <= 6; rx += 4) {
+    px(ctx, rx, -38 + bob, 2, 5, '#dfd5c3');
+  }
+
+  // Porcelain face & regal expression
+  px(ctx, -6, -45 + bob, 12, 11, OUT);
+  px(ctx, -5, -44 + bob, 10, 9, '#fce4d4');
+  px(ctx, 2, -41 + bob, 2, 2, '#1c121c'); // eye
+  px(ctx, 3, -39 + bob, 2, 1, '#e89590'); // rosy cheek
+  px(ctx, 1, -37 + bob, 3, 1, '#c74c56'); // Tudor lips
+
+  // Curly auburn-red Elizabethan hair + pearl hairpins
+  px(ctx, -7, -46 + bob, 14, 4, '#b8421e');
+  px(ctx, -7, -44 + bob, 3, 7, '#993416');
+  px(ctx, 4, -44 + bob, 2, 4, '#d1552a');
+  px(ctx, -6, -45 + bob, 2, 2, '#ffffff'); // pearl
+  px(ctx, 4, -45 + bob, 2, 2, '#ffffff');
+
+  // Jeweled Golden Tudor Crown with shimmering glint
+  const glint = Math.sin(time * 6) > 0.3 ? '#ffffff' : '#f7d265';
+  px(ctx, -6, -51 + bob, 12, 6, OUT);
+  px(ctx, -5, -50 + bob, 10, 4, '#e3ad3b');
+  px(ctx, -5, -52 + bob, 2, 3, '#f7d265');
+  px(ctx, -1, -53 + bob, 2, 4, '#f7d265');
+  px(ctx, 3, -52 + bob, 2, 3, '#f7d265');
+  px(ctx, -1, -50 + bob, 2, 2, '#d93848'); // crown ruby
+  px(ctx, 3, -52 + bob, 1, 1, glint);
+}
+
+function drawArcher(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Tall leather archer boots
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#4d321f');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#5e3e27');
+
+  // Quiver of arrows on back
+  px(ctx, -12, -32 + bob, 5, 15, OUT);
+  px(ctx, -11, -31 + bob, 3, 13, '#6e4326');
+  px(ctx, -11, -35 + bob, 2, 4, '#f2e8d5'); // fletching
+  px(ctx, -9, -34 + bob, 2, 3, '#d93848');
+
+  // Forest-green & scarlet Royal Archer doublet
+  px(ctx, -9, -31 + bob, 18, 20, OUT);
+  px(ctx, -8, -30 + bob, 16, 18, '#286140');
+  px(ctx, -8, -30 + bob, 4, 18, '#1e4a31');
+  px(ctx, -3, -30 + bob, 6, 18, '#a82834'); // scarlet royal stripe
+  px(ctx, -8, -19 + bob, 16, 3, '#d9a43b'); // gold belt
+
+  // Yew longbow held upright in front hand
+  px(ctx, 9, -40 + bob, 3, 28, '#8a5832');
+  px(ctx, 8, -38 + bob, 2, 4, '#b8824d');
+  px(ctx, 8, -16 + bob, 2, 4, '#b8824d');
+  px(ctx, 7, -38 + bob, 1, 24, '#e6dcc8'); // bowstring
+
+  // Head & trim moustache
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#f0be96');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+  px(ctx, 0, -36 + bob, 5, 2, '#593622');
+
+  // Feathered Tudor archer cap
+  px(ctx, -8, -47 + bob, 16, 5, OUT);
+  px(ctx, -7, -46 + bob, 14, 3, '#286140');
+  px(ctx, 3, -51 + bob, 4, 5, '#f5c851'); // gold plume
+  px(ctx, 5, -52 + bob, 3, 3, '#fff3c4');
 }
 
 /**

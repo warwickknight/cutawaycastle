@@ -1,4 +1,4 @@
-const CACHE_NAME = 'warwick-1572-v0.5.3';
+const CACHE_NAME = 'warwick-1572-v0.6.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -16,11 +16,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first so fresh GitHub Pages deployments always load immediately, with offline fallback
+// Network-first with revalidation on navigation so fresh builds always load immediately
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const fetchOpts = event.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, fetchOpts)
       .then((res) => {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
