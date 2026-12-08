@@ -268,6 +268,12 @@ export class GameEngine {
       }
       this.player.x = typeof data.playerX === 'number' ? data.playerX : 560;
       this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
+      // Rescue Pip if an earlier save got stuck past the east wall / river!
+      const maxValidX = this.flags.isMorning ? 1738 - this.player.w : 1086 - this.player.w;
+      if (this.player.x > maxValidX || this.player.x < 92) {
+        this.player.x = 890;
+        this.player.y = 420;
+      }
       this.player.facing = data.playerFacing === 1 ? 1 : -1;
       this.player.onStairs = false;
       this.player.activeStairId = null;
@@ -651,17 +657,30 @@ export class GameEngine {
     p.vy = Math.min(p.vy + GRAVITY * dt, 380);
 
     // Move & collide X (solid walls + pushable crates!)
+    const prevX = p.x;
     p.x += p.vx * dt;
     for (const plat of PLATFORMS) {
       if (plat.oneWay || !this.isPlatformSolid(plat.solidFlag)) continue;
       if (this.aabbOverlap(p.x, p.y, p.w, p.h, plat.x, plat.y, plat.w, plat.h)) {
-        if (p.vx > 0) {
+        // Only resolve horizontally if Pip crossed the side edge (prevents floor/ceiling slabs from ever teleporting Pip!)
+        if (p.vx > 0 && prevX + p.w <= plat.x + 2) {
           p.x = plat.x - p.w;
-        } else if (p.vx < 0) {
+          p.vx = 0;
+        } else if (p.vx < 0 && prevX >= plat.x + plat.w - 2) {
           p.x = plat.x + plat.w;
+          p.vx = 0;
         }
-        p.vx = 0;
       }
+    }
+
+    // Hard world bounds clamp so Pip can never escape into the river
+    const maxWorldX = this.flags.isMorning ? 1740 - p.w : 1088 - p.w;
+    if (p.x < 92) {
+      p.x = 92;
+      p.vx = 0;
+    } else if (p.x > maxWorldX) {
+      p.x = maxWorldX;
+      p.vx = 0;
     }
 
     for (const crate of this.crates) {
