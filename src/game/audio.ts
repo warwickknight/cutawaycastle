@@ -3,6 +3,9 @@
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled = true;
+  private musicTimer: number | null = null;
+  private musicStep = 0;
+  private musicMood: 'court' | 'dungeon' = 'court';
 
   private ensureContext(): AudioContext | null {
     if (!this.enabled) return null;
@@ -19,6 +22,47 @@ class SoundEngine {
 
   public unlock(): void {
     this.ensureContext();
+  }
+
+  public setMood(mood: 'court' | 'dungeon'): void {
+    this.musicMood = mood;
+  }
+
+  public startMusic(): void {
+    if (this.musicTimer !== null) return;
+    // Gentle 16th-century Elizabethan pavane in D Dorian (lute + bass drone)
+    const courtMelody = [
+      293.66, 349.23, 392.0, 440.0, 493.88, 440.0, 392.0, 349.23,
+      329.63, 261.63, 293.66, 329.63, 349.23, 293.66, 293.66, 0,
+      440.0, 523.25, 493.88, 440.0, 392.0, 349.23, 329.63, 293.66,
+      329.63, 349.23, 392.0, 329.63, 293.66, 0, 293.66, 0,
+    ];
+    const courtBass = [
+      146.83, 0, 0, 0, 130.81, 0, 0, 0,
+      110.0, 0, 0, 0, 146.83, 0, 110.0, 0,
+      146.83, 0, 0, 0, 130.81, 0, 0, 0,
+      110.0, 0, 130.81, 0, 146.83, 0, 0, 0,
+    ];
+    const dungeonMelody = [
+      220.0, 0, 261.63, 246.94, 220.0, 0, 196.0, 0,
+      174.61, 0, 196.0, 220.0, 164.81, 0, 0, 0,
+    ];
+
+    this.musicTimer = window.setInterval(() => {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (this.musicMood === 'dungeon') {
+        const m = dungeonMelody[this.musicStep % dungeonMelody.length];
+        if (m > 0) this.playTone(m, 0.34, 'triangle', 0.028);
+        if (this.musicStep % 4 === 0) this.playTone(110.0, 0.5, 'sine', 0.025);
+      } else {
+        const idx = this.musicStep % courtMelody.length;
+        const m = courtMelody[idx];
+        const b = courtBass[idx];
+        if (m > 0) this.playTone(m, 0.24, 'triangle', 0.032);
+        if (b > 0) this.playTone(b, 0.42, 'sine', 0.026);
+      }
+      this.musicStep++;
+    }, 340);
   }
 
   private playTone(

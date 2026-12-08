@@ -7,6 +7,7 @@ import {
   getCurrentObjective,
   getNpcDialogue,
   getSecondaryDialogue,
+  HISTORY_CARDS,
   ITEMS,
   StoryContext,
 } from './story';
@@ -15,6 +16,7 @@ import {
   DialogueNode,
   Firework,
   GameFlags,
+  HistoryCard,
   Hotspot,
   InventoryItem,
   NPC,
@@ -46,6 +48,7 @@ export interface EngineCallbacks {
   onObjectiveChange: (text: string) => void;
   onInventoryChange: (items: InventoryItem[]) => void;
   onCluesChange: (clues: Clue[]) => void;
+  onHistoryChange: (cards: HistoryCard[]) => void;
   onOpenDialogue: (node: DialogueNode) => void;
   onOpenCipher: () => void;
   onOpenFusePuzzle: () => void;
@@ -66,6 +69,7 @@ export class GameEngine {
   public flags: GameFlags;
   public inventory: InventoryItem[] = [];
   public clues: Clue[] = [];
+  public collectedHistoryIds = new Set<string>();
   public fireworks: Firework[] = [];
 
   private time = 0;
@@ -173,6 +177,7 @@ export class GameEngine {
     this.bookcaseSlide = 0;
     this.inventory = [];
     this.clues = [];
+    this.collectedHistoryIds = new Set<string>();
     this.fireworks = [];
     this.showFullCutaway = false;
     this.discoveredRooms = new Set<RoomId>(['great_hall']);
@@ -229,6 +234,7 @@ export class GameEngine {
     this.updateNpcs(dt);
     this.updatePlayer(dt);
     this.updatePressurePlates();
+    this.checkHistoryScrollPickups();
     if (this.flags.bookcaseOpened && this.bookcaseSlide < 1) {
       this.bookcaseSlide = Math.min(1, this.bookcaseSlide + dt * 2.2);
     }
@@ -248,6 +254,8 @@ export class GameEngine {
     if (room.name !== this.currentRoomName) {
       this.currentRoomName = room.name;
       this.cb.onRoomChange(room.name);
+      const isDark = room.id === 'undercroft' || room.id === 'dungeon' || room.id === 'priest_hole';
+      sfx.setMood(isDark ? 'dungeon' : 'court');
     }
 
     // Determine which room(s) should be peeled open right now:
@@ -562,6 +570,19 @@ export class GameEngine {
       if (p.stepTimer <= 0) {
         sfx.step();
         p.stepTimer = 0.25;
+      }
+    }
+  }
+
+  private checkHistoryScrollPickups(): void {
+    const p = this.player;
+    for (const card of HISTORY_CARDS) {
+      if (this.collectedHistoryIds.has(card.id)) continue;
+      if (this.aabbOverlap(p.x - 2, p.y - 2, p.w + 4, p.h + 4, card.x, card.y, 12, 12)) {
+        this.collectedHistoryIds.add(card.id);
+        sfx.pickup();
+        this.cb.onToast(`🏛️ History Card (${this.collectedHistoryIds.size}/${HISTORY_CARDS.length}): ${card.title}`);
+        this.cb.onHistoryChange(HISTORY_CARDS.filter((c) => this.collectedHistoryIds.has(c.id)));
       }
     }
   }
@@ -987,6 +1008,7 @@ export class GameEngine {
     this.cb.onObjectiveChange(this.lastObjective);
     this.cb.onInventoryChange([...this.inventory]);
     this.cb.onCluesChange([...this.clues]);
+    this.cb.onHistoryChange(HISTORY_CARDS.filter((c) => this.collectedHistoryIds.has(c.id)));
   }
 
   private render(): void {
@@ -997,6 +1019,7 @@ export class GameEngine {
       npcs: this.npcs,
       crates: this.crates,
       flags: this.flags,
+      collectedHistoryIds: this.collectedHistoryIds,
       bookcaseSlide: this.bookcaseSlide,
       time: this.time,
       cameraX: this.cameraX,

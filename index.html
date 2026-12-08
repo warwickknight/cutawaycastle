@@ -132,16 +132,21 @@
         </div>
       </div>
 
-      <!-- Clue Journal Modal -->
+      <!-- Clue & History Journal Modal -->
       <div id="journal-overlay" class="hidden" role="dialog" aria-modal="true">
         <div class="modal-box pixel-panel journal-box">
           <div class="modal-title-row">
             <h2>Pip's Mystery Journal</h2>
             <button id="journal-close" class="mini-close" aria-label="Close">✕</button>
           </div>
+          <div class="journal-tabs">
+            <button id="tab-clues" class="journal-tab active">🔍 Clues</button>
+            <button id="tab-history" class="journal-tab">🏛️ History <span id="history-count">0/6</span></button>
+          </div>
           <div id="journal-list" class="journal-list"></div>
+          <div id="history-list" class="journal-list hidden"></div>
           <div class="journal-footer">
-            Controls: Arrow Keys / WASD to move &amp; climb · Space to Jump · E to Interact · M for Full Cutaway
+            Controls: Joystick / WASD to move &amp; climb stairs · Jump / Space · ACT / E · M for Full Cutaway
           </div>
         </div>
       </div>

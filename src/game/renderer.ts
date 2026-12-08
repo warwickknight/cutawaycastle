@@ -12,6 +12,7 @@ import {
   WORLD_WIDTH,
 } from './world';
 import { drawCharacter } from './sprites';
+import { HISTORY_CARDS } from './story';
 import { Firework, GameFlags, NPC, PlayerState, PushCrate, RoomDef, RoomId, Staircase } from './types';
 
 const HI_SCALE = 2; // 2x pixel density (1680x1000 crisp pixel art)
@@ -43,6 +44,7 @@ export interface RenderState {
   npcs: NPC[];
   crates: PushCrate[];
   flags: GameFlags;
+  collectedHistoryIds: Set<string>;
   bookcaseSlide: number; // 0 = closed, 1 = slid open
   time: number;
   cameraX: number;
@@ -130,6 +132,9 @@ export function renderWorld(
   // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet)
   drawHotspots(ctx, state.flags, state.time);
 
+  // Collectible 1572 Warwick Historical Fact Scrolls
+  drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time);
+
   // High-res 16-bit NPCs
   for (const npc of state.npcs) {
     if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
@@ -141,6 +146,11 @@ export function renderWorld(
       moving: Boolean(npc.patrolSpeed),
       holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
     });
+  }
+
+  // Occasional subtle ambient Tudor chatter above NPCs in the active room
+  if (!state.showFullCutaway) {
+    drawNpcChatter(ctx, state.npcs, state.roomFacadeAlpha, state.nearbyTarget, state.time);
   }
 
   // High-res 16-bit Player (Pip)
@@ -1072,6 +1082,70 @@ function drawFireworks(ctx: CanvasRenderingContext2D, fireworks: Firework[]): vo
       px(ctx, p.x, p.y, 2, 2, p.color);
     }
     ctx.globalAlpha = 1;
+  }
+}
+
+function drawHistoryScrolls(
+  ctx: CanvasRenderingContext2D,
+  collected: Set<string>,
+  time: number
+): void {
+  for (const card of HISTORY_CARDS) {
+    if (collected.has(card.id)) continue;
+    const bob = Math.round(Math.sin(time * 4 + card.x * 0.1) * 2);
+    const sx = card.x;
+    const sy = card.y + bob;
+    // Soft golden aura
+    const pulse = 0.25 + Math.sin(time * 6 + card.x) * 0.12;
+    ctx.fillStyle = `rgba(245, 200, 81, ${pulse})`;
+    ctx.fillRect(sx - 3, sy - 3, 18, 18);
+    // Rolled parchment scroll + crimson wax ribbon
+    px(ctx, sx, sy, 12, 12, '#1c1218');
+    px(ctx, sx + 1, sy + 1, 10, 10, '#f5e6c4');
+    px(ctx, sx + 1, sy + 1, 10, 2, '#d4bc8b');
+    px(ctx, sx + 1, sy + 9, 10, 2, '#d4bc8b');
+    px(ctx, sx + 1, sy + 5, 10, 2, '#a82834');
+    px(ctx, sx + 5, sy + 4, 3, 4, '#f5c851');
+  }
+}
+
+const NPC_CHATTER: Record<string, string> = {
+  martha: 'Mind the stew!',
+  raven: '*Caw! Shiny!*',
+  cat: '*Purrrr~*',
+  peacock1: '*Squawk!*',
+  herald: 'Hear ye, hear ye!',
+  ignis: 'Steady the powder...',
+  tom: 'Anyone out there?!',
+};
+
+function drawNpcChatter(
+  ctx: CanvasRenderingContext2D,
+  npcs: NPC[],
+  alphas: Record<RoomId, number>,
+  nearby: { x: number; y: number; label: string } | null,
+  time: number
+): void {
+  const cycle = Math.floor(time / 4.5);
+  const phase = (time % 4.5) / 4.5;
+  if (phase > 0.58) return; // Brief pause between ambient whispers
+
+  for (let i = 0; i < npcs.length; i++) {
+    const npc = npcs[i];
+    const line = NPC_CHATTER[npc.id];
+    if (!line) continue;
+    if (alphas[npc.roomId] > 0.3) continue; // Only show in currently open room
+    if (nearby && Math.abs(nearby.x - npc.x) < 12) continue; // Don't overlap interact bubble
+    if ((cycle + i) % 2 !== 0) continue;
+
+    ctx.font = 'italic 7px monospace';
+    const tw = ctx.measureText(line).width + 8;
+    const bx = Math.round(npc.x - tw / 2);
+    const by = Math.round(npc.y - 36);
+    px(ctx, bx, by, tw, 11, 'rgba(26, 17, 25, 0.78)');
+    ctx.fillStyle = '#e8d9bd';
+    ctx.textAlign = 'center';
+    ctx.fillText(line, Math.round(npc.x), by + 8);
   }
 }
 

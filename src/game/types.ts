@@ -156,6 +156,16 @@ export interface Clue {
   text: string;
 }
 
+export interface HistoryCard {
+  id: string;
+  title: string;
+  year: string;
+  fact: string;
+  x: number;
+  y: number;
+  roomId: RoomId;
+}
+
 export interface DialogueChoice {
   label: string;
   next?: string;

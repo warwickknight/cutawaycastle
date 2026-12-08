@@ -2,8 +2,8 @@ import './style.css';
 import { sfx } from './game/audio';
 import { GameEngine } from './game/engine';
 import { drawPortrait } from './game/sprites';
-import { CIPHER_SYMBOLS } from './game/story';
-import { Clue, DialogueNode, InventoryItem } from './game/types';
+import { CIPHER_SYMBOLS, HISTORY_CARDS } from './game/story';
+import { Clue, DialogueNode, HistoryCard, InventoryItem } from './game/types';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const roomNameEl = document.getElementById('room-name')!;
@@ -40,6 +40,10 @@ const fuseFeedback = document.getElementById('fuse-feedback')!;
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const journalList = document.getElementById('journal-list')!;
+const historyList = document.getElementById('history-list')!;
+const tabClues = document.getElementById('tab-clues')!;
+const tabHistory = document.getElementById('tab-history')!;
+const historyCountEl = document.getElementById('history-count')!;
 
 const victoryOverlay = document.getElementById('victory-overlay')!;
 const btnKeepExploring = document.getElementById('btn-keep-exploring')!;
@@ -82,6 +86,25 @@ function renderJournal(clues: Clue[]): void {
     entry.className = 'journal-entry';
     entry.innerHTML = `<strong>${clue.title}</strong>${clue.text}`;
     journalList.appendChild(entry);
+  }
+}
+
+function renderHistoryCards(cards: HistoryCard[]): void {
+  historyCountEl.textContent = `${cards.length}/${HISTORY_CARDS.length}`;
+  historyList.innerHTML = '';
+  if (cards.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'journal-empty';
+    empty.textContent =
+      'No 1572 Warwick History Scrolls found yet! Look for glowing golden scrolls on high beams, battlements, and secret alcoves.';
+    historyList.appendChild(empty);
+    return;
+  }
+  for (const card of cards) {
+    const entry = document.createElement('div');
+    entry.className = 'history-card-entry';
+    entry.innerHTML = `<strong>🏛️ ${card.title}</strong><span class="history-year">${card.year}</span>${card.fact}`;
+    historyList.appendChild(entry);
   }
 }
 
@@ -248,6 +271,7 @@ const engine = new GameEngine(canvas, {
   },
   onInventoryChange: renderInventory,
   onCluesChange: renderJournal,
+  onHistoryChange: renderHistoryCards,
   onOpenDialogue: openDialogue,
   onOpenCipher: () => {
     engine.setPaused(true);
@@ -276,10 +300,25 @@ const engine = new GameEngine(canvas, {
 // Wire HUD buttons & keyboard shortcuts
 btnStart.addEventListener('click', () => {
   sfx.unlock();
+  sfx.startMusic();
   sfx.pickup();
   titleOverlay.classList.add('hidden');
   engine.start();
   showToast('Welcome to Warwick Castle, August 1572!');
+});
+
+tabClues.addEventListener('click', () => {
+  tabClues.classList.add('active');
+  tabHistory.classList.remove('active');
+  journalList.classList.remove('hidden');
+  historyList.classList.add('hidden');
+});
+
+tabHistory.addEventListener('click', () => {
+  tabHistory.classList.add('active');
+  tabClues.classList.remove('active');
+  historyList.classList.remove('hidden');
+  journalList.classList.add('hidden');
 });
 
 btnZoom.addEventListener('click', () => {
@@ -372,3 +411,4 @@ engine.input.onEscape = () => {
 engine.start();
 engine.setPaused(true);
 renderJournal([]);
+renderHistoryCards([]);

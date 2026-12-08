@@ -1,4 +1,61 @@
-import { Clue, DialogueNode, GameFlags, InventoryItem } from './types';
+import { Clue, DialogueNode, GameFlags, HistoryCard, InventoryItem } from './types';
+
+export const HISTORY_CARDS: HistoryCard[] = [
+  {
+    id: 'hist_1572',
+    title: "Queen Elizabeth I's Royal Visit",
+    year: 'August 1572',
+    fact: 'Queen Elizabeth I really visited Warwick Castle in August 1572, hosted by Earl Ambrose Dudley. The fireworks & mock battle over the River Avon were so fierce that stray sparks accidentally burned down a nearby timber house!',
+    x: 568,
+    y: 248,
+    roomId: 'great_hall',
+  },
+  {
+    id: 'hist_guys_tower',
+    title: "Guy's Tower",
+    year: 'Built 1394',
+    fact: "Rising 128 feet above Warwick with 12-sided stone walls, Guy's Tower was named after the legendary folk hero Guy of Warwick and housed noble guests as well as garrison guards.",
+    x: 220,
+    y: 158,
+    roomId: 'battlements',
+  },
+  {
+    id: 'hist_bear_staff',
+    title: 'The Bear & Ragged Staff',
+    year: 'Medieval Heraldry',
+    fact: 'The Bear & Ragged Staff is the iconic badge of the Earls of Warwick — worn by Richard Neville ("the Kingmaker") during the Wars of the Roses and by Ambrose Dudley in 1572.',
+    x: 492,
+    y: 130,
+    roomId: 'solar',
+  },
+  {
+    id: 'hist_barbican',
+    title: 'The Barbican Gatehouse',
+    year: '14th Century',
+    fact: 'Warwick’s fortified Barbican had a double portcullis, iron-studded oak gates, and "murder holes" in the ceiling so defenders could drop stones or boiling water on attackers below.',
+    x: 830,
+    y: 278,
+    roomId: 'barbican',
+  },
+  {
+    id: 'hist_peacocks',
+    title: 'The Peacocks of Warwick',
+    year: 'Tudor Gardens',
+    fact: 'Peacocks have long been prized at English castles as symbols of royalty and splendour — and free-roaming peacocks still strut through Warwick Castle’s Peacock Garden today!',
+    x: 966,
+    y: 422,
+    roomId: 'courtyard',
+  },
+  {
+    id: 'hist_caesar',
+    title: "Caesar's Tower & Oubliette",
+    year: 'Built c. 1356',
+    fact: "Standing 147 feet tall, Caesar's Tower is one of England's finest surviving medieval towers. Its stone dungeon holds a deep oubliette pit cut straight into the Warwick bedrock.",
+    x: 244,
+    y: 540,
+    roomId: 'dungeon',
+  },
+];
 
 export interface StoryContext {
   flags: GameFlags;
