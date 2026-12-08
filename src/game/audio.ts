@@ -1,0 +1,122 @@
+// Retro chiptune / medieval Web Audio API sound effects
+
+class SoundEngine {
+  private ctx: AudioContext | null = null;
+  public enabled = true;
+
+  private ensureContext(): AudioContext | null {
+    if (!this.enabled) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  public unlock(): void {
+    this.ensureContext();
+  }
+
+  private playTone(
+    freq: number,
+    duration: number,
+    type: OscillatorType = 'square',
+    volume = 0.08,
+    delay = 0,
+    slideTo?: number
+  ): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  public jump(): void {
+    this.playTone(220, 0.14, 'square', 0.06, 0, 440);
+  }
+
+  public step(): void {
+    this.playTone(110 + Math.random() * 25, 0.045, 'triangle', 0.04);
+  }
+
+  public climb(): void {
+    this.playTone(165, 0.05, 'triangle', 0.045, 0, 195);
+  }
+
+  public talk(): void {
+    this.playTone(340 + Math.random() * 90, 0.05, 'square', 0.04);
+  }
+
+  public pickup(): void {
+    this.playTone(523.25, 0.09, 'square', 0.07, 0);
+    this.playTone(659.25, 0.09, 'square', 0.07, 0.08);
+    this.playTone(783.99, 0.16, 'square', 0.07, 0.16);
+  }
+
+  public clue(): void {
+    this.playTone(440, 0.1, 'triangle', 0.08, 0);
+    this.playTone(554.37, 0.14, 'triangle', 0.08, 0.09);
+  }
+
+  public secret(): void {
+    // Medieval lute-like arpeggio
+    const notes = [293.66, 349.23, 440, 523.25, 587.33, 698.46, 880];
+    notes.forEach((n, i) => {
+      this.playTone(n, 0.18, 'triangle', 0.09, i * 0.07);
+    });
+  }
+
+  public error(): void {
+    this.playTone(180, 0.12, 'sawtooth', 0.06, 0, 130);
+    this.playTone(140, 0.16, 'sawtooth', 0.06, 0.12, 100);
+  }
+
+  public bell(): void {
+    this.playTone(587.33, 0.65, 'triangle', 0.11, 0);
+    this.playTone(880, 0.5, 'sine', 0.07, 0.01);
+    this.playTone(1174.66, 0.35, 'sine', 0.04, 0.02);
+  }
+
+  public firework(): void {
+    this.playTone(150, 0.18, 'sawtooth', 0.05, 0, 60);
+    this.playTone(620 + Math.random() * 300, 0.1, 'square', 0.04, 0.04, 240);
+  }
+
+  public fanfare(): void {
+    // Elizabethan victory fanfare
+    const seq: Array<[number, number, number]> = [
+      [392.0, 0.14, 0],
+      [523.25, 0.14, 0.14],
+      [659.25, 0.14, 0.28],
+      [783.99, 0.28, 0.42],
+      [659.25, 0.14, 0.72],
+      [783.99, 0.45, 0.88],
+    ];
+    seq.forEach(([f, d, t]) => {
+      this.playTone(f, d, 'square', 0.075, t);
+      this.playTone(f * 0.5, d, 'triangle', 0.06, t);
+    });
+  }
+}
+
+export const sfx = new SoundEngine();

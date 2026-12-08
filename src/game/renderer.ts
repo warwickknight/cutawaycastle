@@ -1,0 +1,1140 @@
+import {
+  CASTLE_BOTTOM,
+  CASTLE_LEFT,
+  CASTLE_RIGHT,
+  CASTLE_TOP,
+  HOTSPOTS,
+  PLATFORMS,
+  ROOMS,
+  STAIRCASES,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from './world';
+import { drawCharacter } from './sprites';
+import { Firework, GameFlags, NPC, PlayerState, RoomDef, RoomId, Staircase } from './types';
+
+const HI_SCALE = 2; // 2x pixel density (1680x1000 crisp pixel art)
+
+// Cached static castle masonry/woodwork canvas for locked 60fps on mobile
+let staticCastleCache: HTMLCanvasElement | null = null;
+// Cached exterior stone facades for undiscovered rooms (peels away smoothly on visit!)
+const roomFacadeCache = new Map<RoomId, HTMLCanvasElement>();
+
+function px(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string
+): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function hash2d(x: number, y: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+export interface RenderState {
+  player: PlayerState;
+  npcs: NPC[];
+  flags: GameFlags;
+  time: number;
+  cameraX: number;
+  cameraY: number;
+  zoom: number;
+  showFullCutaway: boolean;
+  roomFacadeAlpha: Record<RoomId, number>;
+  nearbyTarget: { x: number; y: number; label: string } | null;
+  fireworks: Firework[];
+}
+
+function getStaticCastleCanvas(): HTMLCanvasElement {
+  if (staticCastleCache) return staticCastleCache;
+
+  const c = document.createElement('canvas');
+  c.width = WORLD_WIDTH * HI_SCALE;
+  c.height = WORLD_HEIGHT * HI_SCALE;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.scale(HI_SCALE, HI_SCALE);
+
+  drawStaticExterior(ctx);
+  drawStaticCastleShell(ctx);
+  for (const room of ROOMS) {
+    drawStaticRoomWalls(ctx, room);
+  }
+  drawStaticPlatforms(ctx);
+  drawStaircases(ctx);
+
+  staticCastleCache = c;
+  return c;
+}
+
+export function renderWorld(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  state: RenderState
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  // Deep twilight sky gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+  grad.addColorStop(0, '#0f0b1c');
+  grad.addColorStop(0.5, '#201633');
+  grad.addColorStop(0.82, '#3b2338');
+  grad.addColorStop(1, '#181320');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  ctx.save();
+  ctx.translate(Math.round(canvasWidth / 2), Math.round(canvasHeight / 2));
+  ctx.scale(state.zoom, state.zoom);
+  ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
+
+  // Animated sky elements (stars, drifting clouds, moon halo, chimney smoke)
+  drawAnimatedSky(ctx, state.time);
+
+  // Blit pre-baked 2x high-res cutaway castle architecture & staircases
+  const castleBg = getStaticCastleCanvas();
+  ctx.drawImage(castleBg, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+  // Animated River Avon shimmer & reflections
+  drawAnimatedRiver(ctx, state.time);
+
+  // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
+  for (const room of ROOMS) {
+    drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
+  }
+
+  // Secret doors & iron portcullis grate (dynamic state)
+  drawDynamicDoors(ctx, state.flags, state.time);
+
+  // Secret priest-hole shadow veil until grate is unlocked
+  if (!state.flags.unlockedGrate) {
+    px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
+  }
+
+  // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet)
+  drawHotspots(ctx, state.flags, state.time);
+
+  // High-res 16-bit NPCs
+  for (const npc of state.npcs) {
+    if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
+    drawCharacter(ctx, npc.sprite, {
+      x: npc.x,
+      y: npc.y,
+      facing: npc.facing,
+      animTime: state.time + npc.x * 0.05,
+      moving: Boolean(npc.patrolSpeed),
+      holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
+    });
+  }
+
+  // High-res 16-bit Player (Pip)
+  drawCharacter(ctx, 'pip', {
+    x: state.player.x + state.player.w / 2,
+    y: state.player.y + state.player.h,
+    facing: state.player.facing,
+    animTime: state.player.animTime,
+    moving: Math.abs(state.player.vx) > 6,
+    jumping: !state.player.onGround && !state.player.onStairs,
+    onStairs: state.player.onStairs,
+  });
+
+  // Subtle staircase prompt hint if Pip is standing at bottom/top of stairs
+  if (!state.player.onStairs && !state.showFullCutaway) {
+    drawStairHint(ctx, state.player, state.time);
+  }
+
+  // Warm flickering torchlight & stained glass shafts + drifting dust motes
+  drawAtmosphereAndLighting(ctx, state.time);
+
+  // Exterior Warwick Castle stone facades covering undiscovered rooms/floors!
+  drawRoomFacades(ctx, state.roomFacadeAlpha, state.time);
+
+  // Celebratory 1572 fireworks over the castle sky
+  drawFireworks(ctx, state.fireworks);
+
+  // Interaction prompt bubble above closest NPC or hotspot
+  if (state.nearbyTarget && !state.showFullCutaway) {
+    drawPromptBubble(
+      ctx,
+      state.nearbyTarget.x,
+      state.nearbyTarget.y,
+      state.nearbyTarget.label,
+      state.time
+    );
+  }
+
+  // Full cutaway overview room labels (only for discovered rooms; '?' for hidden ones)
+  if (state.showFullCutaway) {
+    drawCutawayLabels(ctx, state.flags, state.roomFacadeAlpha);
+  }
+
+  ctx.restore();
+}
+
+function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number): void {
+  // Subtle moon halo
+  const moonGrad = ctx.createRadialGradient(34, 48, 4, 34, 48, 38);
+  moonGrad.addColorStop(0, 'rgba(255, 240, 190, 0.25)');
+  moonGrad.addColorStop(1, 'rgba(255, 240, 190, 0)');
+  ctx.fillStyle = moonGrad;
+  ctx.fillRect(0, 10, 80, 80);
+
+  // Crescent Tudor Moon (2x crisp)
+  ctx.save();
+  ctx.scale(0.5, 0.5);
+  px(ctx, 52, 82, 26, 26, '#fae8ad');
+  px(ctx, 56, 78, 18, 34, '#fae8ad');
+  px(ctx, 64, 78, 20, 24, '#161028');
+  px(ctx, 68, 84, 18, 20, '#161028');
+  ctx.restore();
+
+  // Twinkling stars
+  const stars = [
+    [18, 20], [64, 34], [116, 18], [174, 32], [238, 14], [306, 38], [374, 18],
+    [452, 20], [528, 14], [612, 30], [696, 18], [776, 34], [818, 62], [44, 78],
+    [146, 54], [280, 52], [352, 46], [798, 22],
+  ];
+  for (let i = 0; i < stars.length; i++) {
+    const [sx, sy] = stars[i];
+    const pulse = Math.sin(time * 2.8 + i * 1.9);
+    const col = pulse > 0.35 ? '#fff6d6' : pulse > -0.2 ? '#b8b0d4' : '#6c658a';
+    px(ctx, sx, sy, 1.5, 1.5, col);
+    if (pulse > 0.7 && i % 3 === 0) {
+      px(ctx, sx - 1, sy, 3.5, 0.5, '#fff6d6');
+      px(ctx, sx + 0.5, sy - 1, 0.5, 3.5, '#fff6d6');
+    }
+  }
+
+  // Slowly drifting twilight pixel clouds
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 230 + time * (3 + i * 0.8)) % (WORLD_WIDTH + 120)) - 60;
+    const cy = 28 + (i % 2) * 26;
+    px(ctx, cx, cy, 46, 5, 'rgba(65, 48, 86, 0.45)');
+    px(ctx, cx + 8, cy - 3, 28, 4, 'rgba(78, 56, 98, 0.45)');
+  }
+
+  // Rising pixel smoke from Great Hall chimney (x = 474, y = 20)
+  for (let i = 0; i < 6; i++) {
+    const t = (time * 0.45 + i / 6) % 1;
+    const sx = 474 + Math.sin(t * 5 + i) * 6 + t * 14;
+    const sy = 20 - t * 24;
+    const sz = 4 + t * 5;
+    ctx.fillStyle = `rgba(175, 165, 185, ${(1 - t) * 0.35})`;
+    ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(sz), Math.round(sz * 0.7));
+  }
+}
+
+function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
+  // Distant Warwickshire rolling hills
+  for (let hx = 0; hx < WORLD_WIDTH; hx += 4) {
+    const h1 = Math.sin(hx * 0.012) * 14 + Math.cos(hx * 0.025) * 6;
+    px(ctx, hx, 386 + h1, 5, 114, '#1b1d2a');
+    const h2 = Math.sin(hx * 0.018 + 1.5) * 10;
+    px(ctx, hx, 404 + h2, 5, 96, '#1e2629');
+  }
+
+  // Distant Warwick trees on left & right flanks
+  const treeXs = [14, 30, 46, 1116, 1134, 1152, 1166];
+  for (const tx of treeXs) {
+    px(ctx, tx + 3, 424, 3, 18, '#2b1f1c');
+    px(ctx, tx - 3, 412, 15, 14, '#1c3326');
+    px(ctx, tx - 1, 406, 11, 8, '#264532');
+  }
+
+  // Deep bedrock & subterranean earth cross-section under castle & around Caesar's Tower Dungeon
+  px(ctx, 0, 452, WORLD_WIDTH, 158, '#1a1621');
+  drawAshlarBlockArea(ctx, 56, 452, 380, 128, '#2c2733', '#383242', '#211d26', '#15121a', 18, 9);
+
+  // River Avon base water on East & far West banks
+  px(ctx, 434, 454, WORLD_WIDTH - 434, 156, '#162638');
+  px(ctx, 434, 454, WORLD_WIDTH - 434, 4, '#213952');
+
+  // Castle grassy embankment & retaining stone wall above the Avon
+  px(ctx, 48, 440, 1066, 12, '#243b28');
+  px(ctx, 54, 439, 1054, 3, '#395e3a');
+  px(ctx, 424, 448, 682, 8, '#3f3a47');
+  for (let rx = 426; rx < 1100; rx += 12) {
+    px(ctx, rx, 449, 10, 3, '#524b5c');
+    px(ctx, rx + 5, 453, 10, 2, '#322e3a');
+  }
+}
+
+function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number): void {
+  // Moonlight & torchlight water ripples on River Avon (right of dungeon bedrock)
+  for (let i = 0; i < 26; i++) {
+    const rx = 442 + ((i * 34 + Math.floor(time * (7 + (i % 3) * 2))) % (WORLD_WIDTH - 460));
+    const ry = 464 + (i % 6) * 14;
+    const w = 10 + (i % 3) * 6;
+    const col = i % 4 === 0 ? '#4d7599' : '#2a4866';
+    px(ctx, rx, ry, w, 1.5, col);
+  }
+}
+
+function drawAshlarBlockArea(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  base: string,
+  light: string,
+  dark: string,
+  mortar: string,
+  blockW = 12,
+  blockH = 6
+): void {
+  px(ctx, x, y, w, h, mortar);
+  for (let by = y; by < y + h; by += blockH) {
+    const row = Math.floor((by - y) / blockH);
+    const offset = (row % 2) * (blockW / 2);
+    for (let bx = x - offset; bx < x + w; bx += blockW) {
+      const rx = Math.max(x, bx + 0.5);
+      const rw = Math.min(x + w, bx + blockW - 0.5) - rx;
+      const rh = Math.min(y + h, by + blockH - 0.5) - (by + 0.5);
+      if (rw <= 0 || rh <= 0) continue;
+      const r = hash2d(bx, by);
+      const col = r > 0.7 ? light : r < 0.28 ? dark : base;
+      px(ctx, rx, by + 0.5, rw, rh, col);
+      // Subtle top bevel highlight
+      px(ctx, rx, by + 0.5, rw, 0.5, 'rgba(255,255,255,0.08)');
+    }
+  }
+}
+
+function drawStaticCastleShell(ctx: CanvasRenderingContext2D): void {
+  // Left & right exterior fortress turrets (Guy's Tower & Barbican Gatehouse Tower)
+  drawAshlarBlockArea(ctx, 64, 76, 16, 496, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
+  drawAshlarBlockArea(ctx, 1100, 76, 16, 376, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
+
+  // Turret crowns & machicolations
+  px(ctx, 60, 68, 24, 9, '#595266');
+  px(ctx, 60, 68, 24, 2, '#787087');
+  px(ctx, 1096, 68, 24, 9, '#595266');
+  px(ctx, 1096, 68, 24, 2, '#787087');
+
+  // Detailed Battlement Crenellations along Guy's Tower (left) AND Barbican Ramparts (right)!
+  for (let cx = 60; cx <= 398; cx += 22) {
+    drawAshlarBlockArea(ctx, cx, 77, 13, 15, '#5b5466', '#6e667a', '#494352', '#2a2530', 6, 5);
+    px(ctx, cx - 1, 76, 15, 2, '#827991');
+  }
+  for (let cx = 762; cx <= 1094; cx += 22) {
+    drawAshlarBlockArea(ctx, cx, 77, 13, 15, '#5b5466', '#6e667a', '#494352', '#2a2530', 6, 5);
+    px(ctx, cx - 1, 76, 15, 2, '#827991');
+  }
+
+  // Pitched Tudor slate roof over Queen's Solar with individual shingles
+  for (let row = 0; row < 7; row++) {
+    const ry = 82 - row * 6;
+    const rx = 404 + row * 7;
+    const rw = 362 - row * 14;
+    px(ctx, rx, ry, rw, 6, row % 2 === 0 ? '#572831' : '#69313b');
+    for (let sx = rx; sx < rx + rw - 6; sx += 8) {
+      px(ctx, sx, ry, 7, 5, (sx + row) % 16 === 0 ? '#783a44' : '#4a2129');
+      px(ctx, sx, ry + 5, 7, 1, '#2b1218');
+    }
+  }
+  px(ctx, 446, 44, 278, 2, '#c99742');
+
+  // Brick Tudor chimney rising from Great Hall hearth
+  drawAshlarBlockArea(ctx, 466, 22, 20, 38, '#7a493e', '#8f584b', '#633930', '#381e19', 7, 4);
+  px(ctx, 462, 19, 28, 4, '#945d4f');
+  px(ctx, 464, 17, 24, 2, '#b07464');
+
+  // Outer cutaway cross-section border frame
+  ctx.strokeStyle = '#857b91';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(CASTLE_LEFT, CASTLE_TOP, CASTLE_RIGHT - CASTLE_LEFT, CASTLE_BOTTOM - CASTLE_TOP);
+}
+
+function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void {
+  const { x, y, w, h } = room.bounds;
+
+  if (room.id === 'battlements' || room.id === 'ramparts') {
+    // Low stone rear parapet wall (open to twilight sky above!)
+    drawAshlarBlockArea(ctx, x, y + 62, w, h - 62, '#3d374a', '#4b4459', '#312c3b', '#221e29', 14, 7);
+    px(ctx, x, y + 60, w, 3, '#6e667d');
+    if (room.id === 'battlements') {
+      // Timber belfry frame supporting the brass Watch Bell
+      px(ctx, 258, 110, 5, 90, '#593822');
+      px(ctx, 259, 110, 2, 90, '#784d30');
+      px(ctx, 360, 110, 5, 90, '#593822');
+      px(ctx, 361, 110, 2, 90, '#784d30');
+      px(ctx, 252, 106, 118, 7, '#6b4429');
+      px(ctx, 252, 106, 118, 2, '#8f5e3b');
+    } else {
+      // Watchtower timber beacon frame on Barbican Ramparts
+      px(ctx, 892, 148, 5, 52, '#593822');
+      px(ctx, 982, 148, 5, 52, '#593822');
+    }
+  } else if (room.id === 'courtyard') {
+    // Open-air moonlit Peacock Garden Courtyard with cloister arches!
+    px(ctx, x, y, w, h, '#192136');
+    // Distant garden wall & moonlit hedge silhouettes
+    px(ctx, x, y + 54, w, h - 54, '#24362c');
+    drawAshlarBlockArea(ctx, x, y + 72, w, h - 72, '#3c3a47', '#4d4a5c', '#2e2c38', '#1d1b24', 16, 8);
+    // Cloister garden arches along top
+    for (let ax = x + 16; ax < x + w - 40; ax += 62) {
+      px(ctx, ax, y + 10, 6, 98, '#4f4b5e');
+      px(ctx, ax + 6, y + 8, 42, 6, '#5c586e');
+    }
+  } else if (room.id === 'solar') {
+    // Rich crimson Tudor damask wallpaper + dark oak wainscoting!
+    px(ctx, x, y, w, h, '#471e2b');
+    for (let dy = y + 8; dy < y + h - 26; dy += 12) {
+      for (let dx = x + 6; dx < x + w - 8; dx += 12) {
+        px(ctx, dx + 4, dy + 2, 3, 6, '#5c2637');
+        px(ctx, dx + 2, dy + 4, 7, 2, '#5c2637');
+      }
+    }
+    // Lower carved oak wainscot paneling
+    px(ctx, x, y + h - 28, w, 28, '#4a2e1d');
+    px(ctx, x, y + h - 29, w, 2, '#c79544'); // gold chair rail
+    for (let wx = x + 6; wx < x + w - 10; wx += 18) {
+      px(ctx, wx, y + h - 24, 14, 20, '#3a2315');
+      px(ctx, wx + 2, y + h - 22, 10, 16, '#593824');
+    }
+  } else if (room.id === 'great_hall') {
+    // Warm Tudor stone + oak wainscoting + vaulted ceiling beams
+    drawAshlarBlockArea(ctx, x, y, w, h - 24, '#4d362d', '#5c4136', '#3f2c24', '#2b1d18', 16, 8);
+    px(ctx, x, y + h - 26, w, 26, '#472d1e');
+    px(ctx, x, y + h - 27, w, 2, '#8f5d38');
+    for (let wx = x + 8; wx < x + w - 12; wx += 20) {
+      px(ctx, wx, y + h - 22, 16, 18, '#382216');
+      px(ctx, wx + 2, y + h - 20, 12, 14, '#543624');
+    }
+  } else if (room.id === 'kitchens') {
+    // Warm Tudor kitchen plaster & brickwork
+    drawAshlarBlockArea(ctx, x, y, w, h, '#4a3228', '#593d31', '#3b271f', '#291b16', 14, 7);
+    // Wooden spice & copper pot shelf molding
+    px(ctx, x, y + 6, w, 3, '#633f26');
+  } else {
+    // Norman/Medieval ashlar stone walls (Armoury, Undercroft, Priest-Hole)
+    drawAshlarBlockArea(
+      ctx,
+      x,
+      y,
+      w,
+      h,
+      room.wallColor,
+      room.wallAccent,
+      '#24222c',
+      '#1a1721',
+      15,
+      8
+    );
+  }
+
+  // Timber ceiling joists (classic cutaway dollhouse cross-section!)
+  if (room.id !== 'battlements' && room.id !== 'ramparts' && room.id !== 'courtyard') {
+    px(ctx, x, y, w, 4.5, '#291a14');
+    px(ctx, x, y + 4.5, w, 1, '#543624');
+    for (let jx = x + 10; jx < x + w - 8; jx += 24) {
+      px(ctx, jx, y, 4, 8, '#3b251c');
+      px(ctx, jx + 1, y, 1.5, 7, '#59392a');
+    }
+  }
+
+  // Draw static high-res room furniture & decor
+  for (const d of room.decor) {
+    switch (d.kind) {
+      case 'stained_glass': {
+        const dw = d.w ?? 48;
+        const dh = d.h ?? 58;
+        // Carved Gothic stone lancet frame
+        px(ctx, d.x - 4, d.y - 4, dw + 8, dh + 8, '#3d333d');
+        px(ctx, d.x - 2, d.y - 2, dw + 4, dh + 4, '#594b59');
+        px(ctx, d.x, d.y, dw, dh, '#1a325c');
+        // Diamond leaded glass lattice
+        for (let gy = d.y + 4; gy < d.y + dh - 4; gy += 8) {
+          for (let gx = d.x + 4; gx < d.x + dw - 4; gx += 8) {
+            px(ctx, gx, gy, 5, 5, (gx + gy) % 16 === 0 ? '#274c8a' : '#1f3d70');
+          }
+        }
+        // Radiant Tudor Rose medallion in center
+        px(ctx, d.x + 12, d.y + 14, 24, 24, '#8c1d2b');
+        px(ctx, d.x + 15, d.y + 17, 18, 18, '#c93444');
+        px(ctx, d.x + 18, d.y + 20, 12, 12, '#f5c851');
+        px(ctx, d.x + 21, d.y + 23, 6, 6, '#fff4cc');
+        // Lead mullions
+        px(ctx, d.x + dw / 2 - 1, d.y, 2, dh, '#1c1521');
+        px(ctx, d.x, d.y + dh / 2 - 1, dw, 2, '#1c1521');
+        break;
+      }
+      case 'four_poster': {
+        const bw = d.w ?? 70;
+        const bh = d.h ?? 56;
+        // Carved oak bedposts
+        px(ctx, d.x, d.y, 4, bh, '#4d2d1a');
+        px(ctx, d.x + 1, d.y, 1.5, bh, '#78482b');
+        px(ctx, d.x + bw - 4, d.y, 4, bh, '#4d2d1a');
+        px(ctx, d.x + bw - 3, d.y, 1.5, bh, '#78482b');
+        // Royal crimson velvet canopy & gold fringe
+        px(ctx, d.x - 1, d.y, bw + 2, 7, '#871b28');
+        px(ctx, d.x, d.y + 6, bw, 3, '#e8b948');
+        // Draped side curtains
+        px(ctx, d.x + 3, d.y + 9, 8, 28, '#6e1621');
+        px(ctx, d.x + bw - 11, d.y + 9, 8, 28, '#6e1621');
+        // Mattress, embroidered quilt & pillows
+        px(ctx, d.x + 4, d.y + 34, bw - 8, 15, '#a82834');
+        px(ctx, d.x + 4, d.y + 34, bw - 8, 3, '#f5c851');
+        px(ctx, d.x + 7, d.y + 27, 16, 8, '#f5ead6');
+        px(ctx, d.x + 8, d.y + 28, 12, 4, '#ffffff');
+        break;
+      }
+      case 'bookshelf': {
+        const sw = d.w ?? 36;
+        const sh = d.h ?? 54;
+        px(ctx, d.x, d.y, sw, sh, '#4a2d1b');
+        px(ctx, d.x + 1, d.y + 1, sw - 2, 2, '#73482c');
+        for (let row = 0; row < 3; row++) {
+          const ry = d.y + 5 + row * 15;
+          px(ctx, d.x + 3, ry, sw - 6, 12, '#241612');
+          const colors = ['#a82834', '#2b5876', '#d9a43b', '#2e6b4e', '#6e3b6e'];
+          for (let b = 0; b < 6; b++) {
+            const bh2 = 8 + ((b + row) % 3);
+            px(ctx, d.x + 4 + b * 4.5, ry + 12 - bh2, 3.5, bh2, colors[(b + row) % colors.length]);
+            px(ctx, d.x + 4 + b * 4.5, ry + 12 - bh2 + 2, 3.5, 1, '#f5c851');
+          }
+        }
+        break;
+      }
+      case 'tapestry': {
+        const tw = d.w ?? 34;
+        const th = d.h ?? 54;
+        px(ctx, d.x - 3, d.y, tw + 6, 3, '#c89b46');
+        px(ctx, d.x - 4, d.y - 0.5, 3, 4, '#f5c851');
+        px(ctx, d.x + tw + 1, d.y - 0.5, 3, 4, '#f5c851');
+        px(ctx, d.x, d.y + 3, tw, th, d.color ?? '#9e2632');
+        px(ctx, d.x + 3, d.y + 6, tw - 6, th - 10, '#d9a43b');
+        px(ctx, d.x + 5, d.y + 8, tw - 10, th - 14, d.color ?? '#9e2632');
+        // Woven heraldic motif inside tapestry
+        px(ctx, d.x + tw / 2 - 4, d.y + 18, 8, 14, '#f5c851');
+        px(ctx, d.x + tw / 2 - 2, d.y + 20, 4, 10, '#781d26');
+        // Bottom gold fringe
+        for (let fx = d.x + 1; fx < d.x + tw - 1; fx += 3) {
+          px(ctx, fx, d.y + 3 + th, 1.5, 3, '#e8b948');
+        }
+        break;
+      }
+      case 'hearth': {
+        const hw = d.w ?? 54;
+        const hh = d.h ?? 54;
+        drawAshlarBlockArea(ctx, d.x, d.y, hw, hh, '#5e5663', '#736a7a', '#4a434f', '#2b252e', 9, 6);
+        px(ctx, d.x - 4, d.y, hw + 8, 5, '#7c7385'); // carved stone mantle
+        px(ctx, d.x - 4, d.y, hw + 8, 1.5, '#9d93a8');
+        // Hearth crest above fire
+        px(ctx, d.x + hw / 2 - 5, d.y + 6, 10, 7, '#a82834');
+        px(ctx, d.x + hw / 2 - 3, d.y + 8, 6, 3, '#f5c851');
+        // Dark fire opening
+        px(ctx, d.x + 8, d.y + 16, hw - 16, hh - 16, '#171016');
+        break;
+      }
+      case 'banquet_table': {
+        const tw = d.w ?? 116;
+        // Carved oak trestle legs
+        px(ctx, d.x + 10, d.y + 10, 6, 14, '#4d2f1c');
+        px(ctx, d.x + tw - 16, d.y + 10, 6, 14, '#4d2f1c');
+        px(ctx, d.x + 12, d.y + 19, tw - 24, 3, '#3d2415');
+        // Tabletop & embroidered ivory linen runner
+        px(ctx, d.x, d.y, tw, 5, '#8c5a32');
+        px(ctx, d.x, d.y, tw, 1.5, '#b87d4b');
+        px(ctx, d.x + 4, d.y + 4, tw - 8, 8, '#f2e8d4');
+        px(ctx, d.x + 4, d.y + 10, tw - 8, 2, '#d9a43b');
+        // Royal feast spread: golden goblets, roast platter, candelabrum, fruit bowl
+        px(ctx, d.x + 14, d.y - 6, 4, 6, '#f5c851');
+        px(ctx, d.x + 24, d.y - 5, 4, 5, '#e0ac3a');
+        px(ctx, d.x + 44, d.y - 7, 24, 7, '#a85324'); // roast boar
+        px(ctx, d.x + 42, d.y - 2, 28, 2, '#c8d2de'); // silver platter
+        px(ctx, d.x + 78, d.y - 9, 8, 9, '#f5c851'); // candelabrum
+        px(ctx, d.x + 94, d.y - 5, 10, 5, '#8c2332'); // fruit bowl
+        break;
+      }
+      case 'banner': {
+        px(ctx, d.x - 2, d.y, 22, 2.5, '#c89b46');
+        px(ctx, d.x, d.y + 2, 18, 28, d.color ?? '#a82834');
+        px(ctx, d.x + 2, d.y + 4, 14, 24, d.color === '#2b4d82' ? '#365e9c' : '#bf303d');
+        px(ctx, d.x + 5, d.y + 8, 8, 12, '#f5c851');
+        px(ctx, d.x + 3, d.y + 30, 12, 4, d.color ?? '#a82834');
+        px(ctx, d.x + 6, d.y + 34, 6, 4, d.color ?? '#a82834');
+        break;
+      }
+      case 'armour_stand': {
+        px(ctx, d.x + 2, d.y + 35, 12, 5, '#593a22');
+        px(ctx, d.x + 5, d.y + 12, 6, 23, '#6e7a8c');
+        px(ctx, d.x + 2, d.y + 13, 12, 12, '#919eb0');
+        px(ctx, d.x + 4, d.y + 14, 5, 9, '#c7d3e3'); // steel glint
+        px(ctx, d.x + 4, d.y + 4, 8, 8, '#8592a6');
+        px(ctx, d.x + 5, d.y + 7, 6, 1.5, '#252933'); // visor slit
+        px(ctx, d.x + 7, d.y, 3, 4, '#a82834'); // crimson plume
+        break;
+      }
+      case 'weapon_rack': {
+        px(ctx, d.x, d.y + 30, d.w ?? 42, 5, '#5e3b22');
+        px(ctx, d.x, d.y + 14, d.w ?? 42, 3, '#5e3b22');
+        for (let i = 0; i < 4; i++) {
+          px(ctx, d.x + 5 + i * 9, d.y + 5, 2, 28, '#875734');
+          px(ctx, d.x + 3.5 + i * 9, d.y, 5, 7, '#b5c2d4');
+          px(ctx, d.x + 4.5 + i * 9, d.y + 1, 2, 5, '#e2ebf5');
+        }
+        break;
+      }
+      case 'crate': {
+        const cw = d.w ?? 46;
+        const ch = d.h ?? 26;
+        px(ctx, d.x, d.y, cw, ch, '#59381f');
+        px(ctx, d.x + 2, d.y + 2, cw - 4, ch - 4, '#805330');
+        px(ctx, d.x + 2, d.y + ch / 2 - 1.5, cw - 4, 3, '#59381f');
+        // Iron corner brackets
+        px(ctx, d.x, d.y, 4, 4, '#474c59');
+        px(ctx, d.x + cw - 4, d.y, 4, 4, '#474c59');
+        px(ctx, d.x, d.y + ch - 4, 4, 4, '#474c59');
+        px(ctx, d.x + cw - 4, d.y + ch - 4, 4, 4, '#474c59');
+        break;
+      }
+      case 'arch': {
+        const aw = d.w ?? 68;
+        const ah = d.h ?? 96;
+        // Ribbed Norman stone arch
+        px(ctx, d.x, d.y + 12, 6, ah - 12, '#474c5c');
+        px(ctx, d.x + aw - 6, d.y + 12, 6, ah - 12, '#474c5c');
+        px(ctx, d.x + 4, d.y + 8, aw - 8, 6, '#565c70');
+        px(ctx, d.x + 12, d.y + 4, aw - 24, 5, '#62687d');
+        break;
+      }
+      case 'barrel': {
+        px(ctx, d.x, d.y, 16, 24, '#6e4527');
+        px(ctx, d.x + 2, d.y + 1, 5, 22, '#8a5834');
+        px(ctx, d.x, d.y + 5, 16, 2.5, '#3b3e4a');
+        px(ctx, d.x, d.y + 17, 16, 2.5, '#3b3e4a');
+        break;
+      }
+      case 'rockets': {
+        px(ctx, d.x, d.y + 24, 34, 12, '#5c3c24');
+        const cols = ['#d94148', '#f5c851', '#4aa8d8'];
+        for (let i = 0; i < 3; i++) {
+          px(ctx, d.x + 5 + i * 10, d.y + 8, 5, 18, cols[i]);
+          px(ctx, d.x + 6 + i * 10, d.y + 4, 3, 4, '#fff2c2');
+          px(ctx, d.x + 7 + i * 10, d.y + 2, 1, 2, '#f59831');
+        }
+        break;
+      }
+      case 'herbs': {
+        px(ctx, d.x - 4, d.y, (d.w ?? 80) + 8, 2.5, '#6e472b');
+        for (let hx = d.x; hx < d.x + (d.w ?? 80); hx += 13) {
+          px(ctx, hx + 4, d.y + 2, 1, 5, '#b8976a');
+          px(ctx, hx + 1, d.y + 7, 7, 9, '#3d6b3b');
+          px(ctx, hx + 3, d.y + 8, 3, 6, '#629456');
+        }
+        break;
+      }
+      case 'brazier': {
+        px(ctx, d.x - 6, d.y - 12, 12, 12, '#34333d');
+        px(ctx, d.x - 9, d.y - 17, 18, 5, '#4f4e5c');
+        px(ctx, d.x - 7, d.y - 17, 14, 2, '#6f6e80');
+        break;
+      }
+      case 'topiary': {
+        const tw = d.w ?? 48;
+        const th = d.h ?? 52;
+        px(ctx, d.x + tw / 2 - 4, d.y + th - 14, 8, 14, '#4f3524');
+        px(ctx, d.x + 4, d.y + 8, tw - 8, th - 18, '#1f4f32');
+        px(ctx, d.x + 8, d.y + 2, tw - 16, th - 16, '#2d6e45');
+        px(ctx, d.x + 12, d.y + 6, tw - 24, 8, '#3f8f5a');
+        break;
+      }
+      case 'fountain': {
+        const fw = d.w ?? 56;
+        px(ctx, d.x, d.y + 12, fw, 16, '#696678');
+        px(ctx, d.x - 2, d.y + 10, fw + 4, 4, '#8a869c');
+        px(ctx, d.x + 4, d.y + 13, fw - 8, 5, '#3b7ea8'); // basin water
+        px(ctx, d.x + fw / 2 - 4, d.y - 2, 8, 16, '#7a778a'); // center pedestal
+        break;
+      }
+      case 'portcullis_winch': {
+        const pw = d.w ?? 70;
+        px(ctx, d.x, d.y + 24, pw, 6, '#593822');
+        px(ctx, d.x + 12, d.y + 8, 46, 16, '#754b2c'); // oak windlass drum
+        px(ctx, d.x + 16, d.y + 10, 38, 12, '#474c59'); // wrapped iron chains
+        px(ctx, d.x + 4, d.y + 2, 8, 34, '#6e4527');
+        px(ctx, d.x + pw - 12, d.y + 2, 8, 34, '#6e4527');
+        break;
+      }
+      case 'chains': {
+        for (let cy = d.y; cy < d.y + 42; cy += 6) {
+          px(ctx, d.x, cy, 3, 4, '#595f6e');
+          px(ctx, d.x + 1, cy + 3, 2, 3, '#3b3f4a');
+        }
+        break;
+      }
+      case 'beacon': {
+        px(ctx, d.x - 10, d.y - 16, 20, 16, '#383842');
+        px(ctx, d.x - 14, d.y - 24, 28, 9, '#4f4e5c');
+        for (let bx = d.x - 12; bx <= d.x + 10; bx += 5) {
+          px(ctx, bx, d.y - 24, 2, 9, '#23232b');
+        }
+        break;
+      }
+    }
+  }
+}
+
+function drawStaticPlatforms(ctx: CanvasRenderingContext2D): void {
+  for (const p of PLATFORMS) {
+    if (p.solidFlag) continue; // Dynamic doors rendered live
+
+    if (p.style === 'stone') {
+      drawAshlarBlockArea(ctx, p.x, p.y, p.w, p.h, '#524b5e', '#655d73', '#3e3847', '#26212e', 14, 6);
+      px(ctx, p.x, p.y, p.w, 1.5, '#867d96');
+      px(ctx, p.x, p.y + p.h - 1.5, p.w, 1.5, '#26212e');
+    } else if (p.style === 'wood' || p.style === 'rafter' || p.style === 'battlement') {
+      px(ctx, p.x, p.y, p.w, p.h, '#6e4426');
+      px(ctx, p.x, p.y, p.w, 2, '#a36c41');
+      px(ctx, p.x, p.y + p.h - 1, p.w, 1, '#3b2313');
+      // Subtle oak plank joints
+      for (let bx = p.x + 12; bx < p.x + p.w - 4; bx += 16) {
+        px(ctx, bx, p.y + 1, 1, p.h - 2, '#4a2d18');
+      }
+    } else if (p.style === 'table' || p.style === 'crate') {
+      px(ctx, p.x, p.y, p.w, 2.5, '#a87043');
+    }
+  }
+}
+
+/**
+ * Draws authentic medieval stone & grand Tudor oak staircases!
+ */
+function drawStaircases(ctx: CanvasRenderingContext2D): void {
+  for (const s of STAIRCASES) {
+    const dx = s.topX - s.bottomX;
+    const dy = s.topY - s.bottomY;
+    const dir = Math.sign(dx); // +1 = up-right (oak), -1 = up-left (stone)
+
+    // Back shadow / structural stringer support under steps
+    ctx.strokeStyle = s.style === 'oak' ? '#3d2415' : '#2a2633';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(s.bottomX, s.bottomY + 2);
+    ctx.lineTo(s.topX, s.topY + 4);
+    ctx.stroke();
+
+    // Individual shaded stair treads & risers
+    for (let i = 0; i <= s.steps; i++) {
+      const t = i / s.steps;
+      const sx = s.bottomX + dx * t;
+      const sy = s.bottomY + dy * t;
+      const stepW = 13;
+      const stepH = 8.5;
+
+      if (s.style === 'stone') {
+        // Norman cut-stone castle steps
+        px(ctx, sx - stepW / 2, sy, stepW, stepH, '#4f4959');
+        px(ctx, sx - stepW / 2, sy, stepW, 2.5, '#867f94'); // lit stone tread
+        px(ctx, sx - stepW / 2, sy + 2.5, stepW, 1.5, '#645d70');
+        px(ctx, sx - stepW / 2, sy + stepH - 1.5, stepW, 1.5, '#2b2633');
+      } else {
+        // Grand Tudor carved oak steps with crimson stair runner!
+        px(ctx, sx - stepW / 2, sy, stepW, stepH, '#694024');
+        px(ctx, sx - stepW / 2, sy, stepW, 2.5, '#a86e42'); // polished oak tread
+        px(ctx, sx - 3.5, sy, 7, 3, '#9e2632'); // royal crimson carpet runner
+        px(ctx, sx - 3.5, sy, 1, 3, '#f5c851'); // gold trim
+        px(ctx, sx + 2.5, sy, 1, 3, '#f5c851');
+        px(ctx, sx - stepW / 2, sy + stepH - 1.5, stepW, 1.5, '#3b2213');
+      }
+
+      // Turned wooden balusters / wrought-iron handrail posts every 2 steps
+      if (i % 2 === 0 && i < s.steps) {
+        const postX = sx + dir * 2;
+        if (s.style === 'oak') {
+          px(ctx, postX, sy - 16, 2, 16, '#875431');
+          px(ctx, postX + 0.5, sy - 15, 1, 14, '#b87a4b');
+        } else {
+          px(ctx, postX, sy - 15, 1.5, 15, '#3b3e4a');
+        }
+      }
+    }
+
+    // Sloped handrail along the staircase
+    ctx.strokeStyle = s.style === 'oak' ? '#b87a4b' : '#6c7285';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(s.bottomX + dir * 2, s.bottomY - 15);
+    ctx.lineTo(s.topX + dir * 2, s.topY - 15);
+    ctx.stroke();
+
+    // Carved Newel Posts with golden finials at top & bottom of oak staircases
+    if (s.style === 'oak') {
+      drawNewelPost(ctx, s.bottomX + dir * 2, s.bottomY);
+      drawNewelPost(ctx, s.topX + dir * 2, s.topY);
+    }
+  }
+}
+
+function drawNewelPost(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  px(ctx, x - 2, y - 19, 4, 19, '#5e3920');
+  px(ctx, x - 1, y - 18, 2, 17, '#8f5a36');
+  px(ctx, x - 2.5, y - 22, 5, 3, '#d9a43b');
+  px(ctx, x - 1.5, y - 24, 3, 2, '#fae084');
+}
+
+function drawAnimatedRoomDecor(
+  ctx: CanvasRenderingContext2D,
+  room: RoomDef,
+  time: number,
+  flags: GameFlags
+): void {
+  for (const d of room.decor) {
+    if (d.kind === 'hearth') {
+      const flick = Math.sin(time * 13) * 1.8;
+      px(ctx, d.x + 12, d.y + 39, 30, 12, '#c94322');
+      px(ctx, d.x + 16, d.y + 32 + flick, 22, 17, '#f58c2c');
+      px(ctx, d.x + 21, d.y + 36 - flick * 0.5, 12, 11, '#fff3a1');
+      // Rising fireplace embers
+      const eY = ((time * 22) % 18);
+      px(ctx, d.x + 24 + Math.sin(time * 7) * 4, d.y + 34 - eY, 1.5, 1.5, '#ffe082');
+    } else if (d.kind === 'spit') {
+      const sw = d.w ?? 56;
+      px(ctx, d.x, d.y + 24, sw, 12, '#3a221d');
+      const fl = Math.sin(time * 11) * 1.5;
+      px(ctx, d.x + 7, d.y + 22 + fl, sw - 14, 10, '#e86826');
+      px(ctx, d.x + 14, d.y + 24, sw - 28, 6, '#ffd25a');
+      px(ctx, d.x + 2, d.y + 10, sw - 4, 2, '#9ca6b5');
+      px(ctx, d.x + 16, d.y + 5, 24, 11, '#a85225');
+      px(ctx, d.x + 18, d.y + 6, 18, 4, '#cc6e37');
+    } else if (d.kind === 'cauldron') {
+      px(ctx, d.x, d.y + 8, 26, 20, '#22242b');
+      px(ctx, d.x + 3, d.y + 10, 8, 14, '#353842');
+      px(ctx, d.x - 2, d.y + 6, 30, 4, '#3d404a');
+      const b1 = (time * 15) % 16;
+      px(ctx, d.x + 6, d.y + 4 - b1, 4, 4, 'rgba(230,240,220,0.48)');
+      px(ctx, d.x + 15, d.y + 2 - ((b1 + 8) % 16), 3.5, 3.5, 'rgba(230,240,220,0.38)');
+    } else if (d.kind === 'brazier') {
+      const fl = Math.sin(time * 14) * 2;
+      px(ctx, d.x - 6, d.y - 25 + fl, 12, 9, '#f57c24');
+      px(ctx, d.x - 3.5, d.y - 22, 7, 6, '#fff099');
+    } else if (d.kind === 'bell') {
+      const swing = flags.rangBell ? Math.sin(time * 10) * 1.8 : 0;
+      px(ctx, d.x - 8 + swing, d.y, 16, 16, '#c9932c');
+      px(ctx, d.x - 5 + swing, d.y + 2, 5, 12, '#f5c851');
+      px(ctx, d.x - 11 + swing, d.y + 14, 22, 5, '#e8b643');
+      px(ctx, d.x - 2 + swing, d.y + 18, 4, 4, '#5e4117');
+    } else if (d.kind === 'fountain') {
+      const fw = d.w ?? 56;
+      const spray = Math.sin(time * 12) * 2;
+      px(ctx, d.x + fw / 2 - 2, d.y - 10 + spray, 4, 10 - spray, '#8be0ff');
+      px(ctx, d.x + fw / 2 - 8, d.y - 4, 5, 12, 'rgba(139,224,255,0.65)');
+      px(ctx, d.x + fw / 2 + 3, d.y - 4, 5, 12, 'rgba(139,224,255,0.65)');
+    } else if (d.kind === 'beacon' && flags.litBeacon) {
+      const fl = Math.sin(time * 15) * 3;
+      px(ctx, d.x - 11, d.y - 38 + fl, 22, 16, '#f56e24');
+      px(ctx, d.x - 7, d.y - 44 - fl * 0.5, 14, 18, '#ffd24d');
+      px(ctx, d.x - 3, d.y - 36, 6, 10, '#ffffff');
+    }
+  }
+
+  // Animated wall torches
+  for (const t of room.torches) {
+    px(ctx, t.x - 2, t.y, 4, 10, '#4f331e');
+    px(ctx, t.x - 3, t.y - 1, 6, 2, '#787e8f'); // iron sconce ring
+    const flick = Math.sin(time * 14 + t.x) > 0 ? 1.5 : 0;
+    px(ctx, t.x - 3, t.y - 7 - flick, 6, 6 + flick, '#f57c24');
+    px(ctx, t.x - 1.5, t.y - 5, 3, 4, '#fff4ad');
+  }
+}
+
+function drawDynamicDoors(ctx: CanvasRenderingContext2D, flags: GameFlags, time: number): void {
+  for (const p of PLATFORMS) {
+    if (!p.solidFlag || flags[p.solidFlag as keyof GameFlags]) continue;
+
+    if (p.solidFlag === 'unlockedGrate' || p.solidFlag === 'freedTom') {
+      px(ctx, p.x, p.y, p.w, p.h, '#1c1e26');
+      for (let gy = p.y; gy < p.y + p.h; gy += 7) {
+        px(ctx, p.x, gy, p.w, 2, '#697282');
+      }
+      px(ctx, p.x + 2, p.y, 2, p.h, '#8f99ab');
+      px(ctx, p.x + 6, p.y, 2, p.h, '#8f99ab');
+    } else {
+      drawAshlarBlockArea(ctx, p.x, p.y, p.w, p.h, '#4a4354', '#5c5469', '#383240', '#231f29', 6, 8);
+      const pulse = Math.sin(time * 3.5) > 0.4 ? '#f5c851' : '#7a6f87';
+      px(ctx, p.x + 1, p.y + 4, 1.5, p.h - 8, pulse);
+    }
+  }
+}
+
+function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: number): void {
+  const bob = Math.round(Math.sin(time * 4.5) * 1.5);
+
+  for (const h of HOTSPOTS) {
+    if (h.removedWhenFlag && flags[h.removedWhenFlag as keyof GameFlags]) continue;
+    if (h.hiddenUntilFlag && !flags[h.hiddenUntilFlag as keyof GameFlags]) continue;
+
+    if (h.id === 'saffron_tin') {
+      px(ctx, h.x + 2, h.y + 3 + bob, 12, 11, '#1a1118');
+      px(ctx, h.x + 3, h.y + 4 + bob, 10, 9, '#d9a43b');
+      px(ctx, h.x + 4, h.y + 2 + bob, 8, 3, '#a82834');
+      px(ctx, h.x + 6, h.y + 6 + bob, 4, 4, '#fff4b8');
+    } else if (h.id === 'cipher_chest') {
+      const opened = flags.openedCipherChest;
+      px(ctx, h.x - 1, h.y + 3, 28, 18, '#1a1118');
+      px(ctx, h.x, h.y + 4, 26, 16, '#6e4323');
+      px(ctx, h.x + 2, h.y + (opened ? 0 : 4), 22, 6, '#945d33');
+      // Brass bands & heraldic lockplate
+      px(ctx, h.x + 4, h.y + 4, 2, 16, '#c89b46');
+      px(ctx, h.x + 20, h.y + 4, 2, 16, '#c89b46');
+      px(ctx, h.x + 10, h.y + 9, 6, 6, opened ? '#42a868' : '#f5c851');
+    } else if (h.id === 'loose_sconce') {
+      const pulled = flags.pulledSconce;
+      px(ctx, h.x + 7, h.y + 6, 6, 12, pulled ? '#4a9e68' : '#b88446');
+      px(ctx, h.x + 5, h.y + (pulled ? 11 : 2), 10, 5, '#f5c851');
+    } else if (h.id === 'royal_signet') {
+      const glow = Math.sin(time * 8) > 0 ? '#ffffff' : '#f5c851';
+      px(ctx, h.x + 3, h.y + 5 + bob, 12, 10, '#1a1118');
+      px(ctx, h.x + 4, h.y + 6 + bob, 10, 8, '#f5c851');
+      px(ctx, h.x + 6, h.y + 8 + bob, 6, 4, '#221c29');
+      px(ctx, h.x + 6, h.y + 3 + bob, 6, 5, '#d93848');
+      px(ctx, h.x + 8, h.y + 1 + bob, 2, 2, glow);
+    } else if (h.id === 'silver_clasp') {
+      const glint = Math.sin(time * 7) > 0 ? '#ffffff' : '#b8d8f8';
+      px(ctx, h.x + 3, h.y + 4 + bob, 10, 10, '#1a1118');
+      px(ctx, h.x + 4, h.y + 5 + bob, 8, 8, '#c2d4e8');
+      px(ctx, h.x + 6, h.y + 7 + bob, 4, 4, '#2b4d82');
+      px(ctx, h.x + 7, h.y + 4 + bob, 2, 2, glint);
+    } else if (h.id === 'dungeon_key') {
+      const glint = Math.sin(time * 7) > 0 ? '#ffffff' : '#9ca8ba';
+      px(ctx, h.x + 2, h.y + 6 + bob, 12, 4, '#1a1118');
+      px(ctx, h.x + 3, h.y + 7 + bob, 10, 2, glint);
+      px(ctx, h.x + 10, h.y + 5 + bob, 4, 6, glint);
+      px(ctx, h.x + 4, h.y + 9 + bob, 2, 3, glint);
+    }
+  }
+}
+
+function drawStairHint(ctx: CanvasRenderingContext2D, p: PlayerState, time: number): void {
+  const pxCenter = p.x + p.w / 2;
+  const pyBot = p.y + p.h;
+  const bob = Math.sin(time * 6) * 1.5;
+
+  for (const s of STAIRCASES) {
+    if (Math.abs(pxCenter - s.bottomX) <= 20 && Math.abs(pyBot - s.bottomY) <= 10) {
+      drawMiniBadge(ctx, s.bottomX, s.bottomY - 28 + bob, '▲ Stairs');
+      return;
+    }
+    if (Math.abs(pxCenter - s.topX) <= 22 && Math.abs(pyBot - s.topY) <= 10) {
+      drawMiniBadge(ctx, s.topX, s.topY - 28 + bob, '▼ Stairs');
+      return;
+    }
+  }
+}
+
+function drawMiniBadge(ctx: CanvasRenderingContext2D, x: number, y: number, text: string): void {
+  ctx.font = 'bold 7px monospace';
+  const tw = ctx.measureText(text).width + 8;
+  px(ctx, x - tw / 2, y - 9, tw, 11, 'rgba(20, 13, 24, 0.85)');
+  ctx.fillStyle = '#fae084';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, Math.round(x), Math.round(y - 1));
+}
+
+function drawAtmosphereAndLighting(ctx: CanvasRenderingContext2D, time: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Soft colored moonlight shaft from the Queen's Solar stained-glass window
+  ctx.fillStyle = 'rgba(130, 170, 255, 0.07)';
+  ctx.beginPath();
+  ctx.moveTo(552, 168);
+  ctx.lineTo(592, 168);
+  ctx.lineTo(618, 200);
+  ctx.lineTo(532, 200);
+  ctx.closePath();
+  ctx.fill();
+
+  // Warm flickering torchlight pools
+  for (const room of ROOMS) {
+    for (const t of room.torches) {
+      const radius = 38 + Math.sin(time * 10 + t.x) * 3;
+      const g = ctx.createRadialGradient(t.x, t.y - 3, 2, t.x, t.y - 3, radius);
+      g.addColorStop(0, 'rgba(255, 195, 95, 0.24)');
+      g.addColorStop(0.55, 'rgba(255, 145, 55, 0.08)');
+      g.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(t.x - radius, t.y - radius, radius * 2, radius * 2);
+    }
+  }
+
+  // Gentle floating dust motes in warm halls
+  for (let i = 0; i < 16; i++) {
+    const mx = 120 + ((i * 43 + time * 4) % 600);
+    const my = 120 + ((i * 29) % 300) + Math.sin(time * 1.5 + i) * 6;
+    const alpha = 0.14 + Math.sin(time * 2 + i) * 0.08;
+    ctx.fillStyle = `rgba(255, 232, 168, ${Math.max(0, alpha)})`;
+    ctx.fillRect(Math.round(mx), Math.round(my), 1.5, 1.5);
+  }
+
+  ctx.restore();
+}
+
+function drawFireworks(ctx: CanvasRenderingContext2D, fireworks: Firework[]): void {
+  for (const fw of fireworks) {
+    for (const p of fw.particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      px(ctx, p.x, p.y, 2, 2, p.color);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawPromptBubble(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  label: string,
+  time: number
+): void {
+  const floatY = y - 36 + Math.round(Math.sin(time * 6) * 2);
+  ctx.font = 'bold 8px monospace';
+  const text = `[E] ${label}`;
+  const tw = ctx.measureText(text).width + 10;
+  const bx = Math.round(x - tw / 2);
+  const by = Math.round(floatY - 12);
+
+  px(ctx, bx, by, tw, 13, 'rgba(20, 13, 24, 0.92)');
+  ctx.strokeStyle = '#f5c851';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 12);
+
+  ctx.fillStyle = '#f5c851';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, Math.round(x), by + 9);
+}
+
+function getRoomFacadeCanvas(room: RoomDef): HTMLCanvasElement {
+  const cached = roomFacadeCache.get(room.id);
+  if (cached) return cached;
+
+  const { w, h } = room.bounds;
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * HI_SCALE);
+  c.height = Math.ceil(h * HI_SCALE);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.scale(HI_SCALE, HI_SCALE);
+
+  // Solid medieval Warwick Castle exterior stone wall
+  drawAshlarBlockArea(ctx, 0, 0, w, h, '#4c4557', '#5e566b', '#3a3545', '#231f2b', 14, 7);
+
+  // Top & bottom recessed stone stringcourse trim
+  px(ctx, 0, 0, w, 3, '#6e667d');
+  px(ctx, 0, h - 3, w, 3, '#2d2836');
+
+  // Room-appropriate exterior windows / arrow slits / ivy
+  if (room.id === 'battlements' || room.id === 'ramparts') {
+    // Tall stone curtain wall with crenellated top & watch slits
+    for (let sx = 46; sx < w - 36; sx += 76) {
+      px(ctx, sx, 34, 6, 26, '#1a1524');
+      px(ctx, sx - 2, 43, 10, 4, '#1a1524');
+    }
+  } else if (room.id === 'solar') {
+    // Grand mullioned Elizabethan leaded windows with warm candlelight glow
+    for (const wx of [76, 178, 256]) {
+      if (wx + 32 > w) continue;
+      px(ctx, wx - 3, 22, 34, 44, '#362e3d');
+      px(ctx, wx, 25, 28, 38, '#543b24');
+      px(ctx, wx + 2, 27, 24, 34, '#c78c3a'); // warm candlelit glass
+      px(ctx, wx + 13, 25, 2, 38, '#2d2533'); // mullion
+      px(ctx, wx, 43, 28, 2, '#2d2533');
+    }
+  } else if (room.id === 'armoury' || room.id === 'kitchens' || room.id === 'barbican') {
+    // Medieval recessed stone windows with iron bars
+    for (let wx = 54; wx < w - 50; wx += 94) {
+      px(ctx, wx - 2, 30, 26, 34, '#2f2a38');
+      px(ctx, wx, 32, 22, 30, room.id === 'kitchens' ? '#a8652c' : '#2c2538');
+      px(ctx, wx + 7, 32, 2, 30, '#3e3a47');
+      px(ctx, wx + 14, 32, 2, 30, '#3e3a47');
+      px(ctx, wx, 46, 22, 2, '#3e3a47');
+    }
+  } else if (room.id === 'courtyard') {
+    // Arched Tudor garden wall with peeking moonlight & ivy
+    for (let wx = 52; wx < w - 48; wx += 88) {
+      px(ctx, wx, 24, 28, 42, '#1f2c42');
+      px(ctx, wx + 13, 24, 2, 42, '#4c4557');
+    }
+  } else if (room.id === 'undercroft' || room.id === 'dungeon') {
+    // Heavy Norman dungeon stonework + iron-grated cellar vents
+    for (const wx of [62, 166]) {
+      px(ctx, wx, 24, 24, 16, '#1c1824');
+      for (let gx = wx + 4; gx < wx + 22; gx += 6) {
+        px(ctx, gx, 24, 2, 16, '#525766');
+      }
+    }
+  }
+
+  // Subtle climbing ivy vines on exterior stonework
+  if (room.id !== 'priest_hole') {
+    for (let i = 0; i < 6; i++) {
+      const ix = 16 + ((i * 53) % Math.max(20, w - 32));
+      const iy = 6 + ((i * 19) % 24);
+      px(ctx, ix, iy, 5, 4, '#28452c');
+      px(ctx, ix + 3, iy + 4, 6, 4, '#365e38');
+      px(ctx, ix + 1, iy + 8, 5, 4, '#28452c');
+    }
+  }
+
+  roomFacadeCache.set(room.id, c);
+  return c;
+}
+
+function drawRoomFacades(
+  ctx: CanvasRenderingContext2D,
+  alphas: Record<RoomId, number>,
+  time: number
+): void {
+  for (const room of ROOMS) {
+    const alpha = alphas[room.id];
+    if (alpha <= 0.01) continue;
+
+    const { x, y, w, h } = room.bounds;
+    const facade = getRoomFacadeCanvas(room);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(facade, x, y, w, h);
+
+    // Subtle warm window flicker on undiscovered Tudor rooms
+    if (room.id === 'solar' || room.id === 'kitchens') {
+      const flick = 0.06 + Math.sin(time * 8 + x) * 0.03;
+      ctx.fillStyle = `rgba(255, 200, 110, ${flick * alpha})`;
+      ctx.fillRect(x + 40, y + 20, w - 80, h - 40);
+    }
+    ctx.restore();
+  }
+}
+
+function drawCutawayLabels(
+  ctx: CanvasRenderingContext2D,
+  flags: GameFlags,
+  alphas: Record<RoomId, number>
+): void {
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center';
+  for (const room of ROOMS) {
+    if (room.id === 'priest_hole' && !flags.unlockedGrate) continue;
+    const cx = room.bounds.x + room.bounds.w / 2;
+    const cy = room.bounds.y + 18;
+    const isHidden = alphas[room.id] > 0.5;
+    const label = isHidden ? '??? UNEXPLORED ???' : room.name.toUpperCase();
+    const tw = ctx.measureText(label).width + 12;
+    px(ctx, cx - tw / 2, cy - 10, tw, 14, 'rgba(18, 12, 22, 0.88)');
+    ctx.strokeStyle = isHidden ? '#6c6278' : '#b88446';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - tw / 2 + 0.5, cy - 9.5, tw - 1, 13);
+    ctx.fillStyle = isHidden ? '#b5a8c4' : '#f5c851';
+    ctx.fillText(label, cx, cy);
+  }
+}

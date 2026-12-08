@@ -1,0 +1,603 @@
+import { SpriteId } from './types';
+
+function px(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string
+): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+export interface DrawCharacterOpts {
+  x: number; // feet center X (world units)
+  y: number; // feet bottom Y (world units)
+  facing: 1 | -1;
+  animTime: number;
+  moving?: boolean;
+  jumping?: boolean;
+  onStairs?: boolean;
+  holdingKey?: boolean;
+}
+
+const OUT = '#18101a'; // Crisp warm-dark pixel outline
+
+/**
+ * High-resolution 16-bit pixel-art character renderer.
+ * Draws on a 0.5 world-unit pixel grid (2x linear / 4x area resolution)
+ * so Pip is ~22x40 crisp pixels and Elizabethan adults are ~26x48 crisp pixels.
+ */
+export function drawCharacter(
+  ctx: CanvasRenderingContext2D,
+  sprite: SpriteId,
+  opts: DrawCharacterOpts
+): void {
+  const { x, y, facing, animTime, moving = false, jumping = false, onStairs = false } = opts;
+
+  ctx.save();
+  ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
+  ctx.scale(0.5, 0.5); // 2x crisp pixel resolution!
+
+  // Soft elliptical pixel shadow
+  if (!jumping) {
+    px(ctx, -12, -2, 24, 4, 'rgba(10, 6, 14, 0.42)');
+    px(ctx, -9, -3, 18, 6, 'rgba(10, 6, 14, 0.22)');
+  }
+
+  ctx.scale(facing, 1);
+
+  if (sprite === 'raven') {
+    drawRaven(ctx, animTime, Boolean(opts.holdingKey));
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'cat') {
+    drawCat(ctx, animTime);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'peacock') {
+    drawPeacock(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  const walkPhase = moving ? Math.sin(animTime * 13) : 0;
+  const bob = moving && !jumping ? Math.round(Math.abs(walkPhase) * -2) : Math.sin(animTime * 2.4) > 0.65 ? -1 : 0;
+  const stride = moving ? Math.round(walkPhase * 5) : 0;
+  const liftL = moving && walkPhase > 0 ? -2 : 0;
+  const liftR = moving && walkPhase < 0 ? -2 : 0;
+
+  switch (sprite) {
+    case 'pip':
+      drawPip(ctx, bob, stride, liftL, liftR, jumping, onStairs, animTime);
+      break;
+    case 'earl':
+      drawEarl(ctx, bob, stride);
+      break;
+    case 'herald':
+      drawHerald(ctx, bob, stride);
+      break;
+    case 'eleanor':
+      drawEleanor(ctx, bob);
+      break;
+    case 'barnaby':
+      drawBarnaby(ctx, bob, stride);
+      break;
+    case 'martha':
+      drawMartha(ctx, bob);
+      break;
+    case 'ignis':
+      drawIgnis(ctx, bob, animTime);
+      break;
+    case 'giles':
+      drawGiles(ctx, bob, stride, animTime);
+      break;
+    case 'flora':
+      drawFlora(ctx, bob);
+      break;
+    case 'tom':
+      drawTom(ctx, bob);
+      break;
+    case 'spy':
+      drawSpy(ctx, bob, animTime);
+      break;
+  }
+
+  ctx.restore();
+}
+
+function drawPip(
+  ctx: CanvasRenderingContext2D,
+  bob: number,
+  stride: number,
+  liftL: number,
+  liftR: number,
+  jumping: boolean,
+  onStairs: boolean,
+  time: number
+): void {
+  const jOff = jumping ? -2 : 0;
+  const legL = jumping ? -3 : stride;
+  const legR = jumping ? 3 : -stride;
+
+  // Back leg & leather boot
+  px(ctx, -6 + legR, -11 + liftR, 5, 11, OUT);
+  px(ctx, -5 + legR, -10 + liftR, 3, 5, '#4b3324'); // hose
+  px(ctx, -5 + legR, -5 + liftR, 4, 5, '#593622'); // boot
+  px(ctx, -4 + legR, -5 + liftR, 2, 2, '#7d4f32'); // highlight
+
+  // Front leg & boot
+  px(ctx, 1 + legL, -11 + liftL, 5, 11, OUT);
+  px(ctx, 2 + legL, -10 + liftL, 3, 5, '#5c3f2c');
+  px(ctx, 2 + legL, -5 + liftL, 5, 5, '#6e4228');
+  px(ctx, 3 + legL, -4 + liftL, 3, 2, '#945d3b');
+
+  // Back arm
+  const armSwing = jumping ? -4 : -stride;
+  px(ctx, -10, -24 + bob + jOff - Math.round(armSwing * 0.4), 5, 11, OUT);
+  px(ctx, -9, -23 + bob + jOff - Math.round(armSwing * 0.4), 3, 7, '#22543c');
+  px(ctx, -9, -16 + bob + jOff - Math.round(armSwing * 0.4), 3, 2, '#efc29b'); // hand
+
+  // Forest-green Tudor tunic with gold belt & cream undershirt
+  px(ctx, -8, -26 + bob + jOff, 16, 17, OUT);
+  px(ctx, -7, -25 + bob + jOff, 14, 15, '#2b6b4c'); // tunic base
+  px(ctx, -7, -25 + bob + jOff, 4, 15, '#1f4f38'); // shaded side
+  px(ctx, 2, -25 + bob + jOff, 4, 14, '#3a8761'); // lit side
+  // Cream linen shirt V-neck & lacing
+  px(ctx, -2, -25 + bob + jOff, 5, 7, '#f2e3c6');
+  px(ctx, 0, -24 + bob + jOff, 1, 5, '#c7b08b');
+  // Embroidered gold Tudor belt & pouch
+  px(ctx, -7, -16 + bob + jOff, 14, 3, '#c78d2e');
+  px(ctx, -7, -16 + bob + jOff, 14, 1, '#f7d265');
+  px(ctx, -1, -17 + bob + jOff, 4, 4, '#f7d265'); // buckle
+  px(ctx, 0, -16 + bob + jOff, 2, 2, '#5e3b1b');
+  // Small leather messenger satchel strap
+  px(ctx, -5, -24 + bob + jOff, 2, 10, '#6e4026');
+  px(ctx, -3, -15 + bob + jOff, 5, 5, '#7a482c');
+
+  // Front arm
+  const fArmY = onStairs ? -2 : Math.round(armSwing * 0.4);
+  px(ctx, 5, -24 + bob + jOff + fArmY, 5, 11, OUT);
+  px(ctx, 6, -23 + bob + jOff + fArmY, 3, 7, '#3a8761');
+  px(ctx, 6, -16 + bob + jOff + fArmY, 3, 2, '#f5cca6');
+
+  // Head & expressive face
+  px(ctx, -7, -37 + bob + jOff, 14, 12, OUT);
+  px(ctx, -6, -36 + bob + jOff, 12, 10, '#f4c79e'); // face
+  px(ctx, -6, -36 + bob + jOff, 3, 10, '#dba479'); // cheek shadow
+  px(ctx, 2, -32 + bob + jOff, 2, 2, '#1c121c'); // eye
+  px(ctx, 2, -32 + bob + jOff, 1, 1, '#ffffff'); // eye glint
+  px(ctx, 4, -30 + bob + jOff, 2, 1, '#e08b7e'); // rosy cheek
+  px(ctx, 1, -28 + bob + jOff, 3, 1, '#b8725b'); // smile
+
+  // Tousled chestnut hair
+  px(ctx, -7, -37 + bob + jOff, 11, 4, '#6b3822');
+  px(ctx, -7, -35 + bob + jOff, 3, 6, '#522918');
+  px(ctx, 2, -36 + bob + jOff, 4, 2, '#8a4c2f');
+
+  // Crimson Tudor flat cap + fluttering gold feather
+  const fWag = Math.round(Math.sin(time * 8) * 1);
+  px(ctx, -9, -41 + bob + jOff, 18, 5, OUT);
+  px(ctx, -8, -40 + bob + jOff, 16, 3, '#a82834');
+  px(ctx, -6, -42 + bob + jOff, 12, 2, '#cf3e49');
+  px(ctx, -7, -38 + bob + jOff, 14, 1, '#751822');
+  // Feather plume
+  px(ctx, 4, -44 + bob + jOff + fWag, 5, 3, '#f7d265');
+  px(ctx, 7, -45 + bob + jOff + fWag, 3, 2, '#fff4c4');
+}
+
+function drawEarl(ctx: CanvasRenderingContext2D, bob: number, stride: number): void {
+  // Noble boots & velvet hose
+  px(ctx, -6 + stride, -12, 5, 12, OUT);
+  px(ctx, -5 + stride, -11, 3, 10, '#2e1f2b');
+  px(ctx, 2 - stride, -12, 5, 12, OUT);
+  px(ctx, 3 - stride, -11, 3, 10, '#3d2a38');
+
+  // Crimson velvet cape & embroidered gold doublet
+  px(ctx, -12, -31 + bob, 24, 21, OUT);
+  px(ctx, -11, -30 + bob, 22, 19, '#7a1925'); // outer cape
+  px(ctx, -8, -30 + bob, 16, 18, '#a82834'); // doublet
+  px(ctx, -8, -30 + bob, 4, 18, '#871e29'); // shade
+  px(ctx, 3, -30 + bob, 4, 18, '#c73642'); // highlight
+  // Gold brocade trim & chain of office
+  px(ctx, -2, -30 + bob, 4, 18, '#e3ad3b');
+  px(ctx, -1, -30 + bob, 2, 18, '#fae084');
+  px(ctx, -9, -19 + bob, 18, 3, '#d9a43b');
+  px(ctx, -6, -28 + bob, 12, 2, '#fae084'); // gold chain
+  px(ctx, -3, -26 + bob, 6, 3, '#f5c851');
+
+  // Pleated white Elizabethan ruff
+  px(ctx, -10, -35 + bob, 20, 5, OUT);
+  px(ctx, -9, -34 + bob, 18, 3, '#f7f1e3');
+  for (let rx = -8; rx <= 6; rx += 4) {
+    px(ctx, rx, -33 + bob, 2, 2, '#d4c9b4');
+  }
+
+  // Head & neatly trimmed Tudor beard
+  px(ctx, -7, -45 + bob, 14, 11, OUT);
+  px(ctx, -6, -44 + bob, 12, 9, '#f0c097');
+  px(ctx, -6, -44 + bob, 3, 9, '#d6a076');
+  px(ctx, -4, -38 + bob, 10, 4, '#593622'); // beard
+  px(ctx, -2, -36 + bob, 6, 2, '#422616');
+  px(ctx, 2, -41 + bob, 2, 2, '#1c121c'); // eye
+  px(ctx, 1, -43 + bob, 4, 1, '#593622'); // brow
+
+  // Velvet Tudor bonnet + white ostrich plume
+  px(ctx, -10, -49 + bob, 20, 5, OUT);
+  px(ctx, -9, -48 + bob, 18, 3, '#2d1725');
+  px(ctx, -7, -50 + bob, 14, 2, '#4a253d');
+  px(ctx, -7, -46 + bob, 14, 1, '#f5c851'); // jewel band
+  // Plume
+  px(ctx, 4, -55 + bob, 4, 6, '#f7f1e3');
+  px(ctx, 6, -56 + bob, 4, 4, '#ffffff');
+}
+
+function drawHerald(ctx: CanvasRenderingContext2D, bob: number, stride: number): void {
+  px(ctx, -5 + stride, -12, 4, 12, OUT);
+  px(ctx, -4 + stride, -11, 2, 10, '#2e2233');
+  px(ctx, 2 - stride, -12, 4, 12, OUT);
+  px(ctx, 3 - stride, -11, 2, 10, '#3e2f45');
+
+  // Royal blue & gold heraldic tabard
+  px(ctx, -10, -30 + bob, 20, 19, OUT);
+  px(ctx, -9, -29 + bob, 18, 17, '#264678');
+  px(ctx, -5, -27 + bob, 10, 12, '#e3ad3b'); // gold crest
+  px(ctx, -3, -25 + bob, 6, 8, '#a82834'); // crimson quartering
+  px(ctx, -1, -24 + bob, 2, 6, '#fae084');
+  // White collar
+  px(ctx, -8, -32 + bob, 16, 3, '#f7f1e3');
+
+  // Rolled royal proclamation scroll in hand
+  px(ctx, 8, -25 + bob, 6, 11, OUT);
+  px(ctx, 9, -24 + bob, 4, 9, '#f5e6c8');
+  px(ctx, 9, -20 + bob, 4, 2, '#a82834'); // wax ribbon
+
+  // Head
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#f2c59e');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+  px(ctx, 0, -36 + bob, 4, 1, '#8c5339'); // prim moustache
+
+  // Herald's blue cap & gold feather
+  px(ctx, -9, -47 + bob, 18, 5, OUT);
+  px(ctx, -8, -46 + bob, 16, 3, '#264678');
+  px(ctx, -9, -50 + bob, 5, 4, '#f5c851');
+}
+
+function drawEleanor(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Wide Elizabethan farthingale gown (emerald & gold brocade)
+  px(ctx, -13, -19 + bob, 26, 19, OUT);
+  px(ctx, -12, -18 + bob, 24, 17, '#1b574c');
+  px(ctx, -12, -18 + bob, 5, 17, '#123d35'); // shade
+  px(ctx, -4, -18 + bob, 8, 17, '#d9a43b'); // gold forepart
+  px(ctx, -2, -18 + bob, 4, 17, '#f7d674'); // gold highlight
+  px(ctx, -12, -4 + bob, 24, 2, '#f5c851'); // hem trim
+
+  // Fitted bodice & puffed sleeves
+  px(ctx, -10, -32 + bob, 20, 14, OUT);
+  px(ctx, -9, -31 + bob, 18, 12, '#247364');
+  px(ctx, -3, -31 + bob, 6, 12, '#32917f');
+  px(ctx, -1, -29 + bob, 2, 8, '#fae084'); // pearl stomacher
+
+  // Lace collar ruff
+  px(ctx, -10, -35 + bob, 20, 4, OUT);
+  px(ctx, -9, -34 + bob, 18, 2, '#ffffff');
+
+  // Head
+  px(ctx, -6, -44 + bob, 12, 10, OUT);
+  px(ctx, -5, -43 + bob, 10, 8, '#f7ceb2');
+  px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
+  px(ctx, 3, -38 + bob, 2, 1, '#e89088'); // blush
+
+  // Crimson French hood with pearls
+  px(ctx, -8, -48 + bob, 16, 6, OUT);
+  px(ctx, -7, -47 + bob, 14, 4, '#8b1e2b');
+  px(ctx, -6, -47 + bob, 12, 2, '#f5c851');
+  px(ctx, -4, -47 + bob, 2, 2, '#ffffff'); // pearls
+  px(ctx, 0, -47 + bob, 2, 2, '#ffffff');
+  px(ctx, 4, -47 + bob, 2, 2, '#ffffff');
+}
+
+function drawBarnaby(ctx: CanvasRenderingContext2D, bob: number, stride: number): void {
+  // Heavy guard boots
+  px(ctx, -6 + stride, -12, 5, 12, OUT);
+  px(ctx, -5 + stride, -11, 3, 10, '#4f3322');
+  px(ctx, 2 - stride, -12, 5, 12, OUT);
+  px(ctx, 3 - stride, -11, 3, 10, '#63412c');
+
+  // Polished steel breastplate & crimson sash
+  px(ctx, -10, -30 + bob, 20, 19, OUT);
+  px(ctx, -9, -29 + bob, 18, 17, '#737f91');
+  px(ctx, -6, -28 + bob, 10, 14, '#9aa7ba'); // steel sheen
+  px(ctx, -3, -27 + bob, 4, 10, '#c7d3e3'); // specular highlight
+  px(ctx, -9, -18 + bob, 18, 4, '#a82834'); // Tudor crimson sash
+  px(ctx, -9, -18 + bob, 18, 1, '#f5c851');
+
+  // Head & handlebar moustache
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#ebb891');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+  px(ctx, -3, -35 + bob, 9, 2, '#6b3e22'); // moustache
+
+  // Steel Morion helmet with crest
+  px(ctx, -10, -46 + bob, 20, 5, OUT);
+  px(ctx, -9, -45 + bob, 18, 3, '#636d7d');
+  px(ctx, -6, -51 + bob, 12, 6, '#8f9bad');
+  px(ctx, -2, -53 + bob, 4, 8, '#c7d3e3'); // helmet comb
+
+  // Upright Tudor Halberd
+  px(ctx, 11, -54, 4, 54, OUT);
+  px(ctx, 12, -53, 2, 52, '#784c2b');
+  px(ctx, 9, -56, 10, 10, OUT);
+  px(ctx, 10, -55, 8, 8, '#a6b3c4');
+  px(ctx, 12, -54, 4, 6, '#dce6f2'); // gleaming axe blade
+  px(ctx, 10, -46, 6, 3, '#a82834'); // tassel
+}
+
+function drawMartha(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Warm terracotta wool dress & full white apron
+  px(ctx, -12, -18 + bob, 24, 18, OUT);
+  px(ctx, -11, -17 + bob, 22, 16, '#7a3e2c');
+  px(ctx, -8, -30 + bob, 16, 14, OUT);
+  px(ctx, -7, -29 + bob, 14, 13, '#944e38');
+  // Crisp white linen apron
+  px(ctx, -6, -26 + bob, 12, 24, '#f2ead8');
+  px(ctx, -6, -26 + bob, 3, 24, '#d9ceb8');
+  px(ctx, -7, -18 + bob, 14, 2, '#e3d9c3'); // apron tie
+
+  // Wooden stew ladle
+  px(ctx, 9, -29 + bob, 4, 16, OUT);
+  px(ctx, 10, -28 + bob, 2, 14, '#945f36');
+  px(ctx, 8, -32 + bob, 6, 4, '#7a4b28');
+
+  // Head & rosy cheeks
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#f5c7a4');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+  px(ctx, 3, -36 + bob, 2, 2, '#e07a7a'); // rosy cheek
+
+  // Starched white Tudor coif
+  px(ctx, -9, -48 + bob, 18, 9, OUT);
+  px(ctx, -8, -47 + bob, 16, 7, '#f7f1e3');
+  px(ctx, -8, -44 + bob, 4, 5, '#dcd2bd');
+}
+
+function drawIgnis(ctx: CanvasRenderingContext2D, bob: number, time: number): void {
+  // Deep plum alchemist/fireworks master robe
+  px(ctx, -11, -30 + bob, 22, 30, OUT);
+  px(ctx, -10, -29 + bob, 20, 28, '#3b1f45');
+  px(ctx, -5, -29 + bob, 10, 28, '#542d61');
+  px(ctx, -10, -18 + bob, 20, 3, '#c98838'); // leather belt
+  px(ctx, -8, -16 + bob, 4, 5, '#a82834'); // powder pouch
+  px(ctx, 4, -16 + bob, 4, 5, '#2b6b4c'); // vial
+
+  // Head, silver beard & gleaming brass spectacles
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#ecc19d');
+  px(ctx, -5, -35 + bob, 11, 7, '#dedad2'); // long silver beard
+  px(ctx, -3, -33 + bob, 7, 5, '#c2bdb4');
+  px(ctx, 0, -40 + bob, 6, 4, '#f5c851'); // brass spectacles
+  px(ctx, 1, -39 + bob, 4, 2, '#8be0ff'); // lens glint
+
+  // Pointed scholar's cap
+  px(ctx, -9, -47 + bob, 18, 6, OUT);
+  px(ctx, -8, -46 + bob, 16, 4, '#2b1533');
+  px(ctx, -5, -51 + bob, 10, 5, '#43214f');
+
+  // Crackling sparkler wand
+  px(ctx, 10, -32 + bob, 3, 16, '#754a29');
+  const sp = Math.sin(time * 18);
+  px(ctx, 8, -36 + bob, 7, 7, sp > 0 ? '#ff7b3a' : '#f5c851');
+  px(ctx, 10, -34 + bob, 3, 3, '#ffffff');
+}
+
+function drawRaven(ctx: CanvasRenderingContext2D, time: number, holdingKey: boolean): void {
+  const hop = Math.sin(time * 4.5) > 0.72 ? -3 : 0;
+  // Legs
+  px(ctx, -2, -5, 2, 5, '#8c6f46');
+  px(ctx, 3, -5, 2, 5, '#8c6f46');
+  // Glossy black/indigo feathered body
+  px(ctx, -10, -16 + hop, 18, 12, OUT);
+  px(ctx, -9, -15 + hop, 16, 10, '#1e2130');
+  px(ctx, -6, -13 + hop, 10, 5, '#343b57'); // wing sheen
+  px(ctx, -13, -12 + hop, 6, 4, '#1b1d29'); // tail
+  // Head & golden beak
+  px(ctx, 3, -22 + hop, 10, 9, OUT);
+  px(ctx, 4, -21 + hop, 8, 7, '#222638');
+  px(ctx, 12, -19 + hop, 7, 4, '#d9a43b');
+  px(ctx, 12, -19 + hop, 7, 2, '#f5c851');
+  px(ctx, 8, -19 + hop, 2, 2, '#fff4c4'); // bright eye
+  if (holdingKey) {
+    const glint = Math.sin(time * 9) > 0 ? '#ffffff' : '#b8d8f8';
+    px(ctx, 17, -17 + hop, 9, 2, glint);
+    px(ctx, 23, -19 + hop, 4, 6, glint);
+    px(ctx, 19, -15 + hop, 2, 3, glint);
+  }
+}
+
+function drawCat(ctx: CanvasRenderingContext2D, time: number): void {
+  const tailWag = Math.round(Math.sin(time * 3.5) * 2);
+  // Curled tail
+  px(ctx, -15, -16 + tailWag, 5, 10, OUT);
+  px(ctx, -14, -15 + tailWag, 3, 8, '#d97a32');
+  // Ginger tabby body
+  px(ctx, -11, -13, 20, 12, OUT);
+  px(ctx, -10, -12, 18, 10, '#e3873b');
+  px(ctx, -6, -12, 3, 6, '#ab4d1a'); // stripes
+  px(ctx, -1, -12, 3, 6, '#ab4d1a');
+  px(ctx, 4, -12, 3, 5, '#ab4d1a');
+  // Paws
+  px(ctx, -8, -3, 4, 3, '#f7dfb9');
+  px(ctx, 4, -3, 4, 3, '#f7dfb9');
+  // Head & ears
+  px(ctx, 3, -22, 12, 11, OUT);
+  px(ctx, 4, -21, 10, 9, '#eb9449');
+  px(ctx, 4, -25, 4, 4, '#d97a32'); // left ear
+  px(ctx, 10, -25, 4, 4, '#d97a32'); // right ear
+  px(ctx, 5, -24, 2, 2, '#f4b3a6');
+  px(ctx, 11, -24, 2, 2, '#f4b3a6');
+  px(ctx, 10, -18, 2, 2, '#1c1518'); // eye
+  px(ctx, 13, -16, 2, 1, '#f08a8a'); // pink nose
+}
+
+function drawGiles(ctx: CanvasRenderingContext2D, bob: number, stride: number, time: number): void {
+  px(ctx, -6 + stride, -12, 5, 12, OUT);
+  px(ctx, -5 + stride, -11, 3, 10, '#3a2b22');
+  px(ctx, 2 - stride, -12, 5, 12, OUT);
+  px(ctx, 3 - stride, -11, 3, 10, '#4d392d');
+
+  // Heavy leather warden jerkin & dark cape
+  px(ctx, -11, -30 + bob, 22, 19, OUT);
+  px(ctx, -10, -29 + bob, 20, 17, '#4a3529');
+  px(ctx, -7, -29 + bob, 14, 17, '#634736');
+  px(ctx, -8, -19 + bob, 16, 3, '#c89b46');
+  // Brass gatehouse lantern held out
+  px(ctx, 9, -24 + bob, 7, 10, OUT);
+  const glow = Math.sin(time * 10) > 0 ? '#fff2a6' : '#f5b841';
+  px(ctx, 10, -22 + bob, 5, 6, glow);
+  px(ctx, 9, -25 + bob, 7, 2, '#8c6932');
+
+  // Head & grey beard
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#ebb891');
+  px(ctx, -4, -35 + bob, 9, 5, '#b8b4ad');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+
+  // Iron-banded warden cap
+  px(ctx, -9, -46 + bob, 18, 5, OUT);
+  px(ctx, -8, -45 + bob, 16, 3, '#3d424f');
+  px(ctx, -6, -48 + bob, 12, 3, '#586073');
+}
+
+function drawFlora(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Garden green skirt & floral apron
+  px(ctx, -12, -18 + bob, 24, 18, OUT);
+  px(ctx, -11, -17 + bob, 22, 16, '#2d6342');
+  px(ctx, -8, -30 + bob, 16, 14, OUT);
+  px(ctx, -7, -29 + bob, 14, 13, '#3d8056');
+  px(ctx, -5, -25 + bob, 10, 22, '#e8dec6'); // apron
+  // Flower basket
+  px(ctx, 7, -20 + bob, 9, 8, OUT);
+  px(ctx, 8, -19 + bob, 7, 6, '#9c6b3b');
+  px(ctx, 8, -22 + bob, 3, 3, '#d94148'); // Tudor roses!
+  px(ctx, 12, -22 + bob, 3, 3, '#f5c851');
+
+  // Head
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#f5c9a6');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+  px(ctx, 3, -36 + bob, 2, 1, '#e68c8c');
+
+  // Wide Tudor straw garden hat with crimson ribbon
+  px(ctx, -12, -46 + bob, 24, 4, OUT);
+  px(ctx, -11, -45 + bob, 22, 2, '#e3be68');
+  px(ctx, -7, -50 + bob, 14, 5, '#d4aa4e');
+  px(ctx, -7, -46 + bob, 14, 2, '#a82834');
+}
+
+function drawTom(ctx: CanvasRenderingContext2D, bob: number): void {
+  px(ctx, -5, -12, 4, 12, OUT);
+  px(ctx, -4, -11, 2, 10, '#3d302b');
+  px(ctx, 2, -12, 4, 12, OUT);
+  px(ctx, 3, -11, 2, 10, '#4f3e38');
+
+  // Shirt & leather locksmith apron + brass keyring
+  px(ctx, -10, -30 + bob, 20, 19, OUT);
+  px(ctx, -9, -29 + bob, 18, 17, '#c7b89d');
+  px(ctx, -6, -27 + bob, 12, 15, '#6e4529'); // leather apron
+  px(ctx, 5, -18 + bob, 5, 6, '#f5c851'); // brass keys
+
+  // Head & tousled hair
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#ebb994');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+  px(ctx, -7, -45 + bob, 14, 5, '#543524');
+}
+
+function drawSpy(ctx: CanvasRenderingContext2D, bob: number, time: number): void {
+  // Swirling midnight-indigo cloak with silver Kenilworth clasp
+  const swish = Math.round(Math.sin(time * 4) * 1.5);
+  px(ctx, -12 - swish, -31 + bob, 24 + swish, 31, OUT);
+  px(ctx, -11 - swish, -30 + bob, 22 + swish, 29, '#1e2138');
+  px(ctx, -6, -30 + bob, 12, 28, '#2d3354');
+  px(ctx, -2, -28 + bob, 5, 4, '#d2e2f5'); // silver Kenilworth clasp!
+
+  // High collar & shadowed face
+  px(ctx, -7, -42 + bob, 14, 12, OUT);
+  px(ctx, -6, -41 + bob, 12, 9, '#dfc2a8');
+  px(ctx, -6, -36 + bob, 12, 4, '#1e2138'); // high cloak collar
+  px(ctx, 2, -39 + bob, 2, 2, '#7ce0ff'); // sharp eyes
+
+  // Wide cavalier spy hat with silver plume
+  px(ctx, -12, -46 + bob, 24, 4, OUT);
+  px(ctx, -11, -45 + bob, 22, 2, '#1a1c30');
+  px(ctx, -7, -51 + bob, 14, 6, '#2a2e4d');
+  px(ctx, -10, -52 + bob, 6, 4, '#c7d9ed');
+}
+
+function drawPeacock(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const step = moving ? Math.round(Math.sin(time * 10) * 2) : 0;
+  const fanShimmer = Math.sin(time * 5) > 0;
+  // Legs
+  px(ctx, -2 + step, -7, 2, 7, '#a88446');
+  px(ctx, 3 - step, -7, 2, 7, '#a88446');
+  // Iridescent emerald & gold tail train
+  px(ctx, -22, -16, 18, 10, OUT);
+  px(ctx, -21, -15, 16, 8, '#1b6e57');
+  px(ctx, -19, -14, 12, 5, '#2b9c78');
+  // Golden peacock eyespots!
+  px(ctx, -19, -13, 3, 3, fanShimmer ? '#f5c851' : '#35a8d9');
+  px(ctx, -13, -12, 3, 3, fanShimmer ? '#35a8d9' : '#f5c851');
+  px(ctx, -8, -14, 3, 3, '#f5c851');
+  // Royal sapphire-blue body & slender neck
+  px(ctx, -5, -16, 12, 10, OUT);
+  px(ctx, -4, -15, 10, 8, '#1d4d8f');
+  px(ctx, 3, -26, 6, 14, OUT);
+  px(ctx, 4, -25, 4, 12, '#2768bd');
+  // Head, crest & beak
+  px(ctx, 4, -29, 7, 6, '#2f78d6');
+  px(ctx, 11, -27, 4, 2, '#e3ad3b'); // beak
+  px(ctx, 8, -28, 1.5, 1.5, '#ffffff'); // eye
+  px(ctx, 5, -33, 2, 4, '#5ce1e6'); // royal crest feathers
+  px(ctx, 8, -32, 2, 3, '#f5c851');
+}
+
+/**
+ * Renders a crisp high-res 48x48 pixel portrait for the dialogue overlay
+ */
+export function drawPortrait(canvas: HTMLCanvasElement, sprite: SpriteId): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Framed Tudor velvet portrait backdrop
+  ctx.fillStyle = '#1b111d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#331e30';
+  ctx.fillRect(3, 3, canvas.width - 6, canvas.height - 6);
+  ctx.fillStyle = '#472a40';
+  ctx.fillRect(6, 6, canvas.width - 12, canvas.height - 12);
+
+  ctx.save();
+  if (sprite === 'raven' || sprite === 'cat' || sprite === 'peacock') {
+    ctx.translate(22, 42);
+    ctx.scale(2.5, 2.5);
+  } else {
+    ctx.translate(24, 68);
+    ctx.scale(2.3, 2.3);
+  }
+  drawCharacter(ctx, sprite, {
+    x: 0,
+    y: 0,
+    facing: 1,
+    animTime: 0,
+  });
+  ctx.restore();
+}

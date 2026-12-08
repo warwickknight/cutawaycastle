@@ -1,0 +1,884 @@
+import { sfx } from './audio';
+import { InputManager } from './input';
+import { renderWorld } from './renderer';
+import {
+  CIPHER_SOLUTION,
+  createInitialFlags,
+  getCurrentObjective,
+  getNpcDialogue,
+  getSecondaryDialogue,
+  ITEMS,
+  StoryContext,
+} from './story';
+import {
+  Clue,
+  DialogueNode,
+  Firework,
+  GameFlags,
+  Hotspot,
+  InventoryItem,
+  NPC,
+  PlayerState,
+  RoomId,
+} from './types';
+import {
+  getRoomAt,
+  HOTSPOTS,
+  INITIAL_NPCS,
+  PLATFORMS,
+  ROOMS,
+  STAIRCASES,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from './world';
+import { Staircase } from './types';
+
+const GRAVITY = 680;
+const MOVE_SPEED = 112;
+const STAIR_SPEED = 104;
+const JUMP_VELOCITY = -255;
+
+export interface EngineCallbacks {
+  onRoomChange: (name: string) => void;
+  onObjectiveChange: (text: string) => void;
+  onInventoryChange: (items: InventoryItem[]) => void;
+  onCluesChange: (clues: Clue[]) => void;
+  onOpenDialogue: (node: DialogueNode) => void;
+  onOpenCipher: () => void;
+  onToast: (msg: string) => void;
+  onVictory: () => void;
+  onZoomChange: (fullCutaway: boolean) => void;
+}
+
+export class GameEngine {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  public input: InputManager;
+  private cb: EngineCallbacks;
+
+  public player: PlayerState;
+  public npcs: NPC[];
+  public flags: GameFlags;
+  public inventory: InventoryItem[] = [];
+  public clues: Clue[] = [];
+  public fireworks: Firework[] = [];
+
+  private time = 0;
+  private lastTimestamp = 0;
+  private rafId = 0;
+  private paused = true;
+  private currentRoomName = '';
+  private lastObjective = '';
+  private fireworkTimer = 0;
+  private dropThroughTimer = 0;
+
+  public showFullCutaway = false;
+  public discoveredRooms = new Set<RoomId>(['great_hall']);
+  private roomFacadeAlpha: Record<RoomId, number> = {
+    battlements: 1,
+    solar: 1,
+    ramparts: 1,
+    armoury: 1,
+    great_hall: 0,
+    barbican: 1,
+    undercroft: 1,
+    kitchens: 1,
+    priest_hole: 1,
+    courtyard: 1,
+    dungeon: 1,
+  };
+  private cameraX = 560;
+  private cameraY = 285;
+  private zoom = 2.6;
+
+  private nearbyTarget: {
+    x: number;
+    y: number;
+    label: string;
+    type: 'npc' | 'hotspot';
+    id: string;
+  } | null = null;
+
+  constructor(canvas: HTMLCanvasElement, callbacks: EngineCallbacks) {
+    this.canvas = canvas;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not acquire 2D canvas context');
+    this.ctx = context;
+    this.cb = callbacks;
+    this.input = new InputManager();
+
+    this.flags = createInitialFlags();
+    this.npcs = this.cloneNpcs();
+    this.player = this.createInitialPlayer();
+
+    this.handleResize();
+    window.addEventListener('resize', this.handleResize);
+  }
+
+  private cloneNpcs(): NPC[] {
+    return INITIAL_NPCS.map((n) => ({ ...n }));
+  }
+
+  private createInitialPlayer(): PlayerState {
+    // Spawn Pip right in the Great Hall!
+    return {
+      x: 560,
+      y: 300,
+      w: 10,
+      h: 20,
+      vx: 0,
+      vy: 0,
+      facing: -1,
+      onGround: false,
+      onStairs: false,
+      activeStairId: null,
+      stairProgress: 0,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      animTime: 0,
+      stepTimer: 0,
+    };
+  }
+
+  public start(): void {
+    this.paused = false;
+    this.syncHud();
+    if (!this.rafId) {
+      this.lastTimestamp = performance.now();
+      this.rafId = requestAnimationFrame(this.loop);
+    }
+  }
+
+  public setPaused(p: boolean): void {
+    this.paused = p;
+  }
+
+  public reset(): void {
+    this.flags = createInitialFlags();
+    this.npcs = this.cloneNpcs();
+    this.player = this.createInitialPlayer();
+    this.inventory = [];
+    this.clues = [];
+    this.fireworks = [];
+    this.showFullCutaway = false;
+    this.discoveredRooms = new Set<RoomId>(['great_hall']);
+    this.roomFacadeAlpha = {
+      battlements: 1,
+      solar: 1,
+      ramparts: 1,
+      armoury: 1,
+      great_hall: 0,
+      barbican: 1,
+      undercroft: 1,
+      kitchens: 1,
+      priest_hole: 1,
+      courtyard: 1,
+      dungeon: 1,
+    };
+    this.cb.onZoomChange(false);
+    this.currentRoomName = '';
+    this.lastObjective = '';
+    this.syncHud();
+  }
+
+  public toggleFullCutaway(): void {
+    this.showFullCutaway = !this.showFullCutaway;
+    this.cb.onZoomChange(this.showFullCutaway);
+  }
+
+  private handleResize = (): void => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.canvas.width = Math.floor(w * dpr);
+    this.canvas.height = Math.floor(h * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  private loop = (timestamp: number): void => {
+    const dt = Math.min((timestamp - this.lastTimestamp) / 1000, 0.05);
+    this.lastTimestamp = timestamp;
+    this.time += dt;
+
+    if (!this.paused) {
+      this.update(dt);
+    }
+    this.updateCamera(dt);
+    this.updateFireworks(dt);
+    this.render();
+    this.input.endFrame();
+
+    this.rafId = requestAnimationFrame(this.loop);
+  };
+
+  private update(dt: number): void {
+    this.updateNpcs(dt);
+    this.updatePlayer(dt);
+    this.findNearbyTarget();
+
+    if (this.input.justPressed('interact') && this.nearbyTarget) {
+      this.interactWith(this.nearbyTarget);
+    }
+
+    const room = getRoomAt(
+      this.player.x + this.player.w / 2,
+      this.player.y + this.player.h / 2
+    );
+    if (!this.discoveredRooms.has(room.id)) {
+      this.discoveredRooms.add(room.id);
+    }
+    if (room.name !== this.currentRoomName) {
+      this.currentRoomName = room.name;
+      this.cb.onRoomChange(room.name);
+    }
+
+    // Determine which room(s) should be peeled open right now:
+    // - In Full Cutaway Map mode, show all discovered rooms.
+    // - During normal play, peel open ONLY Pip's current room (and both connected
+    //   floors while Pip is walking on a staircase), smoothly re-covering all others!
+    const openRooms = new Set<RoomId>();
+    if (this.showFullCutaway) {
+      this.discoveredRooms.forEach((id) => openRooms.add(id));
+    } else {
+      openRooms.add(room.id);
+      if (this.player.onStairs && this.player.activeStairId) {
+        const stair = STAIRCASES.find((s) => s.id === this.player.activeStairId);
+        if (stair) {
+          openRooms.add(getRoomAt(stair.bottomX, stair.bottomY - 12).id);
+          openRooms.add(getRoomAt(stair.topX, stair.topY - 12).id);
+        }
+      }
+    }
+
+    for (const r of ROOMS) {
+      const target = openRooms.has(r.id) ? 0 : 1;
+      const cur = this.roomFacadeAlpha[r.id];
+      this.roomFacadeAlpha[r.id] = cur + (target - cur) * Math.min(1, dt * 4.5);
+      if (Math.abs(this.roomFacadeAlpha[r.id] - target) < 0.01) {
+        this.roomFacadeAlpha[r.id] = target;
+      }
+    }
+
+    const obj = getCurrentObjective(this.flags);
+    if (obj !== this.lastObjective) {
+      this.lastObjective = obj;
+      this.cb.onObjectiveChange(obj);
+    }
+  }
+
+  private updateNpcs(dt: number): void {
+    for (const npc of this.npcs) {
+      if (npc.patrolMinX !== undefined && npc.patrolMaxX !== undefined && npc.patrolSpeed) {
+        npc.x += npc.facing * npc.patrolSpeed * dt;
+        if (npc.x <= npc.patrolMinX) {
+          npc.x = npc.patrolMinX;
+          npc.facing = 1;
+        } else if (npc.x >= npc.patrolMaxX) {
+          npc.x = npc.patrolMaxX;
+          npc.facing = -1;
+        }
+      }
+    }
+  }
+
+  private isPlatformSolid(solidFlag?: string): boolean {
+    if (!solidFlag) return true;
+    return !this.flags[solidFlag as keyof GameFlags];
+  }
+
+  private findStaircaseToEnter(wantUp: boolean, wantDown: boolean): { stair: Staircase; progress: number } | null {
+    const px = this.player.x + this.player.w / 2;
+    const py = this.player.y + this.player.h;
+
+    for (const s of STAIRCASES) {
+      // Bottom entry (press Up to ascend)
+      if (wantUp && Math.abs(px - s.bottomX) <= 22 && Math.abs(py - s.bottomY) <= 12) {
+        return { stair: s, progress: 0.02 };
+      }
+      // Top entry (press Down to descend)
+      if (wantDown && Math.abs(px - s.topX) <= 24 && Math.abs(py - s.topY) <= 12) {
+        return { stair: s, progress: 0.98 };
+      }
+      // Mid-air catch if overlapping the diagonal line
+      if ((wantUp || wantDown) && !this.player.onGround) {
+        const dx = s.topX - s.bottomX;
+        const dy = s.topY - s.bottomY;
+        const lenSq = dx * dx + dy * dy;
+        const t = Math.max(0, Math.min(1, ((px - s.bottomX) * dx + (py - s.bottomY) * dy) / lenSq));
+        const projX = s.bottomX + dx * t;
+        const projY = s.bottomY + dy * t;
+        if (Math.hypot(px - projX, py - projY) <= 14) {
+          return { stair: s, progress: t };
+        }
+      }
+    }
+    return null;
+  }
+
+  private updatePlayer(dt: number): void {
+    const p = this.player;
+    const left = this.input.isDown('left');
+    const right = this.input.isDown('right');
+    const up = this.input.isDown('up');
+    const down = this.input.isDown('down');
+    const jumpPressed = this.input.justPressed('jump');
+
+    if (this.dropThroughTimer > 0) {
+      this.dropThroughTimer -= dt;
+    }
+
+    if (jumpPressed) {
+      if (down && p.onGround && !p.onStairs) {
+        // Drop through one-way platforms
+        this.dropThroughTimer = 0.22;
+        p.y += 2;
+        p.onGround = false;
+      } else {
+        p.jumpBufferTimer = 0.12;
+      }
+    } else if (p.jumpBufferTimer > 0) {
+      p.jumpBufferTimer -= dt;
+    }
+
+    // Enter staircase
+    if (!p.onStairs && (up || down)) {
+      const entry = this.findStaircaseToEnter(up, down);
+      if (entry) {
+        p.onStairs = true;
+        p.activeStairId = entry.stair.id;
+        p.stairProgress = entry.progress;
+        p.vx = 0;
+        p.vy = 0;
+        p.onGround = true;
+      }
+    }
+
+    if (p.onStairs) {
+      const stair = STAIRCASES.find((s) => s.id === p.activeStairId);
+      if (!stair) {
+        p.onStairs = false;
+        p.activeStairId = null;
+      } else {
+        const dx = stair.topX - stair.bottomX;
+        const dy = stair.topY - stair.bottomY;
+        const totalLen = Math.hypot(dx, dy);
+        const dirX = Math.sign(dx) as 1 | -1;
+
+        let moveDir = 0;
+        if (up) moveDir = 1;
+        else if (down) moveDir = -1;
+        else if (right) moveDir = dirX > 0 ? 1 : -1;
+        else if (left) moveDir = dirX < 0 ? 1 : -1;
+
+        if (p.jumpBufferTimer > 0) {
+          p.onStairs = false;
+          p.activeStairId = null;
+          p.vy = JUMP_VELOCITY * 0.92;
+          p.onGround = false;
+          p.jumpBufferTimer = 0;
+          sfx.jump();
+        } else {
+          if (moveDir !== 0) {
+            p.stairProgress += (moveDir * STAIR_SPEED * dt) / totalLen;
+            p.facing = (moveDir > 0 ? dirX : -dirX) as 1 | -1;
+            p.vx = moveDir * dirX * STAIR_SPEED * 0.7;
+            p.animTime += dt * 1.15;
+
+            p.stepTimer -= dt;
+            if (p.stepTimer <= 0) {
+              sfx.step();
+              p.stepTimer = 0.2;
+            }
+          } else {
+            p.vx = 0;
+          }
+
+          if (p.stairProgress >= 1) {
+            p.stairProgress = 1;
+            p.x = stair.topX - p.w / 2;
+            p.y = stair.topY - p.h;
+            p.onStairs = false;
+            p.activeStairId = null;
+            p.onGround = true;
+            p.vy = 0;
+          } else if (p.stairProgress <= 0) {
+            p.stairProgress = 0;
+            p.x = stair.bottomX - p.w / 2;
+            p.y = stair.bottomY - p.h;
+            p.onStairs = false;
+            p.activeStairId = null;
+            p.onGround = true;
+            p.vy = 0;
+          } else {
+            p.x = stair.bottomX + dx * p.stairProgress - p.w / 2;
+            p.y = stair.bottomY + dy * p.stairProgress - p.h;
+            p.onGround = true;
+            p.vy = 0;
+          }
+          return;
+        }
+      }
+    }
+
+    // Horizontal movement
+    let targetVx = 0;
+    if (left) {
+      targetVx = -MOVE_SPEED;
+      p.facing = -1;
+    } else if (right) {
+      targetVx = MOVE_SPEED;
+      p.facing = 1;
+    }
+    p.vx += (targetVx - p.vx) * Math.min(1, dt * 18);
+    if (Math.abs(p.vx) < 2) p.vx = 0;
+
+    // Coyote time
+    if (p.onGround) {
+      p.coyoteTimer = 0.12;
+    } else if (p.coyoteTimer > 0) {
+      p.coyoteTimer -= dt;
+    }
+
+    // Execute buffered jump
+    if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0) {
+      p.vy = JUMP_VELOCITY;
+      p.onGround = false;
+      p.coyoteTimer = 0;
+      p.jumpBufferTimer = 0;
+      sfx.jump();
+    }
+
+    // Gravity
+    p.vy = Math.min(p.vy + GRAVITY * dt, 380);
+
+    // Move & collide X
+    p.x += p.vx * dt;
+    for (const plat of PLATFORMS) {
+      if (plat.oneWay || !this.isPlatformSolid(plat.solidFlag)) continue;
+      if (this.aabbOverlap(p.x, p.y, p.w, p.h, plat.x, plat.y, plat.w, plat.h)) {
+        if (p.vx > 0) {
+          p.x = plat.x - p.w;
+        } else if (p.vx < 0) {
+          p.x = plat.x + plat.w;
+        }
+        p.vx = 0;
+      }
+    }
+
+    // Move & collide Y
+    const prevBottom = p.y + p.h;
+    p.y += p.vy * dt;
+    p.onGround = false;
+
+    for (const plat of PLATFORMS) {
+      if (!this.isPlatformSolid(plat.solidFlag)) continue;
+
+      if (plat.oneWay) {
+        if (
+          this.dropThroughTimer <= 0 &&
+          p.vy >= 0 &&
+          prevBottom <= plat.y + 5 &&
+          p.y + p.h >= plat.y &&
+          p.x + p.w > plat.x + 1 &&
+          p.x < plat.x + plat.w - 1
+        ) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        }
+        continue;
+      }
+
+      if (this.aabbOverlap(p.x, p.y, p.w, p.h, plat.x, plat.y, plat.w, plat.h)) {
+        if (p.vy > 0) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        } else if (p.vy < 0) {
+          p.y = plat.y + plat.h;
+          p.vy = 0;
+        }
+      }
+    }
+
+    // Animation & footstep audio
+    p.animTime += dt;
+    if (p.onGround && Math.abs(p.vx) > 20) {
+      p.stepTimer -= dt;
+      if (p.stepTimer <= 0) {
+        sfx.step();
+        p.stepTimer = 0.25;
+      }
+    }
+  }
+
+  private aabbOverlap(
+    ax: number,
+    ay: number,
+    aw: number,
+    ah: number,
+    bx: number,
+    by: number,
+    bw: number,
+    bh: number
+  ): boolean {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
+  private findNearbyTarget(): void {
+    const px = this.player.x + this.player.w / 2;
+    const py = this.player.y + this.player.h / 2;
+    let best: typeof this.nearbyTarget = null;
+    let bestDist = 30;
+
+    for (const npc of this.npcs) {
+      if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
+      const dx = npc.x - px;
+      const dy = npc.y - 10 - py;
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist) {
+        bestDist = d;
+        best = {
+          x: npc.x,
+          y: npc.y,
+          label: npc.name,
+          type: 'npc',
+          id: npc.id,
+        };
+      }
+    }
+
+    for (const h of HOTSPOTS) {
+      if (h.removedWhenFlag && this.flags[h.removedWhenFlag as keyof GameFlags]) continue;
+      if (h.hiddenUntilFlag && !this.flags[h.hiddenUntilFlag as keyof GameFlags]) continue;
+      const hx = h.x + h.w / 2;
+      const hy = h.y + h.h / 2;
+      const d = Math.hypot(hx - px, hy - py);
+      if (d < bestDist + 4) {
+        bestDist = d;
+        best = {
+          x: hx,
+          y: h.y + h.h,
+          label: h.label,
+          type: 'hotspot',
+          id: h.id,
+        };
+      }
+    }
+
+    this.nearbyTarget = best;
+  }
+
+  private makeStoryContext(): StoryContext {
+    return {
+      flags: this.flags,
+      hasItem: (id) => this.inventory.some((i) => i.id === id),
+      addItem: (item) => {
+        if (!this.inventory.some((i) => i.id === item.id)) {
+          this.inventory.push(item);
+          this.cb.onInventoryChange([...this.inventory]);
+        }
+      },
+      removeItem: (id) => {
+        this.inventory = this.inventory.filter((i) => i.id !== id);
+        this.cb.onInventoryChange([...this.inventory]);
+      },
+      addClue: (clue) => {
+        if (!this.clues.some((c) => c.id === clue.id)) {
+          this.clues.push(clue);
+          this.cb.onCluesChange([...this.clues]);
+        }
+      },
+      toast: (msg) => this.cb.onToast(msg),
+      triggerVictory: () => {
+        sfx.fanfare();
+        this.spawnFireworkBurst();
+        this.cb.onVictory();
+      },
+      playSound: (kind) => sfx[kind](),
+    };
+  }
+
+  public getSecondaryDialogueNode(key: string): DialogueNode {
+    return getSecondaryDialogue(key);
+  }
+
+  private interactWith(target: NonNullable<typeof this.nearbyTarget>): void {
+    const storyCtx = this.makeStoryContext();
+
+    if (target.type === 'npc') {
+      const npc = this.npcs.find((n) => n.id === target.id);
+      if (npc) {
+        npc.facing = this.player.x + this.player.w / 2 < npc.x ? -1 : 1;
+      }
+      sfx.talk();
+      const node = getNpcDialogue(target.id, storyCtx);
+      this.cb.onOpenDialogue(node);
+      return;
+    }
+
+    // Hotspot interactions
+    const h = HOTSPOTS.find((item) => item.id === target.id);
+    if (!h) return;
+    this.handleHotspot(h, storyCtx);
+  }
+
+  private handleHotspot(h: Hotspot, ctx: StoryContext): void {
+    switch (h.id) {
+      case 'saffron_tin': {
+        this.flags.foundSaffron = true;
+        ctx.addItem(ITEMS.saffron);
+        sfx.pickup();
+        ctx.toast("Found Cook Martha's Saffron Tin! 🧂");
+        break;
+      }
+
+      case 'signal_bell': {
+        this.flags.rangBell = true;
+        sfx.bell();
+        ctx.toast('BONG! The Warwick Watch Bell echoes across the River Avon! 🔔');
+        break;
+      }
+
+      case 'cipher_chest': {
+        if (this.flags.openedCipherChest) {
+          ctx.toast('The Oak Cipher Chest is already open.');
+        } else {
+          sfx.talk();
+          this.cb.onOpenCipher();
+        }
+        break;
+      }
+
+      case 'loose_sconce': {
+        if (this.flags.pulledSconce) {
+          ctx.toast('The secret stone wall below is already open!');
+        } else {
+          this.flags.pulledSconce = true;
+          sfx.secret();
+          ctx.toast('CLUNK! A secret stone wall slides open in the Undercroft! 🔥');
+          ctx.addClue({
+            id: 'clue_sconce_pulled',
+            title: 'Secret Door Opened',
+            text: 'Pulling the Armoury Red Tapestry sconce opened the inner stone wall inside the Undercroft Priest-Hole!',
+          });
+        }
+        break;
+      }
+
+      case 'iron_grate': {
+        if (ctx.hasItem('turret_key')) {
+          ctx.removeItem('turret_key');
+          this.flags.unlockedGrate = true;
+          sfx.secret();
+          ctx.toast('Unlocked the Iron Vault Grate with the Silver Vault Key! 🗝️');
+        } else {
+          sfx.error();
+          ctx.toast('Locked! You need the Silver Vault Key (ask Cook Martha about the raven).');
+        }
+        break;
+      }
+
+      case 'royal_signet': {
+        this.flags.foundSignet = true;
+        ctx.addItem(ITEMS.signet);
+        sfx.secret();
+        ctx.toast('You found the ROYAL SIGNET RING! Return to Earl Ambrose! 💍');
+        break;
+      }
+
+      case 'silver_clasp': {
+        this.flags.foundClasp = true;
+        ctx.addItem(ITEMS.silver_clasp);
+        sfx.pickup();
+        ctx.toast('Found the Kenilworth Silver Clasp! Proof of the spy! 📌');
+        break;
+      }
+
+      case 'dungeon_key': {
+        this.flags.foundDungeonKey = true;
+        ctx.addItem(ITEMS.dungeon_key);
+        sfx.pickup();
+        ctx.toast("Found the Dungeon Iron Key! Head to Caesar's Tower Dungeon! 🔑");
+        break;
+      }
+
+      case 'dungeon_cell': {
+        if (ctx.hasItem('dungeon_key')) {
+          ctx.removeItem('dungeon_key');
+          this.flags.freedTom = true;
+          sfx.secret();
+          ctx.toast('Unlocked Tom the Locksmith’s dungeon cell! ⛓️');
+        } else {
+          sfx.error();
+          ctx.toast('Locked! Grab the Dungeon Iron Key on the Barbican Gatehouse winch catwalk.');
+        }
+        break;
+      }
+
+      case 'gatehouse_beacon': {
+        if (this.flags.litBeacon) {
+          ctx.toast('The Royal Signal Beacon blazes brightly over Warwick!');
+        } else if (!this.flags.confrontedSpy) {
+          sfx.error();
+          ctx.toast('Lord Vane is still lurking here! Expose him with proof from the Peacock Courtyard first!');
+        } else if (!ctx.hasItem('flint_fuse')) {
+          sfx.error();
+          ctx.toast("You need Tom the Locksmith's Master Flint & Fuse from Caesar's Tower Dungeon!");
+        } else {
+          ctx.removeItem('flint_fuse');
+          this.flags.litBeacon = true;
+          this.flags.mysterySolved = true;
+          ctx.toast('THE ROYAL BEACON IS LIT! Welcome, Queen Elizabeth I! 🔥👑');
+          ctx.triggerVictory();
+        }
+        break;
+      }
+    }
+  }
+
+  public attemptCipher(selectedIds: string[]): boolean {
+    const ok = CIPHER_SOLUTION.every((id, idx) => selectedIds[idx] === id);
+    if (!ok) {
+      sfx.error();
+      return false;
+    }
+
+    const ctx = this.makeStoryContext();
+    this.flags.openedCipherChest = true;
+    ctx.addItem(ITEMS.spy_note);
+    ctx.addClue({
+      id: 'clue_spy_note',
+      title: 'Coded Spy Note',
+      text: '"The Signet lies in the Priest-Hole behind the Undercroft grate. Pull the Loose Sconce by the Red Tapestry in the Armoury to slide open the inner stone wall!"',
+    });
+    sfx.secret();
+    ctx.toast('Cipher Unlocked! Found Coded Spy Note 📜');
+    return true;
+  }
+
+  private updateCamera(dt: number): void {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    let targetZoom: number;
+    let targetX: number;
+    let targetY: number;
+
+    if (this.showFullCutaway) {
+      // Fit entire 840x500 Warwick Castle cutaway cleanly into viewport
+      targetZoom = Math.min((vw - 24) / WORLD_WIDTH, (vh - 110) / WORLD_HEIGHT);
+      targetZoom = Math.max(0.45, Math.min(targetZoom, 2.2));
+      targetX = WORLD_WIDTH / 2;
+      targetY = WORLD_HEIGHT / 2 - 4;
+    } else {
+      // Closer, punchier zoom — especially on mobile portrait & landscape!
+      const isMobilePortrait = vw < 640 && vh > vw;
+      const isMobileLandscape = vh < 500;
+      if (isMobilePortrait) {
+        targetZoom = Math.max(2.05, Math.min(vw / 175, 2.85));
+      } else if (isMobileLandscape) {
+        targetZoom = Math.max(2.15, Math.min(vh / 150, 2.85));
+      } else {
+        targetZoom = Math.max(2.2, Math.min(Math.min(vw / 300, vh / 200), 3.2));
+      }
+
+      targetX = this.player.x + this.player.w / 2;
+      // On mobile portrait, shift camera target slightly down so Pip sits cleanly above touch buttons
+      targetY = this.player.y + this.player.h / 2 + (isMobilePortrait ? 18 : -8);
+
+      const halfW = vw / (2 * targetZoom);
+      const halfH = vh / (2 * targetZoom);
+      targetX = Math.max(halfW, Math.min(WORLD_WIDTH - halfW, targetX));
+      targetY = Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, targetY));
+    }
+
+    const smooth = Math.min(1, dt * 7);
+    this.zoom += (targetZoom - this.zoom) * smooth;
+    this.cameraX += (targetX - this.cameraX) * smooth;
+    this.cameraY += (targetY - this.cameraY) * smooth;
+  }
+
+  private spawnFireworkBurst(): void {
+    const colors = ['#f5c851', '#ff5964', '#5ce1e6', '#b8ff70', '#ff9f43'];
+    const fx = 110 + Math.random() * 960;
+    const fy = 26 + Math.random() * 44;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const particles = [];
+    for (let i = 0; i < 20; i++) {
+      const angle = (Math.PI * 2 * i) / 20 + Math.random() * 0.2;
+      const speed = 28 + Math.random() * 42;
+      particles.push({
+        x: fx,
+        y: fy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.9 + Math.random() * 0.5,
+        maxLife: 1.4,
+        color,
+      });
+    }
+    this.fireworks.push({
+      x: fx,
+      y: fy,
+      vx: 0,
+      vy: 0,
+      exploded: true,
+      color,
+      particles,
+    });
+    sfx.firework();
+  }
+
+  private updateFireworks(dt: number): void {
+    if (this.flags.mysterySolved) {
+      this.fireworkTimer -= dt;
+      if (this.fireworkTimer <= 0) {
+        this.spawnFireworkBurst();
+        this.fireworkTimer = 0.75 + Math.random() * 0.9;
+      }
+    }
+
+    for (const fw of this.fireworks) {
+      for (const p of fw.particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 35 * dt;
+        p.life -= dt;
+      }
+      fw.particles = fw.particles.filter((p) => p.life > 0);
+    }
+    this.fireworks = this.fireworks.filter((fw) => fw.particles.length > 0);
+  }
+
+  private syncHud(): void {
+    const room = getRoomAt(
+      this.player.x + this.player.w / 2,
+      this.player.y + this.player.h / 2
+    );
+    this.currentRoomName = room.name;
+    this.cb.onRoomChange(room.name);
+    this.lastObjective = getCurrentObjective(this.flags);
+    this.cb.onObjectiveChange(this.lastObjective);
+    this.cb.onInventoryChange([...this.inventory]);
+    this.cb.onCluesChange([...this.clues]);
+  }
+
+  private render(): void {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    renderWorld(this.ctx, vw, vh, {
+      player: this.player,
+      npcs: this.npcs,
+      flags: this.flags,
+      time: this.time,
+      cameraX: this.cameraX,
+      cameraY: this.cameraY,
+      zoom: this.zoom,
+      showFullCutaway: this.showFullCutaway,
+      roomFacadeAlpha: this.roomFacadeAlpha,
+      nearbyTarget: this.nearbyTarget,
+      fireworks: this.fireworks,
+    });
+  }
+}

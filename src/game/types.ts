@@ -1,0 +1,212 @@
+export type RoomId =
+  | 'battlements'
+  | 'solar'
+  | 'armoury'
+  | 'great_hall'
+  | 'undercroft'
+  | 'kitchens'
+  | 'priest_hole'
+  | 'dungeon'
+  | 'courtyard'
+  | 'barbican'
+  | 'ramparts';
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Platform extends Rect {
+  oneWay?: boolean;
+  style?: 'stone' | 'wood' | 'rafter' | 'table' | 'crate' | 'battlement' | 'secret_door';
+  solidFlag?: string; // If set, platform is solid ONLY when this flag is false (e.g. secret door)
+}
+
+export interface Staircase {
+  id: string;
+  bottomX: number;
+  bottomY: number;
+  topX: number;
+  topY: number;
+  style: 'stone' | 'oak';
+  steps: number;
+}
+
+export interface RoomDef {
+  id: RoomId;
+  name: string;
+  subtitle: string;
+  bounds: Rect;
+  wallColor: string;
+  wallAccent: string;
+  floorColor: string;
+  ambientLight: string;
+  torches: Array<{ x: number; y: number }>;
+  decor: Array<{
+    kind:
+      | 'tapestry'
+      | 'hearth'
+      | 'banquet_table'
+      | 'stained_glass'
+      | 'four_poster'
+      | 'armour_stand'
+      | 'weapon_rack'
+      | 'cauldron'
+      | 'spit'
+      | 'herbs'
+      | 'barrel'
+      | 'crate'
+      | 'rockets'
+      | 'bell'
+      | 'brazier'
+      | 'arch'
+      | 'bookshelf'
+      | 'banner'
+      | 'cell_bars'
+      | 'chains'
+      | 'fountain'
+      | 'topiary'
+      | 'portcullis_winch'
+      | 'beacon';
+    x: number;
+    y: number;
+    w?: number;
+    h?: number;
+    color?: string;
+  }>;
+}
+
+export type SpriteId =
+  | 'pip'
+  | 'earl'
+  | 'herald'
+  | 'eleanor'
+  | 'barnaby'
+  | 'martha'
+  | 'ignis'
+  | 'raven'
+  | 'cat'
+  | 'tom'
+  | 'giles'
+  | 'flora'
+  | 'spy'
+  | 'peacock';
+
+export interface NPC {
+  id: string;
+  name: string;
+  role: string;
+  sprite: SpriteId;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  patrolMinX?: number;
+  patrolMaxX?: number;
+  patrolSpeed?: number;
+  roomId: RoomId;
+}
+
+export interface Hotspot {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  roomId: RoomId;
+  kind: 'item' | 'chest' | 'lever' | 'bell' | 'grate' | 'signet' | 'clue';
+  icon?: string;
+  hiddenUntilFlag?: string;
+  removedWhenFlag?: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+}
+
+export interface Clue {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface DialogueChoice {
+  label: string;
+  next?: string;
+  action?: () => void;
+}
+
+export interface DialogueNode {
+  speaker: string;
+  role: string;
+  sprite: SpriteId;
+  text: string;
+  choices: DialogueChoice[];
+}
+
+export interface PlayerState {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  onGround: boolean;
+  onStairs: boolean;
+  activeStairId: string | null;
+  stairProgress: number; // 0 = bottom, 1 = top
+  coyoteTimer: number;
+  jumpBufferTimer: number;
+  animTime: number;
+  stepTimer: number;
+}
+
+export interface Firework {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  exploded: boolean;
+  color: string;
+  particles: Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    life: number;
+    maxLife: number;
+    color: string;
+  }>;
+}
+
+export interface GameFlags {
+  metEarl: boolean;
+  askedMartha: boolean;
+  foundSaffron: boolean;
+  gotHerring: boolean;
+  fedRaven: boolean;
+  gotTurretKey: boolean;
+  heardBearClue: boolean;
+  heardRoseClue: boolean;
+  heardPeacockClue: boolean;
+  openedCipherChest: boolean;
+  pulledSconce: boolean;
+  unlockedGrate: boolean;
+  foundSignet: boolean;
+  act1Complete: boolean;
+  foundClasp: boolean;
+  foundDungeonKey: boolean;
+  freedTom: boolean;
+  gotFlintFuse: boolean;
+  confrontedSpy: boolean;
+  litBeacon: boolean;
+  mysterySolved: boolean;
+  rangBell: boolean;
+  petCat: boolean;
+}

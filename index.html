@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1a121b" />
+    <title>Warwick Castle 1572 — The Missing Royal Signet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Main game canvas -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Top HUD bar -->
+      <header id="hud-top">
+        <div class="hud-left">
+          <div id="room-badge" class="pixel-pill">
+            <span class="badge-dot"></span>
+            <span id="room-name">The Great Hall</span>
+          </div>
+          <div id="objective-banner" class="pixel-pill subtle">
+            <span id="objective-text">Speak to Earl Ambrose Dudley</span>
+          </div>
+        </div>
+        <div class="hud-right">
+          <button id="btn-journal" class="hud-btn" title="Clue Journal (J)">
+            <span class="btn-icon">📜</span>
+            <span class="btn-label">Clues</span>
+            <span id="clue-count" class="count-badge">0</span>
+          </button>
+          <button id="btn-zoom" class="hud-btn" title="Toggle Full Castle Cutaway (M)">
+            <span class="btn-icon">🏰</span>
+            <span class="btn-label">Cutaway</span>
+          </button>
+          <button id="btn-sound" class="hud-btn" title="Toggle Sound">
+            <span class="btn-icon" id="sound-icon">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Inventory bar -->
+      <div id="inventory-bar" aria-label="Inventory"></div>
+
+      <!-- Toast notifications -->
+      <div id="toast-container"></div>
+
+      <!-- Dialogue overlay -->
+      <div id="dialogue-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="dialogue-box pixel-panel">
+          <div class="dialogue-header">
+            <canvas id="portrait-canvas" width="48" height="48"></canvas>
+            <div class="dialogue-meta">
+              <div id="dialogue-speaker">Earl Ambrose Dudley</div>
+              <div id="dialogue-role">Earl of Warwick · 1572</div>
+            </div>
+            <button id="dialogue-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <p id="dialogue-text"></p>
+          <div id="dialogue-choices"></div>
+        </div>
+      </div>
+
+      <!-- Heraldic Cipher Puzzle Modal -->
+      <div id="cipher-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel">
+          <div class="modal-title-row">
+            <h2>Queen's Solar Cipher Chest</h2>
+            <button id="cipher-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <p class="modal-desc">
+            Align the three Tudor heraldic seals in the right order to unlock the oak chest.
+          </p>
+          <div class="cipher-dials">
+            <div class="dial-col" data-dial="0">
+              <button class="dial-arrow" data-dir="-1">▲</button>
+              <div class="dial-window">
+                <div class="dial-glyph" id="dial-glyph-0">🐻</div>
+                <div class="dial-name" id="dial-name-0">Bear</div>
+              </div>
+              <button class="dial-arrow" data-dir="1">▼</button>
+            </div>
+            <div class="dial-col" data-dial="1">
+              <button class="dial-arrow" data-dir="-1">▲</button>
+              <div class="dial-window">
+                <div class="dial-glyph" id="dial-glyph-1">🌹</div>
+                <div class="dial-name" id="dial-name-1">Rose</div>
+              </div>
+              <button class="dial-arrow" data-dir="1">▼</button>
+            </div>
+            <div class="dial-col" data-dial="2">
+              <button class="dial-arrow" data-dir="-1">▲</button>
+              <div class="dial-window">
+                <div class="dial-glyph" id="dial-glyph-2">🦚</div>
+                <div class="dial-name" id="dial-name-2">Peacock</div>
+              </div>
+              <button class="dial-arrow" data-dir="1">▼</button>
+            </div>
+          </div>
+          <div id="cipher-feedback" class="cipher-feedback"></div>
+          <div class="modal-actions">
+            <button id="cipher-submit" class="pixel-action-btn primary">Turn Keyplate</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clue Journal Modal -->
+      <div id="journal-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel journal-box">
+          <div class="modal-title-row">
+            <h2>Pip's Mystery Journal</h2>
+            <button id="journal-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <div id="journal-list" class="journal-list"></div>
+          <div class="journal-footer">
+            Controls: Arrow Keys / WASD to move &amp; climb · Space to Jump · E to Interact · M for Full Cutaway
+          </div>
+        </div>
+      </div>
+
+      <!-- Title / Welcome Overlay -->
+      <div id="title-overlay">
+        <div class="title-card pixel-panel">
+          <div class="title-crest">👑 🏰 🌹</div>
+          <h1>WARWICK CASTLE</h1>
+          <div class="title-subtitle">August 1572 · The Missing Royal Signet</div>
+          <p class="title-blurb">
+            Queen Elizabeth I arrives tonight! As young page <strong>Pip</strong>, explore the
+            cutaway halls, rafters, battlements, and undercroft of Warwick Castle to uncover
+            who hid the Royal Signet Ring before the fireworks begin.
+          </p>
+          <button id="btn-start" class="pixel-action-btn primary large">
+            Enter the Castle
+          </button>
+          <div class="title-controls-hint">
+            Touch buttons on mobile · WASD / Arrows, Space &amp; E on keyboard
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory Banner -->
+      <div id="victory-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="title-card pixel-panel victory-card">
+          <div class="title-crest">🎆 💍 👑</div>
+          <h1>MYSTERY SOLVED!</h1>
+          <div class="title-subtitle">Long Live Queen Elizabeth I!</div>
+          <p class="title-blurb">
+            You recovered the Royal Signet Ring, freed Tom the Locksmith from Caesar’s Tower
+            Dungeon, unmasked Lord Vane of Kenilworth, and lit the Barbican Signal Beacon!
+            Watch the 1572 fireworks burst over Warwick Castle, or keep exploring all 11 rooms.
+          </p>
+          <div class="modal-actions">
+            <button id="btn-keep-exploring" class="pixel-action-btn primary">
+              Watch Fireworks &amp; Explore
+            </button>
+            <button id="btn-replay" class="pixel-action-btn">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="touch-controls" aria-label="Touch Controls">
+        <div class="touch-left">
+          <button class="touch-btn dpad-up" data-control="up" aria-label="Climb Up">▲</button>
+          <div class="dpad-mid">
+            <button class="touch-btn dpad-left" data-control="left" aria-label="Move Left">◀</button>
+            <button class="touch-btn dpad-right" data-control="right" aria-label="Move Right">▶</button>
+          </div>
+          <button class="touch-btn dpad-down" data-control="down" aria-label="Climb Down">▼</button>
+        </div>
+        <div class="touch-right">
+          <button class="touch-btn action-interact" data-control="interact" aria-label="Interact">
+            <span class="action-key">ACT</span>
+          </button>
+          <button class="touch-btn action-jump" data-control="jump" aria-label="Jump">
+            <span class="action-key">JUMP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

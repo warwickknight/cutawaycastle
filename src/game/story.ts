@@ -1,0 +1,581 @@
+import { Clue, DialogueNode, GameFlags, InventoryItem } from './types';
+
+export interface StoryContext {
+  flags: GameFlags;
+  hasItem: (id: string) => boolean;
+  addItem: (item: InventoryItem) => void;
+  removeItem: (id: string) => void;
+  addClue: (clue: Clue) => void;
+  toast: (msg: string) => void;
+  triggerVictory: () => void;
+  playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
+}
+
+export const ITEMS: Record<string, InventoryItem> = {
+  saffron: {
+    id: 'saffron',
+    name: 'Saffron Tin',
+    icon: '🧂',
+    description: "Cook Martha's prized golden saffron for the Queen's banquet.",
+  },
+  herring: {
+    id: 'herring',
+    name: 'Salted Herring',
+    icon: '🐟',
+    description: 'A shiny, salty fish — irresistible to a castle raven.',
+  },
+  turret_key: {
+    id: 'turret_key',
+    name: 'Silver Vault Key',
+    icon: '🗝️',
+    description: 'Unlocks the iron portcullis grate in the Undercroft Vault.',
+  },
+  spy_note: {
+    id: 'spy_note',
+    name: 'Coded Spy Note',
+    icon: '📜',
+    description: 'Reveals a secret stone door linked to the Armoury Red Tapestry sconce.',
+  },
+  signet: {
+    id: 'signet',
+    name: 'Royal Signet Ring',
+    icon: '💍',
+    description: 'The golden Tudor signet ring needed for Queen Elizabeth I.',
+  },
+  silver_clasp: {
+    id: 'silver_clasp',
+    name: 'Kenilworth Clasp',
+    icon: '📌',
+    description: 'A silver cloak clasp bearing the Kenilworth crest — proof of the spy.',
+  },
+  dungeon_key: {
+    id: 'dungeon_key',
+    name: 'Dungeon Iron Key',
+    icon: '🔑',
+    description: "Unlocks Tom the Locksmith's cell in Caesar's Tower Dungeon.",
+  },
+  flint_fuse: {
+    id: 'flint_fuse',
+    name: 'Master Flint & Fuse',
+    icon: '🔥',
+    description: 'Relights the sabotaged Royal Signal Beacon on the Barbican Ramparts.',
+  },
+};
+
+export const CIPHER_SYMBOLS = [
+  { id: 'crown', glyph: '👑', name: 'Crown' },
+  { id: 'bear', glyph: '🐻', name: 'Bear' },
+  { id: 'lion', glyph: '🦁', name: 'Lion' },
+  { id: 'rose', glyph: '🌹', name: 'Rose' },
+  { id: 'peacock', glyph: '🦚', name: 'Peacock' },
+];
+
+export const CIPHER_SOLUTION = ['bear', 'rose', 'peacock'];
+
+export function createInitialFlags(): GameFlags {
+  return {
+    metEarl: false,
+    askedMartha: false,
+    foundSaffron: false,
+    gotHerring: false,
+    fedRaven: false,
+    gotTurretKey: false,
+    heardBearClue: false,
+    heardRoseClue: false,
+    heardPeacockClue: false,
+    openedCipherChest: false,
+    pulledSconce: false,
+    unlockedGrate: false,
+    foundSignet: false,
+    act1Complete: false,
+    foundClasp: false,
+    foundDungeonKey: false,
+    freedTom: false,
+    gotFlintFuse: false,
+    confrontedSpy: false,
+    litBeacon: false,
+    mysterySolved: false,
+    rangBell: false,
+    petCat: false,
+  };
+}
+
+export function getCurrentObjective(flags: GameFlags): string {
+  if (flags.mysterySolved) {
+    return 'Celebrate! Queen Elizabeth I arrives under the 1572 fireworks!';
+  }
+  if (flags.act1Complete) {
+    if (!flags.foundClasp) {
+      return 'Act 2: Search the Peacock Courtyard (east of Kitchens) for spy evidence';
+    }
+    if (!flags.foundDungeonKey && !flags.freedTom) {
+      return 'Act 2: Grab the Dungeon Key on the Barbican Gatehouse winch catwalk';
+    }
+    if (!flags.freedTom) {
+      return "Act 2: Descend to Caesar's Tower Dungeon (below Undercroft) & free Tom";
+    }
+    if (!flags.gotFlintFuse) {
+      return "Act 2: Speak to Tom the Locksmith in Caesar's Tower Dungeon";
+    }
+    if (!flags.confrontedSpy) {
+      return 'Act 2: Confront the spy Lord Vane on the Barbican Watch Ramparts!';
+    }
+    return 'Act 2: Light the Royal Signal Beacon on the Barbican Watch Ramparts!';
+  }
+  if (flags.foundSignet) {
+    return 'Return the Royal Signet Ring to Earl Ambrose in the Great Hall!';
+  }
+  if (!flags.metEarl) {
+    return 'Speak to Earl Ambrose Dudley in the Great Hall';
+  }
+  if (!flags.unlockedGrate && !flags.gotTurretKey) {
+    if (!flags.askedMartha) {
+      return 'Investigate the Castle: talk to Cook Martha & explore the halls';
+    }
+    if (!flags.foundSaffron) {
+      return "Jump up the Kitchen rafters to find Cook Martha's Saffron Tin";
+    }
+    if (!flags.gotHerring) {
+      return 'Bring the Saffron Tin back to Cook Martha in the Kitchens';
+    }
+    return "Climb to Guy's Tower Battlements and trade the Herring to the Raven";
+  }
+  if (!flags.openedCipherChest) {
+    return "Unlock the Heraldic Cipher Chest in the Queen's Solar (top right)";
+  }
+  if (!flags.pulledSconce) {
+    return 'Pull the Loose Sconce by the Red Tapestry in the Tudor Armoury';
+  }
+  if (!flags.unlockedGrate) {
+    return 'Unlock the Iron Vault Grate in the Undercroft (bottom left)';
+  }
+  return 'Search the Secret Priest-Hole beneath the Great Hall!';
+}
+
+export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
+  const { flags } = ctx;
+
+  switch (npcId) {
+    case 'earl': {
+      if (flags.mysterySolved) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · 1572',
+          sprite: 'earl',
+          text: 'Huzzah, young Pip! Her Majesty Queen Elizabeth I herself praised your sharp eyes! Enjoy the fireworks over the River Avon!',
+          choices: [{ label: 'Thank you, Your Lordship!' }],
+        };
+      }
+      if (flags.foundSignet && !flags.act1Complete) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · 1572',
+          sprite: 'earl',
+          text: 'By Saint George — you found the Royal Signet Ring! Wait — Gatekeeper Giles just shouted from the Barbican Gatehouse to the east! The Kenilworth spy sabotaged our Signal Beacon and locked Tom the Locksmith in Caesar’s Tower Dungeon!',
+          choices: [
+            {
+              label: 'Hand over the Signet & begin Act 2! 💍',
+              action: () => {
+                ctx.removeItem('signet');
+                flags.act1Complete = true;
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_act2',
+                  title: 'Act 2: The Shadow of Kenilworth',
+                  text: 'Search the Peacock Courtyard for evidence, rescue Tom the Locksmith in Caesar’s Tower Dungeon, unmask the spy on the Barbican Ramparts, and light the Royal Beacon!',
+                });
+                ctx.toast('Act 1 Complete! Act 2: Stop the Kenilworth Spy! 🏰');
+              },
+            },
+          ],
+        };
+      }
+      if (flags.act1Complete) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · 1572',
+          sprite: 'earl',
+          text: 'The Signet is safe, Pip — now hurry east into the Barbican Gatehouse and Peacock Courtyard! Unmask the Kenilworth spy and relight the Royal Signal Beacon before Queen Elizabeth crosses the bridge!',
+          choices: [{ label: "I'm on it, Your Lordship!" }],
+        };
+      }
+      if (!flags.metEarl) {
+        flags.metEarl = true;
+        flags.heardBearClue = true;
+        ctx.addClue({
+          id: 'clue_bear',
+          title: 'First Heraldic Seal: The Bear',
+          text: 'Earl Ambrose Dudley says the Dudley Bear & Ragged Staff always stands FIRST in Warwick heraldry.',
+        });
+        ctx.playSound('clue');
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · 1572',
+          sprite: 'earl',
+          text: 'Pip! Thank heavens — you are nimble enough to slip where my guards cannot. Queen Elizabeth I arrives within the hour, and our Royal Signet Ring has vanished! Someone inside these walls hid it.',
+          choices: [
+            {
+              label: 'Where should I start looking?',
+              action: () => {
+                ctx.toast('Clue added: First Seal = Bear 🐻');
+              },
+              next: 'earl_hint',
+            },
+            { label: "I'm on the case, Your Lordship!" },
+          ],
+        };
+      }
+      return {
+        speaker: 'Earl Ambrose Dudley',
+        role: 'Earl of Warwick · 1572',
+        sprite: 'earl',
+        text: "Remember, Pip: if you check the Queen's Solar chest, our proud Dudley Bear always stands FIRST. Speak to Cook Martha downstairs and Captain Barnaby in the Armoury too!",
+        choices: [{ label: "I'll keep searching!" }],
+      };
+    }
+
+    case 'herald': {
+      if (flags.mysterySolved) {
+        return {
+          speaker: 'Master Cedric',
+          role: 'Royal Herald',
+          sprite: 'herald',
+          text: 'Ahem! I knew a bright young page would crack the case! Let the trumpets sound for Queen Elizabeth!',
+          choices: [{ label: 'Long live the Queen!' }],
+        };
+      }
+      return {
+        speaker: 'Master Cedric',
+        role: 'Royal Herald',
+        sprite: 'herald',
+        text: 'Dreadful business, Pip! I saw a shadowy fellow near the Queen’s Solar earlier, and Cook Martha swears a bold raven flew off with a cellar key! Tap the Cutaway button at the top if you want to see the whole castle at once.',
+        choices: [{ label: 'Good tip, Master Cedric!' }],
+      };
+    }
+
+    case 'eleanor': {
+      if (flags.openedCipherChest) {
+        return {
+          speaker: 'Mistress Eleanor',
+          role: 'Lady-in-Waiting',
+          sprite: 'eleanor',
+          text: 'You opened the heraldic chest! A spy’s note mentioning a loose sconce by the Red Tapestry in the Armoury? Hurry down the West stairs and check it!',
+          choices: [{ label: 'On my way!' }],
+        };
+      }
+      return {
+        speaker: 'Mistress Eleanor',
+        role: 'Lady-in-Waiting',
+        sprite: 'eleanor',
+        text: 'Oh, Pip! Someone tampered with the Oak Cipher Chest here in the Queen’s Solar. Its three seals follow Warwick’s ancient order — ask Earl Ambrose, Captain Barnaby, and Master Ignis if you need the three emblems!',
+        choices: [{ label: "I'll gather all three emblems!" }],
+      };
+    }
+
+    case 'barnaby': {
+      if (!flags.heardRoseClue) {
+        flags.heardRoseClue = true;
+        ctx.addClue({
+          id: 'clue_rose',
+          title: 'Second Heraldic Seal: The Rose',
+          text: 'Captain Barnaby says the Tudor Rose always blooms SECOND — right at the heart of the realm.',
+        });
+        ctx.playSound('clue');
+        ctx.toast('Clue added: Second Seal = Rose 🌹');
+      }
+      if (flags.pulledSconce) {
+        return {
+          speaker: 'Captain Barnaby',
+          role: 'Captain of the Guard',
+          sprite: 'barnaby',
+          text: 'Blimey, Pip! Pulling that sconce shook the whole stonework below! Whatever secret door it opened must be down in the Undercroft Vault!',
+          choices: [{ label: "I'll check the Undercroft!" }],
+        };
+      }
+      return {
+        speaker: 'Captain Barnaby',
+        role: 'Captain of the Guard',
+        sprite: 'barnaby',
+        text: 'Halt — oh, just you, Pip! Keep your eyes peeled around that Red Tapestry up on the crates. Oh, and if you need the Royal Heraldry for the Solar chest: the Tudor Rose always blooms SECOND, right at the heart!',
+        choices: [{ label: 'Second seal: Tudor Rose. Got it!' }],
+      };
+    }
+
+    case 'martha': {
+      if (!flags.askedMartha) {
+        flags.askedMartha = true;
+      }
+      if (flags.gotHerring) {
+        return {
+          speaker: 'Cook Martha',
+          role: 'Head Kitchen Cook',
+          sprite: 'martha',
+          text: "Take that Salted Herring up to Guy's Tower Battlements, Pip! Barnacle the Raven can't resist a shiny fish — he'll drop the Silver Vault Key in a heartbeat!",
+          choices: [{ label: 'Up to the Battlements I go!' }],
+        };
+      }
+      if (flags.foundSaffron) {
+        return {
+          speaker: 'Cook Martha',
+          role: 'Head Kitchen Cook',
+          sprite: 'martha',
+          text: 'Bless your nimble boots, Pip! My golden Saffron Tin! Here — take this Salted Herring as promised. Toss it to that thieving raven up on the Battlements to get the Silver Vault Key back!',
+          choices: [
+            {
+              label: 'Trade Saffron Tin for Salted Herring 🐟',
+              action: () => {
+                ctx.removeItem('saffron');
+                ctx.addItem(ITEMS.herring);
+                flags.gotHerring = true;
+                ctx.playSound('pickup');
+                ctx.toast('Received: Salted Herring 🐟');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Cook Martha',
+        role: 'Head Kitchen Cook',
+        sprite: 'martha',
+        text: "A cheeky raven swooped through my window and stole the Silver Vault Key! I'd give you a Salted Herring to lure him on the Battlements, but I left my Saffron Tin up on those high kitchen rafters. Can you jump up and fetch it?",
+        choices: [
+          {
+            label: "I'll hop up the rafters for you!",
+            action: () => {
+              ctx.addClue({
+                id: 'clue_raven',
+                title: 'The Thieving Raven',
+                text: "Cook Martha will trade a Salted Herring for her Saffron Tin on the high kitchen rafters. The Raven on Guy's Tower Battlements has the Silver Vault Key.",
+              });
+              ctx.playSound('clue');
+            },
+          },
+        ],
+      };
+    }
+
+    case 'ignis': {
+      if (!flags.heardPeacockClue) {
+        flags.heardPeacockClue = true;
+        ctx.addClue({
+          id: 'clue_peacock',
+          title: 'Third Heraldic Seal: The Peacock',
+          text: 'Master Ignis says the proud Peacock of Warwick always stands THIRD to crown the seal.',
+        });
+        ctx.playSound('clue');
+        ctx.toast('Clue added: Third Seal = Peacock 🦚');
+      }
+      if (flags.mysterySolved) {
+        return {
+          speaker: 'Master Ignis',
+          role: 'Royal Fireworks Master',
+          sprite: 'ignis',
+          text: 'Behold my finest Elizabethan rockets bursting over the River Avon! All thanks to you, Master Pip!',
+          choices: [{ label: 'They look amazing!' }],
+        };
+      }
+      return {
+        speaker: 'Master Ignis',
+        role: 'Royal Fireworks Master',
+        sprite: 'ignis',
+        text: "Careful around my black-powder rockets, Pip! I heard scraping behind that Iron Vault Grate earlier — there's an old priest-hole hidden right beneath the Great Hall hearth! Oh, and for the Solar chest: the Peacock of Warwick always crowns the seal THIRD!",
+        choices: [{ label: 'Third seal: Peacock! Thanks, Master Ignis!' }],
+      };
+    }
+
+    case 'raven': {
+      if (flags.fedRaven) {
+        return {
+          speaker: 'Barnacle the Raven',
+          role: 'Well-Fed Castle Rook',
+          sprite: 'raven',
+          text: '*Caw! Happy crunching!* Barnacle preens his glossy feathers, thoroughly pleased with his salted herring.',
+          choices: [{ label: 'Good bird!' }],
+        };
+      }
+      if (ctx.hasItem('herring')) {
+        return {
+          speaker: 'Barnacle the Raven',
+          role: 'Mischievous Castle Rook',
+          sprite: 'raven',
+          text: '*CAW!* Barnacle eyes your shiny Salted Herring eagerly, tilting his head with the Silver Vault Key clutched in his beak.',
+          choices: [
+            {
+              label: 'Offer the Salted Herring 🐟',
+              action: () => {
+                ctx.removeItem('herring');
+                ctx.addItem(ITEMS.turret_key);
+                flags.fedRaven = true;
+                flags.gotTurretKey = true;
+                ctx.playSound('pickup');
+                ctx.toast('Barnacle dropped the Silver Vault Key! 🗝️');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Barnacle the Raven',
+        role: 'Mischievous Castle Rook',
+        sprite: 'raven',
+        text: '*Caw! Caw!* Something bright silver glints in the raven’s beak! He won’t let it go without a tasty snack from the kitchens.',
+        choices: [{ label: 'I should ask Cook Martha for a treat!' }],
+      };
+    }
+
+    case 'cat': {
+      flags.petCat = true;
+      return {
+        speaker: 'Bramble',
+        role: 'Scullery Cat',
+        sprite: 'cat',
+        text: '*Purrrrr!* Bramble rubs against your boots and stares meaningfully up at the high kitchen rafters where a golden Saffron Tin glints.',
+        choices: [{ label: 'Give Bramble a chin scratch' }],
+      };
+    }
+
+    case 'giles': {
+      if (flags.mysterySolved) {
+        return {
+          speaker: 'Gatekeeper Giles',
+          role: 'Warden of the Barbican',
+          sprite: 'giles',
+          text: 'The Royal Beacon blazes bright and Queen Elizabeth’s carriage is rolling through the gates! Finest night in Warwick’s history, lad!',
+          choices: [{ label: 'Huzzah!' }],
+        };
+      }
+      return {
+        speaker: 'Gatekeeper Giles',
+        role: 'Warden of the Barbican',
+        sprite: 'giles',
+        text: 'Watch yourself, Pip! A cloaked fellow sprinted up the stairs to the Barbican Ramparts and tossed a heavy Dungeon Key right up onto that high portcullis winch catwalk! Jump up the crate if you need it to free poor Tom below.',
+        choices: [{ label: "I'll grab the key and check the Ramparts!" }],
+      };
+    }
+
+    case 'flora': {
+      if (flags.foundClasp) {
+        return {
+          speaker: 'Gardener Flora',
+          role: 'Keeper of the Peacock Gardens',
+          sprite: 'flora',
+          text: 'A silver cloak clasp with the Kenilworth crest! Show that to the cloaked stranger up on the Barbican Ramparts — he won’t be able to deny it!',
+          choices: [{ label: 'Great catch, Flora!' }],
+        };
+      }
+      return {
+        speaker: 'Gardener Flora',
+        role: 'Keeper of the Peacock Gardens',
+        sprite: 'flora',
+        text: 'Oh, Pip! A cloaked spy startled Lord Featherstone and dropped a glinting silver clasp up on that stone cloister ledge above the fountain! Hop across the fountain rim and topiary arch to reach it!',
+        choices: [{ label: "I'll hop up and get that clasp!" }],
+      };
+    }
+
+    case 'peacock1': {
+      return {
+        speaker: 'Lord Featherstone',
+        role: 'Royal Warwick Peacock',
+        sprite: 'peacock',
+        text: '*HONK-SQUAWK!* Lord Featherstone fans his dazzling emerald-and-gold tail feathers proudly, glaring toward the Barbican stairs where the spy fled.',
+        choices: [{ label: 'Splendid feathers, Your Grace!' }],
+      };
+    }
+
+    case 'tom': {
+      if (!flags.freedTom) {
+        return {
+          speaker: 'Tom the Locksmith',
+          role: 'Castle Master Locksmith',
+          sprite: 'tom',
+          text: 'Pip! That Kenilworth spy locked me in Caesar’s Tower Dungeon and bolted up to the Barbican Gatehouse with my cell key! Free me and I’ll give you my Master Flint & Fuse to relight the Royal Beacon!',
+          choices: [{ label: "Hold tight, Tom — I'll find the Dungeon Key!" }],
+        };
+      }
+      if (!flags.gotFlintFuse) {
+        return {
+          speaker: 'Tom the Locksmith',
+          role: 'Castle Master Locksmith',
+          sprite: 'tom',
+          text: 'Bless you, Pip! Free at last! Here — take my Master Flint & Fuse. That spy is Lord Vane of Kenilworth, hiding up on the Barbican Ramparts. Expose him with evidence and relight the Royal Beacon!',
+          choices: [
+            {
+              label: 'Take Master Flint & Fuse 🔥',
+              action: () => {
+                flags.gotFlintFuse = true;
+                ctx.addItem(ITEMS.flint_fuse);
+                ctx.playSound('pickup');
+                ctx.toast('Received: Master Flint & Fuse 🔥');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Tom the Locksmith',
+        role: 'Castle Master Locksmith',
+        sprite: 'tom',
+        text: 'Hurry up to the Barbican Watch Ramparts, Pip! Relight that Royal Beacon with my Master Flint & Fuse!',
+        choices: [{ label: 'On my way, Tom!' }],
+      };
+    }
+
+    case 'spy': {
+      if (ctx.hasItem('silver_clasp')) {
+        return {
+          speaker: 'Lord Vane',
+          role: 'The Shadow of Kenilworth',
+          sprite: 'spy',
+          text: 'A mere kitchen page? You have no proof I touched the Signet or the— WAIT! That’s my silver Kenilworth cloak clasp! Curses!! You’ve ruined my scheme! *Lord Vane leaps down the ivy and flees into the night!*',
+          choices: [
+            {
+              label: 'Present the Kenilworth Silver Clasp! 📌',
+              action: () => {
+                ctx.removeItem('silver_clasp');
+                flags.confrontedSpy = true;
+                ctx.playSound('secret');
+                ctx.toast('Lord Vane unmasked and driven from Warwick Castle!');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Lord Vane',
+        role: 'Mysterious Cloaked Noble',
+        sprite: 'spy',
+        text: 'Step back, little page! I am merely admiring the twilight from the Barbican Ramparts. Without hard proof, you cannot accuse a nobleman of anything!',
+        choices: [{ label: 'I need proof from the Peacock Courtyard...' }],
+      };
+    }
+
+    default:
+      return {
+        speaker: 'Pip',
+        role: 'Castle Page',
+        sprite: 'pip',
+        text: 'Nothing more to say here.',
+        choices: [{ label: 'Continue' }],
+      };
+  }
+}
+
+export function getSecondaryDialogue(key: string): DialogueNode {
+  if (key === 'earl_hint') {
+    return {
+      speaker: 'Earl Ambrose Dudley',
+      role: 'Earl of Warwick · 1572',
+      sprite: 'earl',
+      text: "Check the Great Kitchens below, the Armoury to the west, and the Queen's Solar above! And remember our Warwick crest: the Dudley Bear always stands FIRST.",
+      choices: [{ label: "I won't let you down!" }],
+    };
+  }
+  return {
+    speaker: 'Pip',
+    role: 'Castle Page',
+    sprite: 'pip',
+    text: 'Onward!',
+    choices: [{ label: 'Close' }],
+  };
+}
