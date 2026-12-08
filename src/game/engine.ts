@@ -263,6 +263,9 @@ export class GameEngine {
       if (!raw) return false;
       const data = JSON.parse(raw) as Partial<SavedGameData>;
       this.flags = { ...createInitialFlags(), ...(data.flags ?? {}) };
+      if (this.flags.mysterySolved) {
+        this.flags.act1Complete = true;
+      }
       this.player.x = typeof data.playerX === 'number' ? data.playerX : 560;
       this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
       this.player.facing = data.playerFacing === 1 ? 1 : -1;
@@ -1036,10 +1039,11 @@ export class GameEngine {
       case 'page_bed': {
         if (this.flags.isMorning) {
           ctx.toast('No time for napping — Queen Elizabeth I arrives this morning! ☀️');
-        } else if (!this.flags.act1Complete) {
+        } else if (!this.flags.act1Complete && !this.flags.mysterySolved) {
           sfx.error();
           ctx.toast('Finish finding the Royal Signet Ring for Earl Ambrose before going to bed!');
         } else {
+          this.flags.act1Complete = true;
           this.flags.isMorning = true;
           this.discoveredRooms.add('bailey');
           this.discoveredRooms.add('mill');
