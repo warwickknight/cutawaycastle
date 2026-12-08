@@ -60,6 +60,12 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🔥',
     description: 'Relights the sabotaged Royal Signal Beacon on the Barbican Ramparts.',
   },
+  rose_brooch: {
+    id: 'rose_brooch',
+    name: 'Tudor Rose Brooch',
+    icon: '🌹',
+    description: "Queen Elizabeth I's secret golden brooch hidden behind the Solar bookcase!",
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -94,6 +100,11 @@ export function createInitialFlags(): GameFlags {
     gotFlintFuse: false,
     confrontedSpy: false,
     litBeacon: false,
+    undercroftPlatePressed: false,
+    barbicanPlatePressed: false,
+    bookcaseOpened: false,
+    foundRoseBrooch: false,
+    repairedFireworks: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,

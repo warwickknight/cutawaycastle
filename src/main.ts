@@ -32,6 +32,11 @@ const cipherClose = document.getElementById('cipher-close')!;
 const cipherSubmit = document.getElementById('cipher-submit')!;
 const cipherFeedback = document.getElementById('cipher-feedback')!;
 
+const fuseOverlay = document.getElementById('fuse-overlay')!;
+const fuseClose = document.getElementById('fuse-close')!;
+const fuseGrid = document.getElementById('fuse-grid')!;
+const fuseFeedback = document.getElementById('fuse-feedback')!;
+
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const journalList = document.getElementById('journal-list')!;
@@ -90,10 +95,113 @@ function updateCipherDials(): void {
 function closeAllModals(): void {
   dialogueOverlay.classList.add('hidden');
   cipherOverlay.classList.add('hidden');
+  fuseOverlay.classList.add('hidden');
   journalOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
   if (titleOverlay.classList.contains('hidden')) {
     engine.setPaused(false);
+  }
+}
+
+// ---- Master Ignis's 3x3 Rotating Copper Fuse Pipe Mini-Game ----
+type PipeKind = 'straight' | 'corner';
+interface FuseCell {
+  kind: PipeKind;
+  rot: number; // 0, 1, 2, 3 (x90 deg clockwise)
+}
+
+// Base openings at rot=0:
+// straight: N (0) & S (2) -> [0, 2]
+// corner:   N (0) & E (1) -> [0, 1]
+function getOpenings(cell: FuseCell): number[] {
+  const base = cell.kind === 'straight' ? [0, 2] : [0, 1];
+  return base.map((d) => (d + cell.rot) % 4);
+}
+
+let fuseCells: FuseCell[] = [];
+
+function resetFuseBoard(): void {
+  fuseCells = [
+    { kind: 'corner', rot: 0 },   { kind: 'straight', rot: 0 }, { kind: 'corner', rot: 1 },
+    { kind: 'corner', rot: 2 },   { kind: 'straight', rot: 1 }, { kind: 'corner', rot: 3 },
+    { kind: 'corner', rot: 2 },   { kind: 'straight', rot: 0 }, { kind: 'corner', rot: 1 },
+  ];
+}
+
+function evaluateFuseBoard(): { lit: Set<number>; solved: boolean } {
+  const lit = new Set<number>();
+  const queue: number[] = [];
+
+  // Entry is left edge (West = 3) of middle-left cell (index 3 -> row 1, col 0)
+  if (getOpenings(fuseCells[3]).includes(3)) {
+    lit.add(3);
+    queue.push(3);
+  }
+
+  const dirs = [
+    { dr: -1, dc: 0, dir: 0, opp: 2 }, // N
+    { dr: 0, dc: 1, dir: 1, opp: 3 },  // E
+    { dr: 1, dc: 0, dir: 2, opp: 0 },  // S
+    { dr: 0, dc: -1, dir: 3, opp: 1 }, // W
+  ];
+
+  while (queue.length > 0) {
+    const idx = queue.shift()!;
+    const r = Math.floor(idx / 3);
+    const c = idx % 3;
+    const opens = getOpenings(fuseCells[idx]);
+
+    for (const d of dirs) {
+      if (!opens.includes(d.dir)) continue;
+      const nr = r + d.dr;
+      const nc = c + d.dc;
+      if (nr < 0 || nr >= 3 || nc < 0 || nc >= 3) continue;
+      const nIdx = nr * 3 + nc;
+      if (lit.has(nIdx)) continue;
+      if (getOpenings(fuseCells[nIdx]).includes(d.opp)) {
+        lit.add(nIdx);
+        queue.push(nIdx);
+      }
+    }
+  }
+
+  // Solved when middle-right cell (index 5 -> row 1, col 2) is lit AND opens East (1)
+  const solved = lit.has(5) && getOpenings(fuseCells[5]).includes(1);
+  return { lit, solved };
+}
+
+function renderFuseBoard(): void {
+  const { lit, solved } = evaluateFuseBoard();
+  fuseGrid.innerHTML = '';
+
+  fuseCells.forEach((cell, idx) => {
+    const isLit = lit.has(idx);
+    const btn = document.createElement('button');
+    btn.className = `fuse-tile${isLit ? ' lit' : ''}`;
+    const stroke = isLit ? '#f5c851' : '#9c6c46';
+    const path =
+      cell.kind === 'straight'
+        ? `<line x1="33" y1="0" x2="33" y2="66" stroke="${stroke}" stroke-width="12" />`
+        : `<path d="M 33 0 L 33 33 L 66 33" fill="none" stroke="${stroke}" stroke-width="12" stroke-linejoin="round" />`;
+    btn.innerHTML = `<svg viewBox="0 0 66 66" style="transform: rotate(${cell.rot * 90}deg)">${path}<circle cx="33" cy="33" r="6" fill="${isLit ? '#fff4b8' : '#634229'}" /></svg>`;
+
+    btn.addEventListener('click', () => {
+      if (engine.flags.repairedFireworks) return;
+      cell.rot = (cell.rot + 1) % 4;
+      sfx.talk();
+      renderFuseBoard();
+    });
+    fuseGrid.appendChild(btn);
+  });
+
+  if (solved && !engine.flags.repairedFireworks) {
+    fuseFeedback.style.color = '#7df5a8';
+    fuseFeedback.textContent = 'CONNECTED! The Royal Fireworks Fuse is primed!';
+    engine.completeFusePuzzle();
+    setTimeout(() => {
+      fuseOverlay.classList.add('hidden');
+      engine.setPaused(false);
+    }, 950);
   }
 }
 
@@ -143,6 +251,13 @@ const engine = new GameEngine(canvas, {
     updateCipherDials();
     cipherOverlay.classList.remove('hidden');
   },
+  onOpenFusePuzzle: () => {
+    engine.setPaused(true);
+    fuseFeedback.textContent = '';
+    if (fuseCells.length === 0) resetFuseBoard();
+    renderFuseBoard();
+    fuseOverlay.classList.remove('hidden');
+  },
   onToast: showToast,
   onVictory: () => {
     dialogueOverlay.classList.add('hidden');
@@ -187,6 +302,7 @@ btnSound.addEventListener('click', () => {
 
 dialogueClose.addEventListener('click', closeAllModals);
 cipherClose.addEventListener('click', closeAllModals);
+fuseClose.addEventListener('click', closeAllModals);
 journalClose.addEventListener('click', closeAllModals);
 
 // Cipher dial arrows
@@ -224,6 +340,7 @@ btnKeepExploring.addEventListener('click', () => {
 
 btnReplay.addEventListener('click', () => {
   victoryOverlay.classList.add('hidden');
+  resetFuseBoard();
   engine.reset();
   engine.setPaused(false);
   showToast('A new mystery begins in Warwick Castle!');

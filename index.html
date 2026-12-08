@@ -112,6 +112,26 @@
         </div>
       </div>
 
+      <!-- Fireworks Fuse Pipe Mini-Game Modal -->
+      <div id="fuse-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel">
+          <div class="modal-title-row">
+            <h2>Master Ignis's Fuse Panel</h2>
+            <button id="fuse-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <p class="modal-desc">
+            Tap brass fuse tiles to rotate them and connect the <strong>Spark (🔥)</strong> on
+            the left to the <strong>Rockets (🎆)</strong> on the right!
+          </p>
+          <div class="fuse-board-wrap">
+            <div class="fuse-io">🔥<br />IN</div>
+            <div id="fuse-grid" class="fuse-grid"></div>
+            <div class="fuse-io">🎆<br />OUT</div>
+          </div>
+          <div id="fuse-feedback" class="cipher-feedback"></div>
+        </div>
+      </div>
+
       <!-- Clue Journal Modal -->
       <div id="journal-overlay" class="hidden" role="dialog" aria-modal="true">
         <div class="modal-box pixel-panel journal-box">

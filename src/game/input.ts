@@ -33,8 +33,6 @@ export class InputManager {
   public joyX = 0;
   public joyY = 0;
   private joyPointerId: number | null = null;
-  private joyUpJumpHeld = false;
-  private prevJoyUpJumpHeld = false;
 
   public onToggleMap?: () => void;
   public onToggleJournal?: () => void;
@@ -84,7 +82,6 @@ export class InputManager {
     this.joyX = 0;
     this.joyY = 0;
     this.joyPointerId = null;
-    this.joyUpJumpHeld = false;
     const knob = document.getElementById('joystick-knob');
     const base = document.getElementById('joystick-base');
     if (knob) knob.style.transform = 'translate(0px, 0px)';
@@ -148,7 +145,6 @@ export class InputManager {
       this.touchHeld.right = this.joyX > 0.24;
       this.touchHeld.up = this.joyY < -0.45;
       this.touchHeld.down = this.joyY > 0.45;
-      this.joyUpJumpHeld = this.joyY < -0.56;
       this.syncState();
     };
 
@@ -160,7 +156,6 @@ export class InputManager {
       this.touchHeld.right = false;
       this.touchHeld.up = false;
       this.touchHeld.down = false;
-      this.joyUpJumpHeld = false;
       knob.style.transform = 'translate(0px, 0px)';
       base.classList.remove('active');
       this.syncState();
@@ -220,14 +215,9 @@ export class InputManager {
     return this.held[ctrl] && !this.prev[ctrl];
   }
 
-  public joyUpJumpJustPressed(): boolean {
-    return this.joyUpJumpHeld && !this.prevJoyUpJumpHeld;
-  }
-
   public endFrame(): void {
     (Object.keys(this.held) as ControlName[]).forEach((k) => {
       this.prev[k] = this.held[k];
     });
-    this.prevJoyUpJumpHeld = this.joyUpJumpHeld;
   }
 }

@@ -5,13 +5,14 @@ import {
   CASTLE_TOP,
   HOTSPOTS,
   PLATFORMS,
+  PRESSURE_PLATES,
   ROOMS,
   STAIRCASES,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './world';
 import { drawCharacter } from './sprites';
-import { Firework, GameFlags, NPC, PlayerState, RoomDef, RoomId, Staircase } from './types';
+import { Firework, GameFlags, NPC, PlayerState, PushCrate, RoomDef, RoomId, Staircase } from './types';
 
 const HI_SCALE = 2; // 2x pixel density (1680x1000 crisp pixel art)
 
@@ -40,7 +41,9 @@ function hash2d(x: number, y: number): number {
 export interface RenderState {
   player: PlayerState;
   npcs: NPC[];
+  crates: PushCrate[];
   flags: GameFlags;
+  bookcaseSlide: number; // 0 = closed, 1 = slid open
   time: number;
   cameraX: number;
   cameraY: number;
@@ -109,6 +112,12 @@ export function renderWorld(
   for (const room of ROOMS) {
     drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
   }
+
+  // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
+  drawSlidingBookcase(ctx, state.bookcaseSlide);
+
+  // Pressure-plate flagstones & pushable oak crates
+  drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
 
   // Secret doors & iron portcullis grate (dynamic state)
   drawDynamicDoors(ctx, state.flags, state.time);
@@ -912,7 +921,81 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 3, h.y + 7 + bob, 10, 2, glint);
       px(ctx, h.x + 10, h.y + 5 + bob, 4, 6, glint);
       px(ctx, h.x + 4, h.y + 9 + bob, 2, 3, glint);
+    } else if (h.id === 'rose_brooch') {
+      const glint = Math.sin(time * 8) > 0 ? '#ffffff' : '#f5c851';
+      px(ctx, h.x + 2, h.y + 2 + bob, 12, 12, '#1a1118');
+      px(ctx, h.x + 3, h.y + 3 + bob, 10, 10, '#f5c851');
+      px(ctx, h.x + 5, h.y + 5 + bob, 6, 6, '#d93848');
+      px(ctx, h.x + 7, h.y + 7 + bob, 2, 2, glint);
+    } else if (h.id === 'fireworks_fuse_box') {
+      const powered = flags.undercroftPlatePressed;
+      const fixed = flags.repairedFireworks;
+      px(ctx, h.x + 2, h.y + 2, 20, 20, '#1a1118');
+      px(ctx, h.x + 3, h.y + 3, 18, 18, powered ? '#6e4e26' : '#3d3745');
+      px(ctx, h.x + 5, h.y + 5, 14, 14, '#241c29');
+      // Status indicator LED / brass dial
+      const col = fixed ? '#4cd97b' : powered ? '#f5c851' : '#d94148';
+      px(ctx, h.x + 9, h.y + 9, 6, 6, col);
+      px(ctx, h.x + 11, h.y + 11, 2, 2, '#ffffff');
     }
+  }
+}
+
+function drawSlidingBookcase(ctx: CanvasRenderingContext2D, slide: number): void {
+  const bx = 604;
+  const by = 146;
+  const sw = 36;
+  const sh = 54;
+
+  // Dark secret stone alcove behind the bookcase
+  px(ctx, bx + 2, by + 4, sw - 4, sh - 4, '#1b1421');
+  px(ctx, bx + 4, by + 6, sw - 8, sh - 8, '#281d30');
+  px(ctx, bx + 6, by + 42, sw - 12, 4, '#b88446'); // velvet relic plinth
+
+  // Bookcase slides smoothly left as `slide` goes 0 -> 1
+  const sx = bx - Math.round(slide * 34);
+  px(ctx, sx, by, sw, sh, '#4a2d1b');
+  px(ctx, sx + 1, by + 1, sw - 2, 2, '#73482c');
+  for (let row = 0; row < 3; row++) {
+    const ry = by + 5 + row * 15;
+    px(ctx, sx + 3, ry, sw - 6, 12, '#241612');
+    const colors = ['#a82834', '#2b5876', '#d9a43b', '#2e6b4e', '#6e3b6e'];
+    for (let b = 0; b < 6; b++) {
+      const bh2 = 8 + ((b + row) % 3);
+      px(ctx, sx + 4 + b * 4.5, ry + 12 - bh2, 3.5, bh2, colors[(b + row) % colors.length]);
+      px(ctx, sx + 4 + b * 4.5, ry + 12 - bh2 + 2, 3.5, 1, '#f5c851');
+    }
+  }
+}
+
+function drawPressurePlatesAndCrates(
+  ctx: CanvasRenderingContext2D,
+  crates: PushCrate[],
+  flags: GameFlags
+): void {
+  // Stone pressure-plate flagstones
+  for (const plate of PRESSURE_PLATES) {
+    const pressed = Boolean(flags[plate.flag]);
+    const h = pressed ? 2 : 4;
+    const py = plate.y + (pressed ? 2 : 0);
+    px(ctx, plate.x - 2, plate.y + 2, plate.w + 4, 2, '#26212e');
+    px(ctx, plate.x, py, plate.w, h, pressed ? '#4cd97b' : '#b88446');
+    px(ctx, plate.x + 2, py, plate.w - 4, 1.5, pressed ? '#9ff5bc' : '#f5c851');
+  }
+
+  // Pushable iron-banded oak crates
+  for (const c of crates) {
+    px(ctx, c.x, c.y, c.w, c.h, '#1c1218');
+    px(ctx, c.x + 1, c.y + 1, c.w - 2, c.h - 2, '#7d4f2c');
+    px(ctx, c.x + 2, c.y + 2, c.w - 4, c.h - 4, '#9c663b');
+    // Diagonal wooden cross-brace
+    px(ctx, c.x + 3, c.y + c.h / 2 - 1, c.w - 6, 2.5, '#59361c');
+    px(ctx, c.x + c.w / 2 - 1, c.y + 3, 2.5, c.h - 6, '#59361c');
+    // Brass corner studs (signals pushability!)
+    px(ctx, c.x + 1, c.y + 1, 3, 3, '#f5c851');
+    px(ctx, c.x + c.w - 4, c.y + 1, 3, 3, '#f5c851');
+    px(ctx, c.x + 1, c.y + c.h - 4, 3, 3, '#f5c851');
+    px(ctx, c.x + c.w - 4, c.y + c.h - 4, 3, 3, '#f5c851');
   }
 }
 

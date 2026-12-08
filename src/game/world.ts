@@ -1,4 +1,4 @@
-import { Hotspot, NPC, Platform, RoomDef, RoomId, Staircase } from './types';
+import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, Staircase } from './types';
 
 export const WORLD_WIDTH = 1180;
 export const WORLD_HEIGHT = 610;
@@ -41,7 +41,6 @@ export const ROOMS: RoomDef[] = [
     decor: [
       { kind: 'stained_glass', x: 548, y: 110, w: 48, h: 58 },
       { kind: 'four_poster', x: 464, y: 144, w: 70, h: 56 },
-      { kind: 'bookshelf', x: 604, y: 146, w: 36, h: 54 },
       { kind: 'tapestry', x: 682, y: 124, w: 22, h: 48, color: '#2b4d82' },
     ],
   },
@@ -307,6 +306,50 @@ export const PLATFORMS: Platform[] = [
   { x: 868, y: 414, w: 56, h: 6, oneWay: true, style: 'stone' },
   { x: 804, y: 388, w: 52, h: 6, oneWay: true, style: 'wood' },
   { x: 866, y: 362, w: 76, h: 6, oneWay: true, style: 'stone' },
+];
+
+export const INITIAL_CRATES: PushCrate[] = [
+  {
+    id: 'undercroft_crate',
+    x: 204,
+    y: 418,
+    w: 22,
+    h: 22,
+    minX: 180,
+    maxX: 312,
+    roomId: 'undercroft',
+  },
+  {
+    id: 'barbican_crate',
+    x: 804,
+    y: 298,
+    w: 22,
+    h: 22,
+    minX: 770,
+    maxX: 980,
+    roomId: 'barbican',
+  },
+];
+
+export const PRESSURE_PLATES: PressurePlate[] = [
+  {
+    id: 'undercroft_plate',
+    x: 266,
+    y: 437,
+    w: 24,
+    roomId: 'undercroft',
+    flag: 'undercroftPlatePressed',
+    label: 'Stone Flagstone',
+  },
+  {
+    id: 'barbican_plate',
+    x: 942,
+    y: 317,
+    w: 24,
+    roomId: 'barbican',
+    flag: 'barbicanPlatePressed',
+    label: 'Gatehouse Flagstone',
+  },
 ];
 
 export const STAIRCASES: Staircase[] = [
@@ -644,6 +687,43 @@ export const HOTSPOTS: Hotspot[] = [
     roomId: 'ramparts',
     kind: 'lever',
     icon: '🔥',
+  },
+  // ---- Milestone 2 Interactive Puzzle Hotspots ----
+  {
+    id: 'secret_bookcase',
+    label: 'Suspicious Bookcase',
+    x: 604,
+    y: 156,
+    w: 36,
+    h: 44,
+    roomId: 'solar',
+    kind: 'lever',
+    icon: '📚',
+    removedWhenFlag: 'bookcaseOpened',
+  },
+  {
+    id: 'rose_brooch',
+    label: 'Golden Tudor Rose Brooch',
+    x: 614,
+    y: 178,
+    w: 16,
+    h: 16,
+    roomId: 'solar',
+    kind: 'item',
+    icon: '🌹',
+    hiddenUntilFlag: 'bookcaseOpened',
+    removedWhenFlag: 'foundRoseBrooch',
+  },
+  {
+    id: 'fireworks_fuse_box',
+    label: 'Fireworks Fuse Panel',
+    x: 278,
+    y: 400,
+    w: 24,
+    h: 24,
+    roomId: 'undercroft',
+    kind: 'chest',
+    icon: '🧨',
   },
 ];
 

@@ -19,13 +19,16 @@ import {
   InventoryItem,
   NPC,
   PlayerState,
+  PushCrate,
   RoomId,
 } from './types';
 import {
   getRoomAt,
   HOTSPOTS,
+  INITIAL_CRATES,
   INITIAL_NPCS,
   PLATFORMS,
+  PRESSURE_PLATES,
   ROOMS,
   STAIRCASES,
   WORLD_HEIGHT,
@@ -45,6 +48,7 @@ export interface EngineCallbacks {
   onCluesChange: (clues: Clue[]) => void;
   onOpenDialogue: (node: DialogueNode) => void;
   onOpenCipher: () => void;
+  onOpenFusePuzzle: () => void;
   onToast: (msg: string) => void;
   onVictory: () => void;
   onZoomChange: (fullCutaway: boolean) => void;
@@ -58,6 +62,7 @@ export class GameEngine {
 
   public player: PlayerState;
   public npcs: NPC[];
+  public crates: PushCrate[];
   public flags: GameFlags;
   public inventory: InventoryItem[] = [];
   public clues: Clue[] = [];
@@ -71,6 +76,7 @@ export class GameEngine {
   private lastObjective = '';
   private fireworkTimer = 0;
   private dropThroughTimer = 0;
+  private bookcaseSlide = 0;
 
   public showFullCutaway = false;
   public discoveredRooms = new Set<RoomId>(['great_hall']);
@@ -109,6 +115,7 @@ export class GameEngine {
 
     this.flags = createInitialFlags();
     this.npcs = this.cloneNpcs();
+    this.crates = this.cloneCrates();
     this.player = this.createInitialPlayer();
 
     this.handleResize();
@@ -117,6 +124,10 @@ export class GameEngine {
 
   private cloneNpcs(): NPC[] {
     return INITIAL_NPCS.map((n) => ({ ...n }));
+  }
+
+  private cloneCrates(): PushCrate[] {
+    return INITIAL_CRATES.map((c) => ({ ...c }));
   }
 
   private createInitialPlayer(): PlayerState {
@@ -157,7 +168,9 @@ export class GameEngine {
   public reset(): void {
     this.flags = createInitialFlags();
     this.npcs = this.cloneNpcs();
+    this.crates = this.cloneCrates();
     this.player = this.createInitialPlayer();
+    this.bookcaseSlide = 0;
     this.inventory = [];
     this.clues = [];
     this.fireworks = [];
@@ -215,6 +228,10 @@ export class GameEngine {
   private update(dt: number): void {
     this.updateNpcs(dt);
     this.updatePlayer(dt);
+    this.updatePressurePlates();
+    if (this.flags.bookcaseOpened && this.bookcaseSlide < 1) {
+      this.bookcaseSlide = Math.min(1, this.bookcaseSlide + dt * 2.2);
+    }
     this.findNearbyTarget();
 
     if (this.input.justPressed('interact') && this.nearbyTarget) {
@@ -323,7 +340,6 @@ export class GameEngine {
     const up = this.input.isDown('up');
     const down = this.input.isDown('down');
     const jumpPressed = this.input.justPressed('jump');
-    const joyUpJump = this.input.joyUpJumpJustPressed();
 
     if (this.dropThroughTimer > 0) {
       this.dropThroughTimer -= dt;
@@ -343,9 +359,9 @@ export class GameEngine {
       }
     }
 
-    // Jump button OR Joystick Up (when not at/on stairs!)
-    if (jumpPressed || (joyUpJump && !p.onStairs)) {
-      if (jumpPressed && down && p.onGround && !p.onStairs) {
+    // Jump button ONLY (no accidental jump from joystick up!)
+    if (jumpPressed) {
+      if (down && p.onGround && !p.onStairs) {
         // Drop through one-way platforms
         this.dropThroughTimer = 0.22;
         p.y += 2;
@@ -460,7 +476,7 @@ export class GameEngine {
     // Gravity
     p.vy = Math.min(p.vy + GRAVITY * dt, 380);
 
-    // Move & collide X
+    // Move & collide X (solid walls + pushable crates!)
     p.x += p.vx * dt;
     for (const plat of PLATFORMS) {
       if (plat.oneWay || !this.isPlatformSolid(plat.solidFlag)) continue;
@@ -474,10 +490,39 @@ export class GameEngine {
       }
     }
 
+    for (const crate of this.crates) {
+      if (this.aabbOverlap(p.x, p.y, p.w, p.h, crate.x, crate.y, crate.w, crate.h)) {
+        if (p.y + p.h > crate.y + 6) {
+          const pushSpeed = 62;
+          if (p.vx > 0) {
+            crate.x = Math.min(crate.maxX - crate.w, crate.x + pushSpeed * dt);
+            p.x = crate.x - p.w;
+          } else if (p.vx < 0) {
+            crate.x = Math.max(crate.minX, crate.x - pushSpeed * dt);
+            p.x = crate.x + crate.w;
+          }
+        }
+      }
+    }
+
     // Move & collide Y
     const prevBottom = p.y + p.h;
     p.y += p.vy * dt;
     p.onGround = false;
+
+    for (const crate of this.crates) {
+      if (
+        p.vy >= 0 &&
+        prevBottom <= crate.y + 6 &&
+        p.y + p.h >= crate.y &&
+        p.x + p.w > crate.x + 1 &&
+        p.x < crate.x + crate.w - 1
+      ) {
+        p.y = crate.y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      }
+    }
 
     for (const plat of PLATFORMS) {
       if (!this.isPlatformSolid(plat.solidFlag)) continue;
@@ -517,6 +562,29 @@ export class GameEngine {
       if (p.stepTimer <= 0) {
         sfx.step();
         p.stepTimer = 0.25;
+      }
+    }
+  }
+
+  private updatePressurePlates(): void {
+    for (const plate of PRESSURE_PLATES) {
+      const wasPressed = Boolean(this.flags[plate.flag]);
+      const isPressed = this.crates.some(
+        (c) =>
+          c.roomId === plate.roomId &&
+          c.x + c.w > plate.x + 4 &&
+          c.x < plate.x + plate.w - 4
+      );
+      if (isPressed && !wasPressed) {
+        (this.flags[plate.flag] as boolean) = true;
+        sfx.secret();
+        if (plate.id === 'undercroft_plate') {
+          this.cb.onToast('CLICK! The Undercroft Flagstone unlocked Master Ignis’s Fireworks Fuse Panel! 🧨');
+        } else {
+          this.cb.onToast('CLICK! The Gatehouse Flagstone locked into place! ⚙️');
+        }
+      } else if (!isPressed && wasPressed && !this.flags.repairedFireworks && plate.id === 'undercroft_plate') {
+        (this.flags[plate.flag] as boolean) = false;
       }
     }
   }
@@ -743,7 +811,52 @@ export class GameEngine {
         }
         break;
       }
+
+      case 'secret_bookcase': {
+        this.flags.bookcaseOpened = true;
+        sfx.secret();
+        ctx.toast('RUMBLE! The carved oak bookcase slides aside, revealing a hidden alcove! 📚');
+        break;
+      }
+
+      case 'rose_brooch': {
+        this.flags.foundRoseBrooch = true;
+        ctx.addItem(ITEMS.rose_brooch);
+        sfx.secret();
+        ctx.addClue({
+          id: 'clue_rose_brooch',
+          title: 'Secret Treasure: Golden Tudor Rose',
+          text: 'You uncovered Queen Elizabeth I’s hidden Golden Tudor Rose Brooch behind the sliding Solar bookcase!',
+        });
+        ctx.toast('Found Secret Treasure: Golden Tudor Rose Brooch! 🌹');
+        break;
+      }
+
+      case 'fireworks_fuse_box': {
+        if (this.flags.repairedFireworks) {
+          ctx.toast('Master Ignis’s Royal Fireworks Fuse Panel is repaired and primed! 🎆');
+        } else if (!this.flags.undercroftPlatePressed) {
+          sfx.error();
+          ctx.toast('Locked! Push the heavy oak crate onto the Undercroft Stone Flagstone first!');
+        } else {
+          sfx.talk();
+          this.cb.onOpenFusePuzzle();
+        }
+        break;
+      }
     }
+  }
+
+  public completeFusePuzzle(): void {
+    const ctx = this.makeStoryContext();
+    this.flags.repairedFireworks = true;
+    ctx.addClue({
+      id: 'clue_fireworks_repaired',
+      title: 'Master Pyrotechnician',
+      text: 'You repaired Master Ignis’s sabotaged copper fuse panel! Tonight’s 1572 fireworks over the Avon will be doubly grand!',
+    });
+    sfx.fanfare();
+    ctx.toast('Fireworks Fuse Repaired! Grand Double Fireworks Ready! 🎆');
   }
 
   public attemptCipher(selectedIds: string[]): boolean {
@@ -844,7 +957,10 @@ export class GameEngine {
       this.fireworkTimer -= dt;
       if (this.fireworkTimer <= 0) {
         this.spawnFireworkBurst();
-        this.fireworkTimer = 0.75 + Math.random() * 0.9;
+        if (this.flags.repairedFireworks) {
+          this.spawnFireworkBurst();
+        }
+        this.fireworkTimer = this.flags.repairedFireworks ? 0.55 + Math.random() * 0.6 : 0.75 + Math.random() * 0.9;
       }
     }
 
@@ -879,7 +995,9 @@ export class GameEngine {
     renderWorld(this.ctx, vw, vh, {
       player: this.player,
       npcs: this.npcs,
+      crates: this.crates,
       flags: this.flags,
+      bookcaseSlide: this.bookcaseSlide,
       time: this.time,
       cameraX: this.cameraX,
       cameraY: this.cameraY,

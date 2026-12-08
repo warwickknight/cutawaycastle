@@ -24,6 +24,27 @@ export interface Platform extends Rect {
   solidFlag?: string; // If set, platform is solid ONLY when this flag is false (e.g. secret door)
 }
 
+export interface PushCrate {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  minX: number;
+  maxX: number;
+  roomId: RoomId;
+}
+
+export interface PressurePlate {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  roomId: RoomId;
+  flag: keyof GameFlags;
+  label: string;
+}
+
 export interface Staircase {
   id: string;
   bottomX: number;
@@ -207,6 +228,11 @@ export interface GameFlags {
   gotFlintFuse: boolean;
   confrontedSpy: boolean;
   litBeacon: boolean;
+  undercroftPlatePressed: boolean;
+  barbicanPlatePressed: boolean;
+  bookcaseOpened: boolean;
+  foundRoseBrooch: boolean;
+  repairedFireworks: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;
