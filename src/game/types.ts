@@ -11,7 +11,9 @@ export type RoomId =
   | 'barbican'
   | 'ramparts'
   | 'bailey'
-  | 'mill';
+  | 'mill'
+  | 'west_grounds'
+  | 'island';
 
 export interface Rect {
   x: number;
@@ -98,7 +100,11 @@ export interface RoomDef {
       | 'forge'
       | 'waterwheel'
       | 'mill_house'
-      | 'barge';
+      | 'barge'
+      | 'mews'
+      | 'rose_arbour'
+      | 'willow'
+      | 'ruin_arch';
     x: number;
     y: number;
     w?: number;
@@ -125,7 +131,9 @@ export type SpriteId =
   | 'hal'
   | 'ned'
   | 'queen'
-  | 'archer';
+  | 'archer'
+  | 'falconer'
+  | 'falcon';
 
 export interface NPC {
   id: string;
@@ -265,6 +273,9 @@ export interface GameFlags {
   archeryBestScore: number;
   presentedBrooch: boolean;
   metQueen: boolean;
+  foundFalconLure: boolean;
+  rescuedFalcon: boolean;
+  returnedFalcon: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

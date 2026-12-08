@@ -1,6 +1,7 @@
 import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, Staircase } from './types';
 
-export const WORLD_WIDTH = 1760;
+export const WORLD_MIN_X = -380;
+export const WORLD_WIDTH = 2140;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -246,19 +247,60 @@ export const ROOMS: RoomDef[] = [
     decor: [
       { kind: 'mill_house', x: 1468, y: 344, w: 96, h: 96 },
       { kind: 'waterwheel', x: 1584, y: 416 },
-      { kind: 'barge', x: 1650, y: 432, w: 72, h: 20 },
+    ],
+  },
+  // ---- Day 2 West Rose Gardens & Falconer's Mews (West of Castle) ----
+  {
+    id: 'west_grounds',
+    name: "West Rose Gardens & Falconer's Mews",
+    subtitle: 'Tudor Rose Arbour & Royal Hawk Lodge',
+    bounds: { x: -360, y: 200, w: 440, h: 240 },
+    wallColor: '#2d4a35',
+    wallAccent: '#3d6347',
+    floorColor: '#3b6639',
+    ambientLight: 'rgba(255, 235, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'mews', x: -276, y: 356, w: 112, h: 84 },
+      { kind: 'rose_arbour', x: -116, y: 376, w: 84, h: 64 },
+      { kind: 'banner', x: -294, y: 382, color: '#2b4d82' },
+    ],
+  },
+  // ---- River Avon Island (Accessible by Royal Barge from Mill Wharf!) ----
+  {
+    id: 'island',
+    name: 'Avon Willow Island',
+    subtitle: 'Secluded Sanctuary in the River Avon',
+    bounds: { x: 1800, y: 200, w: 320, h: 240 },
+    wallColor: '#254236',
+    wallAccent: '#325949',
+    floorColor: '#365e36',
+    ambientLight: 'rgba(255, 235, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'ruin_arch', x: 1938, y: 386, w: 72, h: 54 },
+      { kind: 'willow', x: 1998, y: 326, w: 96, h: 114 },
     ],
   },
 ];
 
 export const PLATFORMS: Platform[] = [
-  // Outer castle walls (left & Barbican east wall with Day 2 Grounds Gate at y=394..440!)
-  { x: 80, y: 80, w: 12, h: 492, style: 'stone' },
+  // Outer castle walls (left wall has Day 2 West Postern Gate at y=394..440; east wall has Grounds Gate!)
+  { x: 80, y: 80, w: 12, h: 314, style: 'stone' },
+  { x: 80, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
+  { x: 80, y: 440, w: 12, h: 132, style: 'stone' },
   { x: 1088, y: 80, w: 12, h: 314, style: 'stone' },
   // Castle Grounds Gate (opens when Pip wakes up on Day 2 Morning!)
   { x: 1088, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
-  // Far-east riverbank boundary at edge of Avon Mill Wharf
+  // West Rose Gardens boundary & ground slab
+  { x: -372, y: 200, w: 12, h: 252, style: 'stone' },
+  { x: -372, y: 440, w: 464, h: 12, style: 'stone' },
+  // Far-east riverbank boundary at edge of Avon Mill Wharf (must take boat to cross!)
   { x: 1740, y: 200, w: 12, h: 252, style: 'stone' },
+  // Avon Willow Island shore walls & ground slab
+  { x: 1792, y: 200, w: 8, h: 252, style: 'stone' },
+  { x: 1800, y: 440, w: 320, h: 12, style: 'stone' },
+  { x: 2112, y: 200, w: 12, h: 252, style: 'stone' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -354,6 +396,16 @@ export const PLATFORMS: Platform[] = [
   { x: 1472, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
   { x: 1538, y: 386, w: 62, h: 6, oneWay: true, style: 'rafter' },
   { x: 1478, y: 358, w: 78, h: 6, oneWay: true, style: 'rafter' },
+
+  // Day 2 West Rose Gardens & Falconer's Mews: garden bench -> rose arbour -> Mews roof perch (holds Silver Lure!)
+  { x: -86, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
+  { x: -162, y: 386, w: 66, h: 6, oneWay: true, style: 'wood' },
+  { x: -248, y: 358, w: 78, h: 6, oneWay: true, style: 'rafter' },
+
+  // Day 2 Avon Willow Island: mossy stones -> Norman ruin arch -> Weeping Willow bough (Aurora's perch!)
+  { x: 1882, y: 414, w: 54, h: 6, oneWay: true, style: 'stone' },
+  { x: 1948, y: 386, w: 64, h: 6, oneWay: true, style: 'stone' },
+  { x: 1998, y: 358, w: 74, h: 6, oneWay: true, style: 'wood' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -660,6 +712,26 @@ export const INITIAL_NPCS: NPC[] = [
     facing: -1,
     roomId: 'bailey',
   },
+  {
+    id: 'falconer',
+    name: 'Falconer Aldous',
+    role: 'Royal Master of the Mews',
+    sprite: 'falconer',
+    x: -146,
+    y: 440,
+    facing: 1,
+    roomId: 'west_grounds',
+  },
+  {
+    id: 'falcon',
+    name: 'Aurora the Gyrfalcon',
+    role: "Queen Elizabeth I's White Falcon",
+    sprite: 'falcon',
+    x: 2036,
+    y: 358,
+    facing: -1,
+    roomId: 'island',
+  },
 ];
 
 export const HOTSPOTS: Hotspot[] = [
@@ -886,6 +958,55 @@ export const HOTSPOTS: Hotspot[] = [
     roomId: 'bailey',
     kind: 'chest',
     icon: '🏹',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'west_postern_gate',
+    label: 'West Postern Gate',
+    x: 92,
+    y: 396,
+    w: 20,
+    h: 44,
+    roomId: 'undercroft',
+    kind: 'grate',
+    icon: '🚪',
+    removedWhenFlag: 'isMorning',
+  },
+  {
+    id: 'falcon_lure',
+    label: 'Silver Falconry Lure',
+    x: -222,
+    y: 342,
+    w: 16,
+    h: 16,
+    roomId: 'west_grounds',
+    kind: 'item',
+    icon: '🪶',
+    hiddenUntilFlag: 'isMorning',
+    removedWhenFlag: 'foundFalconLure',
+  },
+  {
+    id: 'avon_boat_wharf',
+    label: 'Sail to Avon Willow Island',
+    x: 1686,
+    y: 412,
+    w: 38,
+    h: 28,
+    roomId: 'mill',
+    kind: 'lever',
+    icon: '⛵',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'avon_boat_island',
+    label: 'Sail to Avon Mill Wharf',
+    x: 1806,
+    y: 412,
+    w: 38,
+    h: 28,
+    roomId: 'island',
+    kind: 'lever',
+    icon: '⛵',
     hiddenUntilFlag: 'isMorning',
   },
 ];

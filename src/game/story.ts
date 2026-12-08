@@ -82,6 +82,24 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 370,
     roomId: 'mill',
   },
+  {
+    id: 'hist_falconry',
+    title: 'Tudor Royal Falconry',
+    year: 'Elizabethan Era · 1572',
+    fact: 'Falconry was the prized "sport of kings" in Tudor England. Rare snowy-white gyrfalcons were reserved by royal custom for monarchs alone, and Warwick Castle still flies birds of prey over the River Avon today!',
+    x: -196,
+    y: 342,
+    roomId: 'west_grounds',
+  },
+  {
+    id: 'hist_avon_island',
+    title: 'Islands of the River Avon',
+    year: 'Medieval Warwick',
+    fact: 'The River Avon splits around lush wooded islands right below Warwick Castle’s walls. In 1572, boats ferried guests and fireworks barges across these quiet river channels during Queen Elizabeth I’s visit!',
+    x: 1974,
+    y: 370,
+    roomId: 'island',
+  },
 ];
 
 export interface StoryContext {
@@ -169,6 +187,18 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🏹',
     description: 'Champion prize of the 1572 Warwick Castle Tudor Archery Tournament!',
   },
+  falcon_lure: {
+    id: 'falcon_lure',
+    name: 'Silver Falconry Lure',
+    icon: '🪶',
+    description: "Falconer Aldous's feathered silver lure — coaxes Aurora the White Gyrfalcon down to your glove!",
+  },
+  aurora_falcon: {
+    id: 'aurora_falcon',
+    name: 'Aurora the Gyrfalcon',
+    icon: '🦅',
+    description: "Queen Elizabeth I's rare snowy-white gyrfalcon, rescued from Avon Willow Island!",
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -218,6 +248,9 @@ export function createInitialFlags(): GameFlags {
     archeryBestScore: 0,
     presentedBrooch: false,
     metQueen: false,
+    foundFalconLure: false,
+    rescuedFalcon: false,
+    returnedFalcon: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -232,7 +265,12 @@ export function getCurrentObjective(flags: GameFlags): string {
     if (!flags.wonArchery) {
       return "Compete in Master Rowan's Tudor Archery Tournament in the Outer Bailey!";
     }
-    return 'Champion Page of Warwick! Explore the Castle & collect all 9 History Scrolls!';
+    if (!flags.returnedFalcon) {
+      return !flags.rescuedFalcon
+        ? "Visit the West Rose Gardens (left of Undercroft) & sail the Avon Boat to find Aldous's missing Falcon!"
+        : "Sail back and return Aurora the Gyrfalcon to Falconer Aldous in the West Rose Gardens!";
+    }
+    return 'Champion Page of Warwick! Explore the Castle, Grounds & Island (11 History Scrolls)!';
   }
   if (flags.isMorning) {
     if (!flags.repairedOuterGate) {
@@ -866,11 +904,14 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         };
       }
       if (flags.wonArchery) {
+        const falconNote = flags.returnedFalcon
+          ? ' And you even sailed the Avon to rescue our beloved white gyrfalcon, Aurora!'
+          : '';
         return {
           speaker: 'Queen Elizabeth I',
           role: 'Queen of England & Ireland · 1572',
           sprite: 'queen',
-          text: `By our Royal Seal, Pip — you recovered our Signet, unmasked Lord Vane, mended our gate, AND won the Golden Arrow Trophy (${flags.archeryBestScore}/30)! We hereby name you Royal Page & Champion Archer of Warwick Castle!`,
+          text: `By our Royal Seal, Pip — you recovered our Signet, unmasked Lord Vane, mended our gate, AND won the Golden Arrow Trophy (${flags.archeryBestScore}/30)!${falconNote} We hereby name you Royal Page & Champion Archer of Warwick Castle!`,
           choices: [{ label: 'Thank you, Your Majesty! 👑🏹' }],
         };
       }
@@ -880,6 +921,88 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'queen',
         text: 'What a splendid morning at Warwick Castle! Thank you, young Pip, for mending the Outer Royal Gate and rescuing our banquet feast. Step over to Master Rowan’s Archery Butts — we should love to see our finest page loose an arrow!',
         choices: [{ label: 'At once, Your Majesty! 👑' }],
+      };
+    }
+
+    case 'falconer': {
+      if (flags.returnedFalcon) {
+        return {
+          speaker: 'Falconer Aldous',
+          role: 'Royal Master of the Mews',
+          sprite: 'falconer',
+          text: 'Look how proudly Aurora sits on her perch! Sailing across the River Avon to bring her home was worthy of a true knight, Pip!',
+          choices: [{ label: 'Happy to help, Aldous! 🦅' }],
+        };
+      }
+      if (ctx.hasItem('aurora_falcon')) {
+        return {
+          speaker: 'Falconer Aldous',
+          role: 'Royal Master of the Mews',
+          sprite: 'falconer',
+          text: 'By my leather gauntlets — you brought Aurora safely home from Avon Willow Island! Queen Elizabeth I will be overjoyed to see her prized snowy gyrfalcon safe in the Mews!',
+          choices: [
+            {
+              label: 'Return Aurora to Falconer Aldous 🦅',
+              action: () => {
+                ctx.removeItem('aurora_falcon');
+                flags.returnedFalcon = true;
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_falcon_saved',
+                  title: 'Royal Gyrfalcon Rescued',
+                  text: 'You sailed the River Avon boat to Willow Island, coaxed Aurora the White Gyrfalcon down with the Silver Lure, and returned her safely to Falconer Aldous!',
+                });
+                ctx.toast('Aurora returned to the Royal Mews! 🦅✨');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Falconer Aldous',
+        role: 'Royal Master of the Mews',
+        sprite: 'falconer',
+        text: 'Disaster, Pip! Last night’s fireworks startled Aurora — Queen Elizabeth I’s rare white gyrfalcon! I saw her fly east across the River Avon to Willow Island! Grab my Silver Falconry Lure up on the Mews roof perch, then sail the boat at the Avon Mill Wharf to bring her home!',
+        choices: [{ label: "I'll grab the lure & sail to Willow Island! ⛵" }],
+      };
+    }
+
+    case 'falcon': {
+      if (flags.returnedFalcon) {
+        return {
+          speaker: 'Aurora the Gyrfalcon',
+          role: "Queen Elizabeth I's White Falcon",
+          sprite: 'falcon',
+          text: '*Kreee-kreee!* Aurora ruffles her snowy-white feathers happily on her perch beside Falconer Aldous and bows her crowned head toward you.',
+          choices: [{ label: 'Good bird, Aurora! 🦅' }],
+        };
+      }
+      if (ctx.hasItem('falcon_lure')) {
+        return {
+          speaker: 'Aurora the Gyrfalcon',
+          role: "Queen Elizabeth I's White Falcon",
+          sprite: 'falcon',
+          text: '*Skreee!* Aurora spots the glinting Silver Falconry Lure in your hand, spreads her majestic snowy wings, and glides gently onto your shoulder!',
+          choices: [
+            {
+              label: 'Coax Aurora with the Silver Lure 🪶🦅',
+              action: () => {
+                ctx.removeItem('falcon_lure');
+                flags.rescuedFalcon = true;
+                ctx.addItem(ITEMS.aurora_falcon);
+                ctx.playSound('secret');
+                ctx.toast('Aurora is with you! Sail back to the West Rose Gardens! ⛵🦅');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Aurora the Gyrfalcon',
+        role: "Queen Elizabeth I's White Falcon",
+        sprite: 'falcon',
+        text: '*SKREEE!* The snowy-white gyrfalcon flutters nervously high in the weeping willow. She won’t come down without Falconer Aldous’s Silver Falconry Lure from the West Rose Gardens!',
+        choices: [{ label: "I'll fetch the Silver Lure from the West Mews!" }],
       };
     }
 

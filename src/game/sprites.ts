@@ -77,6 +77,12 @@ export function drawCharacter(
     return;
   }
 
+  if (sprite === 'falcon') {
+    drawFalcon(ctx, animTime);
+    ctx.restore();
+    return;
+  }
+
   const walkPhase = moving ? Math.sin(animTime * 13) : 0;
   const bob = moving && !jumping ? Math.round(Math.abs(walkPhase) * -2) : Math.sin(animTime * 2.4) > 0.65 ? -1 : 0;
   const stride = moving ? Math.round(walkPhase * 5) : 0;
@@ -128,6 +134,9 @@ export function drawCharacter(
       break;
     case 'archer':
       drawArcher(ctx, bob);
+      break;
+    case 'falconer':
+      drawFalconer(ctx, bob);
       break;
   }
 
@@ -727,6 +736,60 @@ function drawArcher(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, 5, -52 + bob, 3, 3, '#fff3c4');
 }
 
+function drawFalconer(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Muddy leather hunting boots
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#422c1f');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#543828');
+
+  // Russet leather & navy Royal Falconer jerkin
+  px(ctx, -10, -31 + bob, 20, 20, OUT);
+  px(ctx, -9, -30 + bob, 18, 18, '#7a4526');
+  px(ctx, -9, -30 + bob, 5, 18, '#5c321a');
+  px(ctx, -2, -30 + bob, 6, 18, '#2b4d82'); // royal blue sash
+  px(ctx, -9, -19 + bob, 18, 3, '#c7953b'); // brass belt
+  // Thick leather falconer's gauntlet held out in front
+  px(ctx, 8, -26 + bob, 8, 6, OUT);
+  px(ctx, 9, -25 + bob, 6, 4, '#a66b3c');
+  px(ctx, 13, -25 + bob, 3, 4, '#c78c52');
+
+  // Head & weathered Tudor beard
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#ebb890');
+  px(ctx, -4, -36 + bob, 9, 4, '#70492e');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+
+  // Wide-brimmed hunting cap with white falcon feather
+  px(ctx, -9, -47 + bob, 18, 5, OUT);
+  px(ctx, -8, -46 + bob, 16, 3, '#4f2c1d');
+  px(ctx, -5, -49 + bob, 10, 3, '#693c28');
+  px(ctx, 4, -52 + bob, 3, 6, '#f7f4ec');
+}
+
+function drawFalcon(ctx: CanvasRenderingContext2D, time: number): void {
+  const flutter = Math.sin(time * 7) > 0.72 ? -2 : 0;
+  // Golden talons perched on branch/gloved perch
+  px(ctx, -4, -3, 3, 3, '#e3ad3b');
+  px(ctx, 2, -3, 3, 3, '#e3ad3b');
+  // Tail feathers (snowy white with slate tips)
+  px(ctx, -12, -8, 9, 5, OUT);
+  px(ctx, -11, -7, 7, 3, '#d8e0eb');
+  px(ctx, -11, -7, 3, 3, '#7b879c');
+  // Plump snowy-white Gyrfalcon body & speckled wing
+  px(ctx, -7, -19 + flutter, 14, 15, OUT);
+  px(ctx, -6, -18 + flutter, 12, 13, '#f7f9fc');
+  px(ctx, -6, -17 + flutter, 7, 10, '#dce3ed'); // folded wing
+  px(ctx, -5, -14 + flutter, 2, 2, '#6c778a');  // gyrfalcon speckles
+  px(ctx, -2, -11 + flutter, 2, 2, '#6c778a');
+  // Regal head, dark eye & hooked golden beak
+  px(ctx, -2, -25 + flutter, 9, 8, OUT);
+  px(ctx, -1, -24 + flutter, 7, 6, '#ffffff');
+  px(ctx, 3, -23 + flutter, 2, 2, '#18101a');   // keen eye
+  px(ctx, 6, -22 + flutter, 4, 3, '#f5c851');   // hooked gold beak
+  px(ctx, 9, -20 + flutter, 1.5, 2, '#d99b26');
+}
+
 /**
  * Renders a crisp high-res 48x48 pixel portrait for the dialogue overlay
  */
@@ -745,7 +808,7 @@ export function drawPortrait(canvas: HTMLCanvasElement, sprite: SpriteId): void 
   ctx.fillRect(6, 6, canvas.width - 12, canvas.height - 12);
 
   ctx.save();
-  if (sprite === 'raven' || sprite === 'cat' || sprite === 'peacock') {
+  if (sprite === 'raven' || sprite === 'cat' || sprite === 'peacock' || sprite === 'falcon') {
     ctx.translate(22, 42);
     ctx.scale(2.5, 2.5);
   } else {

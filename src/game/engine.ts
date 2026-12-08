@@ -34,6 +34,7 @@ import {
   ROOMS,
   STAIRCASES,
   WORLD_HEIGHT,
+  WORLD_MIN_X,
   WORLD_WIDTH,
 } from './world';
 import { Staircase } from './types';
@@ -96,6 +97,14 @@ export class GameEngine {
   private fireworkTimer = 0;
   private dropThroughTimer = 0;
   private bookcaseSlide = 0;
+  private boatX = 1680;
+  private boatCrossing: {
+    fromX: number;
+    toX: number;
+    progress: number;
+    destPlayerX: number;
+    toIsland: boolean;
+  } | null = null;
 
   public showFullCutaway = false;
   public discoveredRooms = new Set<RoomId>(['great_hall']);
@@ -113,6 +122,8 @@ export class GameEngine {
     dungeon: 1,
     bailey: 0,
     mill: 0,
+    west_grounds: 0,
+    island: 0,
   };
   private cameraX = 560;
   private cameraY = 285;
@@ -196,6 +207,8 @@ export class GameEngine {
     this.crates = this.cloneCrates();
     this.player = this.createInitialPlayer();
     this.bookcaseSlide = 0;
+    this.boatX = 1680;
+    this.boatCrossing = null;
     this.inventory = [];
     this.clues = [];
     this.collectedHistoryIds = new Set<string>();
@@ -216,6 +229,8 @@ export class GameEngine {
       dungeon: 1,
       bailey: 0,
       mill: 0,
+      west_grounds: 0,
+      island: 0,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -269,12 +284,15 @@ export class GameEngine {
       }
       this.player.x = typeof data.playerX === 'number' ? data.playerX : 560;
       this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
-      // Rescue Pip if an earlier save got stuck past the east wall / river!
-      const maxValidX = this.flags.isMorning ? 1738 - this.player.w : 1086 - this.player.w;
-      if (this.player.x > maxValidX || this.player.x < 92) {
+      // Rescue Pip if an earlier save got stuck past the castle walls / river!
+      const minValidX = this.flags.isMorning ? WORLD_MIN_X + 12 : 92;
+      const maxValidX = this.flags.isMorning ? 2110 - this.player.w : 1086 - this.player.w;
+      if (this.player.x > maxValidX || this.player.x < minValidX) {
         this.player.x = 890;
         this.player.y = 420;
       }
+      this.boatX = this.player.x >= 1790 ? 1798 : 1680;
+      this.boatCrossing = null;
       this.player.facing = data.playerFacing === 1 ? 1 : -1;
       this.player.onStairs = false;
       this.player.activeStairId = null;
@@ -285,6 +303,12 @@ export class GameEngine {
       this.clues = Array.isArray(data.clues) ? data.clues : [];
       this.collectedHistoryIds = new Set(data.collectedHistoryIds ?? []);
       this.discoveredRooms = new Set(data.discoveredRooms ?? ['great_hall']);
+      if (this.flags.isMorning) {
+        this.discoveredRooms.add('bailey');
+        this.discoveredRooms.add('mill');
+        this.discoveredRooms.add('west_grounds');
+        this.discoveredRooms.add('island');
+      }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
 
       if (Array.isArray(data.cratePositions)) {
@@ -333,10 +357,14 @@ export class GameEngine {
       if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
       if (npc.id === 'queen' && !this.flags.day2Complete) continue;
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
-      const tapDist = Math.hypot(worldX - npc.x, worldY - (npc.y - 12));
-      const playerDist = Math.hypot(px - npc.x, py - (npc.y - 10));
+      if (npc.id === 'falconer' && !this.flags.isMorning) continue;
+      if (npc.id === 'falcon' && (!this.flags.isMorning || (this.flags.rescuedFalcon && !this.flags.returnedFalcon))) continue;
+      const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
+      const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
+      const tapDist = Math.hypot(worldX - nx, worldY - (ny - 12));
+      const playerDist = Math.hypot(px - nx, py - (ny - 10));
       if (tapDist <= 24 && playerDist <= 56) {
-        this.interactWith({ x: npc.x, y: npc.y, label: npc.name, type: 'npc', id: npc.id });
+        this.interactWith({ x: nx, y: ny, label: npc.name, type: 'npc', id: npc.id });
         return;
       }
     }
@@ -406,16 +434,42 @@ export class GameEngine {
 
   private update(dt: number): void {
     this.updateNpcs(dt);
-    this.updatePlayer(dt);
-    this.updatePressurePlates();
-    this.checkHistoryScrollPickups();
+    if (this.boatCrossing) {
+      this.boatCrossing.progress = Math.min(1, this.boatCrossing.progress + dt * 0.72);
+      const t = this.boatCrossing.progress;
+      const ease = t * t * (3 - 2 * t);
+      this.boatX = this.boatCrossing.fromX + (this.boatCrossing.toX - this.boatCrossing.fromX) * ease;
+      this.player.x = this.boatX + 20;
+      this.player.y = 418;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.onGround = true;
+      this.player.facing = this.boatCrossing.toIsland ? 1 : -1;
+      this.nearbyTarget = null;
+      if (t >= 1) {
+        const toIsland = this.boatCrossing.toIsland;
+        this.player.x = this.boatCrossing.destPlayerX;
+        this.player.y = 420;
+        this.boatCrossing = null;
+        sfx.pickup();
+        this.cb.onToast(
+          toIsland ? 'Arrived at Avon Willow Island! ⛵🌿' : 'Docked back at the Avon Mill Wharf! ⛵'
+        );
+        this.saveGame();
+      }
+    } else {
+      this.updatePlayer(dt);
+      this.updatePressurePlates();
+      this.checkHistoryScrollPickups();
+    }
     if (this.flags.bookcaseOpened && this.bookcaseSlide < 1) {
       this.bookcaseSlide = Math.min(1, this.bookcaseSlide + dt * 2.2);
     }
-    this.findNearbyTarget();
-
-    if (this.input.justPressed('interact') && this.nearbyTarget) {
-      this.interactWith(this.nearbyTarget);
+    if (!this.boatCrossing) {
+      this.findNearbyTarget();
+      if (this.input.justPressed('interact') && this.nearbyTarget) {
+        this.interactWith(this.nearbyTarget);
+      }
     }
 
     const room = getRoomAt(
@@ -822,14 +876,18 @@ export class GameEngine {
       if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
       if (npc.id === 'queen' && !this.flags.day2Complete) continue;
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
-      const dx = npc.x - px;
-      const dy = npc.y - 10 - py;
+      if (npc.id === 'falconer' && !this.flags.isMorning) continue;
+      if (npc.id === 'falcon' && (!this.flags.isMorning || (this.flags.rescuedFalcon && !this.flags.returnedFalcon))) continue;
+      const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
+      const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
+      const dx = nx - px;
+      const dy = ny - 10 - py;
       const d = Math.hypot(dx, dy);
       if (d < bestDist) {
         bestDist = d;
         best = {
-          x: npc.x,
-          y: npc.y,
+          x: nx,
+          y: ny,
           label: npc.name,
           type: 'npc',
           id: npc.id,
@@ -1074,6 +1132,8 @@ export class GameEngine {
           this.flags.isMorning = true;
           this.discoveredRooms.add('bailey');
           this.discoveredRooms.add('mill');
+          this.discoveredRooms.add('west_grounds');
+          this.discoveredRooms.add('island');
           sfx.secret();
           this.saveGame();
           this.cb.onOpenDawn();
@@ -1126,6 +1186,48 @@ export class GameEngine {
       case 'archery_target': {
         sfx.talk();
         this.cb.onOpenArchery();
+        break;
+      }
+
+      case 'west_postern_gate': {
+        sfx.error();
+        ctx.toast("The West Rose Gardens & Falconer's Mews open at dawn! Rest in Pip's Page Bed after Act 1.");
+        break;
+      }
+
+      case 'falcon_lure': {
+        this.flags.foundFalconLure = true;
+        ctx.addItem(ITEMS.falcon_lure);
+        sfx.pickup();
+        ctx.toast("Found Aldous's Silver Falconry Lure! Sail the Avon Boat at the Mill Wharf! 🪶⛵");
+        break;
+      }
+
+      case 'avon_boat_wharf': {
+        if (this.boatCrossing) break;
+        sfx.talk();
+        this.boatCrossing = {
+          fromX: this.boatX,
+          toX: 1798,
+          progress: 0,
+          destPlayerX: 1824,
+          toIsland: true,
+        };
+        ctx.toast('Setting sail across the River Avon to Willow Island! ⛵');
+        break;
+      }
+
+      case 'avon_boat_island': {
+        if (this.boatCrossing) break;
+        sfx.talk();
+        this.boatCrossing = {
+          fromX: this.boatX,
+          toX: 1680,
+          progress: 0,
+          destPlayerX: 1704,
+          toIsland: false,
+        };
+        ctx.toast('Sailing back across the River Avon to the Mill Wharf! ⛵');
         break;
       }
     }
@@ -1198,9 +1300,10 @@ export class GameEngine {
 
     if (this.showFullCutaway) {
       // Fit entire Warwick Castle cutaway cleanly into viewport, then apply pinch-zoom & pan!
-      const fitZoom = Math.min((vw - 24) / WORLD_WIDTH, (vh - 110) / WORLD_HEIGHT);
-      targetZoom = Math.max(0.32, Math.min(fitZoom * this.mapZoomScale, 3.2));
-      targetX = WORLD_WIDTH / 2 + this.mapPanX;
+      const totalW = WORLD_WIDTH - WORLD_MIN_X;
+      const fitZoom = Math.min((vw - 24) / totalW, (vh - 110) / WORLD_HEIGHT);
+      targetZoom = Math.max(0.28, Math.min(fitZoom * this.mapZoomScale, 3.2));
+      targetX = WORLD_MIN_X + totalW / 2 + this.mapPanX;
       targetY = WORLD_HEIGHT / 2 - 4 + this.mapPanY;
     } else {
       // Closer, punchier zoom — especially on mobile portrait & landscape!
@@ -1220,7 +1323,7 @@ export class GameEngine {
 
       const halfW = vw / (2 * targetZoom);
       const halfH = vh / (2 * targetZoom);
-      targetX = Math.max(halfW, Math.min(WORLD_WIDTH - halfW, targetX));
+      targetX = Math.max(WORLD_MIN_X + halfW, Math.min(WORLD_WIDTH - halfW, targetX));
       targetY = Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, targetY));
     }
 
@@ -1323,6 +1426,8 @@ export class GameEngine {
       roomFacadeAlpha: this.roomFacadeAlpha,
       nearbyTarget: this.nearbyTarget,
       fireworks: this.fireworks,
+      boatX: this.boatX,
+      sailing: Boolean(this.boatCrossing),
     });
   }
 }

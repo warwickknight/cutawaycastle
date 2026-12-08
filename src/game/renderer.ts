@@ -9,6 +9,7 @@ import {
   ROOMS,
   STAIRCASES,
   WORLD_HEIGHT,
+  WORLD_MIN_X,
   WORLD_WIDTH,
 } from './world';
 import { drawCharacter } from './sprites';
@@ -54,17 +55,21 @@ export interface RenderState {
   roomFacadeAlpha: Record<RoomId, number>;
   nearbyTarget: { x: number; y: number; label: string } | null;
   fireworks: Firework[];
+  boatX: number;
+  sailing: boolean;
 }
 
 function getStaticCastleCanvas(): HTMLCanvasElement {
   if (staticCastleCache) return staticCastleCache;
 
+  const totalWidth = WORLD_WIDTH - WORLD_MIN_X;
   const c = document.createElement('canvas');
-  c.width = WORLD_WIDTH * HI_SCALE;
+  c.width = totalWidth * HI_SCALE;
   c.height = WORLD_HEIGHT * HI_SCALE;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   ctx.scale(HI_SCALE, HI_SCALE);
+  ctx.translate(-WORLD_MIN_X, 0);
 
   drawStaticExterior(ctx);
   drawStaticCastleShell(ctx);
@@ -112,10 +117,13 @@ export function renderWorld(
 
   // Blit pre-baked 2x high-res cutaway castle architecture & staircases
   const castleBg = getStaticCastleCanvas();
-  ctx.drawImage(castleBg, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  ctx.drawImage(castleBg, WORLD_MIN_X, 0, WORLD_WIDTH - WORLD_MIN_X, WORLD_HEIGHT);
 
   // Animated River Avon shimmer & reflections
   drawAnimatedRiver(ctx, state.time, state.flags.isMorning);
+
+  // Dynamic Royal River Avon Boat (glides between Mill Wharf & Avon Willow Island!)
+  drawRiverBoat(ctx, state.boatX, state.time, state.sailing);
 
   // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
   for (const room of ROOMS) {
@@ -155,9 +163,18 @@ export function renderWorld(
     if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
     if (npc.id === 'queen' && !state.flags.day2Complete) continue;
     if (npc.id === 'archer' && !state.flags.isMorning) continue;
+    if (npc.id === 'falconer' && !state.flags.isMorning) continue;
+    if (npc.id === 'falcon' && (!state.flags.isMorning || (state.flags.rescuedFalcon && !state.flags.returnedFalcon))) continue;
+    const drawX = npc.id === 'falcon' && state.flags.returnedFalcon ? -124 : npc.x;
+    const drawY = npc.id === 'falcon' && state.flags.returnedFalcon ? 416 : npc.y;
+    if (npc.id === 'falcon' && state.flags.returnedFalcon) {
+      // Wooden falconer's hawk perch beside Aldous
+      px(ctx, -126, 416, 4, 24, '#5e3a22');
+      px(ctx, -132, 415, 16, 3, '#7d4f2c');
+    }
     drawCharacter(ctx, npc.sprite, {
-      x: npc.x,
-      y: npc.y,
+      x: drawX,
+      y: drawY,
       facing: npc.facing,
       animTime: state.time + npc.x * 0.05,
       moving: Boolean(npc.patrolSpeed),
@@ -230,8 +247,9 @@ function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number, isMorning:
     px(ctx, 1300, 80, 40, 24, '#fff4b8');
 
     // Bright fluffy white morning clouds drifting across the entire sky
-    for (let i = 0; i < 8; i++) {
-      const cx = ((i * 240 + time * (5 + (i % 3) * 1.4)) % (WORLD_WIDTH + 140)) - 70;
+    const totalSkyW = WORLD_WIDTH - WORLD_MIN_X + 140;
+    for (let i = 0; i < 10; i++) {
+      const cx = WORLD_MIN_X + ((i * 250 + time * (5 + (i % 3) * 1.4)) % totalSkyW) - 70;
       const cy = 26 + (i % 3) * 28;
       px(ctx, cx, cy, 56, 8, 'rgba(255, 252, 242, 0.82)');
       px(ctx, cx + 10, cy - 5, 36, 6, 'rgba(255, 255, 255, 0.9)');
@@ -293,16 +311,16 @@ function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number, isMorning:
 }
 
 function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
-  // Distant Warwickshire rolling hills
-  for (let hx = 0; hx < WORLD_WIDTH; hx += 4) {
+  // Distant Warwickshire rolling hills across the entire extended world
+  for (let hx = WORLD_MIN_X; hx < WORLD_WIDTH; hx += 4) {
     const h1 = Math.sin(hx * 0.012) * 14 + Math.cos(hx * 0.025) * 6;
     px(ctx, hx, 386 + h1, 5, 114, '#1b1d2a');
     const h2 = Math.sin(hx * 0.018 + 1.5) * 10;
     px(ctx, hx, 404 + h2, 5, 96, '#1e2629');
   }
 
-  // Distant Warwick trees on left & right flanks
-  const treeXs = [14, 30, 46, 1116, 1134, 1152, 1166];
+  // Distant Warwick trees on West Gardens, East Bailey, and Avon Island flanks
+  const treeXs = [-348, -320, -296, 14, 30, 46, 1116, 1134, 1152, 1166, 1834, 1862, 2092];
   for (const tx of treeXs) {
     px(ctx, tx + 3, 424, 3, 18, '#2b1f1c');
     px(ctx, tx - 3, 412, 15, 14, '#1c3326');
@@ -310,30 +328,48 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
   }
 
   // Deep bedrock & subterranean earth cross-section under castle & around Caesar's Tower Dungeon
-  px(ctx, 0, 452, WORLD_WIDTH, 158, '#1a1621');
+  px(ctx, WORLD_MIN_X, 452, WORLD_WIDTH - WORLD_MIN_X, 158, '#1a1621');
   drawAshlarBlockArea(ctx, 56, 452, 380, 128, '#2c2733', '#383242', '#211d26', '#15121a', 18, 9);
 
-  // River Avon base water on East & far West banks
+  // River Avon base water on East & far West bends
+  px(ctx, WORLD_MIN_X, 454, 436, 156, '#162638');
+  px(ctx, WORLD_MIN_X, 454, 436, 4, '#213952');
   px(ctx, 434, 454, WORLD_WIDTH - 434, 156, '#162638');
   px(ctx, 434, 454, WORLD_WIDTH - 434, 4, '#213952');
 
-  // Castle grassy embankment & retaining stone wall above the Avon
-  px(ctx, 48, 440, 1706, 12, '#2b4a2e');
-  px(ctx, 54, 439, 1694, 3, '#477a48');
-  px(ctx, 424, 448, 1326, 8, '#3f3a47');
-  for (let rx = 426; rx < 1742; rx += 12) {
+  // Open shimmering River Avon water channel between Avon Mill Wharf (1740) and Willow Island (1800)!
+  px(ctx, 1740, 436, 62, 24, '#162638');
+  px(ctx, 1740, 438, 62, 4, '#2c5478');
+
+  // Castle & West Gardens grassy embankment + retaining stone wall
+  px(ctx, -372, 440, 2116, 12, '#2b4a2e');
+  px(ctx, -368, 439, 2108, 3, '#477a48');
+  px(ctx, -370, 448, 426, 8, '#3f3a47');
+  px(ctx, 424, 448, 1318, 8, '#3f3a47');
+  for (let rx = 426; rx < 1740; rx += 12) {
     px(ctx, rx, 449, 10, 3, '#524b5c');
     px(ctx, rx + 5, 453, 10, 2, '#322e3a');
+  }
+
+  // Avon Willow Island grassy bank & mossy stone shore
+  px(ctx, 1800, 440, 320, 12, '#2b4a2e');
+  px(ctx, 1802, 439, 316, 3, '#477a48');
+  px(ctx, 1800, 448, 320, 8, '#3f3a47');
+  for (let rx = 1804; rx < 2114; rx += 12) {
+    px(ctx, rx, 449, 10, 3, '#524b5c');
   }
 }
 
 function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number, isMorning: boolean): void {
   if (isMorning) {
-    // Bright sunlit turquoise tint over the River Avon
+    // Bright sunlit turquoise tint over the River Avon (West bend, East river & Island channel)
+    px(ctx, WORLD_MIN_X, 454, 436, 156, 'rgba(42, 130, 178, 0.48)');
     px(ctx, 434, 454, WORLD_WIDTH - 434, 156, 'rgba(42, 130, 178, 0.48)');
+    px(ctx, 1740, 436, 62, 24, 'rgba(42, 130, 178, 0.56)');
   }
-  for (let i = 0; i < 36; i++) {
-    const rx = 442 + ((i * 38 + Math.floor(time * (8 + (i % 3) * 2))) % (WORLD_WIDTH - 460));
+  for (let i = 0; i < 46; i++) {
+    const rx = WORLD_MIN_X + 12 + ((i * 54 + Math.floor(time * (8 + (i % 3) * 2))) % (WORLD_WIDTH - WORLD_MIN_X - 24));
+    if (rx > 54 && rx < 434) continue; // Under Caesar's Tower bedrock
     const ry = 464 + (i % 6) * 14;
     const w = 10 + (i % 3) * 6;
     const col = isMorning
@@ -341,6 +377,35 @@ function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number, isMornin
       : i % 4 === 0 ? '#4d7599' : '#2a4866';
     px(ctx, rx, ry, w, 1.5, col);
   }
+}
+
+function drawRiverBoat(
+  ctx: CanvasRenderingContext2D,
+  boatX: number,
+  time: number,
+  sailing: boolean
+): void {
+  const bob = Math.round(Math.sin(time * (sailing ? 7 : 3)) * 1.5);
+  const bx = Math.round(boatX);
+  const by = 432 + bob;
+
+  // Water ripples under keel
+  px(ctx, bx - 4, 449, 60, 2, 'rgba(196, 240, 255, 0.55)');
+  if (sailing) {
+    px(ctx, bx - 12, 447, 14, 2, 'rgba(255, 255, 255, 0.72)');
+  }
+  // Curved oak Tudor ferry boat hull
+  px(ctx, bx, by + 4, 52, 12, '#1a1118');
+  px(ctx, bx + 1, by + 5, 50, 10, '#6e4226');
+  px(ctx, bx + 4, by + 13, 44, 3, '#4a2b17');
+  px(ctx, bx + 2, by + 5, 48, 2, '#9c633b'); // gunwale highlight
+  // Wooden rowing bench & coiled rope
+  px(ctx, bx + 18, by + 7, 16, 3, '#8a5632');
+  // Small wooden mast & crimson Tudor pennant
+  px(ctx, bx + 25, by - 14, 2, 20, '#5e3a22');
+  const flap = Math.round(Math.sin(time * 8) * 1.5);
+  px(ctx, bx + 27, by - 14, 12, 5, '#a82834');
+  px(ctx, bx + 36, by - 13 + flap, 5, 3, '#f5c851');
 }
 
 function drawAshlarBlockArea(
@@ -375,8 +440,9 @@ function drawAshlarBlockArea(
 }
 
 function drawStaticCastleShell(ctx: CanvasRenderingContext2D): void {
-  // Left & right exterior fortress turrets (Guy's Tower & Barbican Gatehouse Tower)
-  drawAshlarBlockArea(ctx, 64, 76, 16, 496, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
+  // Left & right exterior fortress turrets (Guy's Tower with West Postern Arch & Barbican Tower)
+  drawAshlarBlockArea(ctx, 64, 76, 16, 318, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
+  drawAshlarBlockArea(ctx, 64, 440, 16, 132, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
   drawAshlarBlockArea(ctx, 1100, 76, 16, 376, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
 
   // Turret crowns & machicolations
@@ -450,8 +516,8 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
       px(ctx, ax, y + 10, 6, 98, '#4f4b5e');
       px(ctx, ax + 6, y + 8, 42, 6, '#5c586e');
     }
-  } else if (room.id === 'bailey' || room.id === 'mill') {
-    // Open-air sunlit Warwick Castle Grounds (no indoor wall — sky shines straight through!)
+  } else if (room.id === 'bailey' || room.id === 'mill' || room.id === 'west_grounds' || room.id === 'island') {
+    // Open-air sunlit Warwick Castle Grounds & River Island (no indoor wall!)
     if (room.id === 'bailey') {
       // Ethelfleda's Mound (1068 grassy Norman Motte hill!)
       for (let mx = 0; mx < 116; mx += 4) {
@@ -461,12 +527,26 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
       }
       // Low stone bailey fence
       drawAshlarBlockArea(ctx, x, 426, w, 14, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
-    } else {
+    } else if (room.id === 'mill') {
       // Timber wharf pilings along the Avon Mill
       px(ctx, x, 432, w, 8, '#6e472b');
       px(ctx, x, 432, w, 2, '#9c6840');
       for (let wx = x + 14; wx < x + w - 10; wx += 36) {
         px(ctx, wx, 438, 6, 20, '#4a2e1b');
+      }
+    } else if (room.id === 'west_grounds') {
+      // Low Tudor garden wall & blooming rose hedges
+      drawAshlarBlockArea(ctx, x, 426, w, 14, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
+      for (let hx = x + 18; hx < x + w - 30; hx += 48) {
+        px(ctx, hx, 418, 28, 10, '#2a5934');
+        px(ctx, hx + 4, 420, 3, 3, '#d93848'); // Tudor red roses
+        px(ctx, hx + 16, 422, 3, 3, '#f598a8');
+      }
+    } else {
+      // Avon Willow Island mossy river boulders & tall riverbank reeds
+      for (let rx = x + 12; rx < x + w - 16; rx += 22) {
+        px(ctx, rx, 428, 2, 12, '#3d7042');
+        px(ctx, rx + 5, 431, 2, 9, '#4c8550');
       }
     }
   } else if (room.id === 'solar') {
@@ -522,7 +602,9 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id !== 'ramparts' &&
     room.id !== 'courtyard' &&
     room.id !== 'bailey' &&
-    room.id !== 'mill'
+    room.id !== 'mill' &&
+    room.id !== 'west_grounds' &&
+    room.id !== 'island'
   ) {
     px(ctx, x, y, w, 4.5, '#291a14');
     px(ctx, x, y + 4.5, w, 1, '#543624');
@@ -786,6 +868,72 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x + 6, d.y + 18, 20, 14, '#1c1218');
         px(ctx, d.x + 36, d.y + 28, 14, 12, '#3d424f'); // anvil
         px(ctx, d.x + 33, d.y + 25, 20, 5, '#697282');
+        break;
+      }
+      case 'mews': {
+        // Tudor Half-Timbered Falconer's Mews Lodge
+        const mw = d.w ?? 112;
+        const mh = d.h ?? 84;
+        px(ctx, d.x + 4, d.y + 22, mw - 8, mh - 22, '#e3d4b8');
+        px(ctx, d.x + 4, d.y + 22, 5, mh - 22, '#4d2f1c');
+        px(ctx, d.x + mw - 9, d.y + 22, 5, mh - 22, '#4d2f1c');
+        px(ctx, d.x + mw / 2 - 2, d.y + 22, 4, mh - 22, '#4d2f1c');
+        px(ctx, d.x + 4, d.y + 52, mw - 8, 4, '#4d2f1c');
+        // Arched wooden mews doorway & hawk perch bays
+        px(ctx, d.x + 18, d.y + 56, 22, 28, '#3b2418');
+        px(ctx, d.x + 66, d.y + 32, 24, 16, '#281a14'); // hawk loft opening
+        px(ctx, d.x + 64, d.y + 47, 28, 3, '#8a5934');  // perch bar
+        // Pitched slate Tudor roof
+        for (let r = 0; r < 10; r++) {
+          px(ctx, d.x + r * 3, d.y + 20 - r * 2, mw - r * 6, 3, r % 2 === 0 ? '#572831' : '#6e343f');
+        }
+        break;
+      }
+      case 'rose_arbour': {
+        // Tudor Wooden Climbing Rose Arbour
+        const aw = d.w ?? 84;
+        const ah = d.h ?? 64;
+        px(ctx, d.x + 4, d.y + 10, 6, ah - 10, '#5e3b22');
+        px(ctx, d.x + aw - 10, d.y + 10, 6, ah - 10, '#5e3b22');
+        px(ctx, d.x, d.y + 6, aw, 8, '#6e4527');
+        // Lush leafy rose canopy
+        px(ctx, d.x - 2, d.y, aw + 4, 14, '#295932');
+        px(ctx, d.x + 6, d.y - 4, aw - 12, 8, '#397843');
+        for (let rx = d.x + 6; rx < d.x + aw - 8; rx += 14) {
+          px(ctx, rx, d.y + 2 + ((rx * 3) % 7), 4, 4, '#d93848');
+          px(ctx, rx + 5, d.y + 5, 3, 3, '#f7a6b4');
+        }
+        break;
+      }
+      case 'ruin_arch': {
+        // Mossy Norman Bridge Ruin Archway on Avon Willow Island
+        const rw = d.w ?? 72;
+        const rh = d.h ?? 54;
+        drawAshlarBlockArea(ctx, d.x, d.y, 16, rh, '#595566', '#6c687a', '#43404d', '#2b2833', 8, 6);
+        drawAshlarBlockArea(ctx, d.x + rw - 16, d.y, 16, rh, '#595566', '#6c687a', '#43404d', '#2b2833', 8, 6);
+        drawAshlarBlockArea(ctx, d.x, d.y, rw, 14, '#595566', '#6c687a', '#43404d', '#2b2833', 10, 6);
+        // Draping river moss
+        px(ctx, d.x + 8, d.y, 26, 4, '#3c7341');
+        px(ctx, d.x + 44, d.y, 18, 5, '#4c8a50');
+        break;
+      }
+      case 'willow': {
+        // Ancient Weeping Willow Tree on Avon Willow Island
+        const ww = d.w ?? 96;
+        const wh = d.h ?? 114;
+        // Gnarled trunk
+        px(ctx, d.x + ww / 2 - 8, d.y + 38, 16, wh - 38, '#4f3524');
+        px(ctx, d.x + ww / 2 - 4, d.y + 38, 6, wh - 38, '#694731');
+        // Sweeping willow canopy
+        px(ctx, d.x + 8, d.y + 8, ww - 16, 32, '#2a5e36');
+        px(ctx, d.x, d.y + 18, ww, 26, '#357343');
+        px(ctx, d.x + 16, d.y, ww - 32, 16, '#488f56');
+        // Hanging weeping willow tendrils
+        for (let vx = d.x + 4; vx < d.x + ww - 6; vx += 10) {
+          const vlen = 26 + ((vx * 7) % 24);
+          px(ctx, vx, d.y + 36, 3, vlen, '#3f804c');
+          px(ctx, vx + 1, d.y + 42, 1.5, vlen - 6, '#5ca368');
+        }
         break;
       }
       case 'pavilion': {
@@ -1133,6 +1281,12 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
         px(ctx, h.x + 18, h.y + 10, 3, 2, '#d93848');
         px(ctx, h.x + 18, h.y + 13, 3, 2, '#d93848');
       }
+    } else if (h.id === 'falcon_lure') {
+      const glint = Math.sin(time * 7) > 0 ? '#ffffff' : '#c4e0ff';
+      px(ctx, h.x + 2, h.y + 3 + bob, 12, 10, '#1a1118');
+      px(ctx, h.x + 3, h.y + 4 + bob, 10, 8, '#d4e2f2');
+      px(ctx, h.x + 5, h.y + 6 + bob, 6, 4, '#2b4d82');
+      px(ctx, h.x + 7, h.y + 2 + bob, 3, 3, glint);
     }
   }
 }
@@ -1349,6 +1503,8 @@ const NPC_CHATTER: Record<string, string> = {
   tom: 'Anyone out there?!',
   archer: 'Step up to the butts!',
   queen: 'Splendid Warwick Castle!',
+  falconer: 'Where did Aurora fly?!',
+  falcon: '*Skreee!*',
 };
 
 function drawNpcChatter(
@@ -1487,8 +1643,15 @@ function drawRoomFacades(
   time: number
 ): void {
   for (const room of ROOMS) {
-    // Outdoor sunlit Castle Grounds never get covered by indoor castle stonework!
-    if (room.id === 'bailey' || room.id === 'mill') continue;
+    // Outdoor sunlit Castle Grounds & Avon Island never get covered by indoor castle stonework!
+    if (
+      room.id === 'bailey' ||
+      room.id === 'mill' ||
+      room.id === 'west_grounds' ||
+      room.id === 'island'
+    ) {
+      continue;
+    }
     const alpha = alphas[room.id];
     if (alpha <= 0.01) continue;
 
