@@ -14,6 +14,7 @@ const toastContainerEl = document.getElementById('toast-container')!;
 
 const titleOverlay = document.getElementById('title-overlay')!;
 const btnStart = document.getElementById('btn-start')!;
+const btnNewGame = document.getElementById('btn-new-game')!;
 const btnJournal = document.getElementById('btn-journal')!;
 const btnZoom = document.getElementById('btn-zoom')!;
 const btnSound = document.getElementById('btn-sound')!;
@@ -297,15 +298,54 @@ const engine = new GameEngine(canvas, {
   },
 });
 
+// Check for existing auto-save on load
+if (engine.hasSave()) {
+  btnStart.textContent = 'Continue Adventure';
+  btnNewGame.classList.remove('hidden');
+}
+
 // Wire HUD buttons & keyboard shortcuts
 btnStart.addEventListener('click', () => {
   sfx.unlock();
   sfx.startMusic();
   sfx.pickup();
+  const resumed = engine.hasSave() && engine.loadGame();
   titleOverlay.classList.add('hidden');
   engine.start();
-  showToast('Welcome to Warwick Castle, August 1572!');
+  showToast(resumed ? 'Welcome back to Warwick Castle, Pip!' : 'Welcome to Warwick Castle, August 1572!');
 });
+
+btnNewGame.addEventListener('click', () => {
+  sfx.unlock();
+  sfx.startMusic();
+  sfx.pickup();
+  resetFuseBoard();
+  engine.reset();
+  titleOverlay.classList.add('hidden');
+  engine.start();
+  showToast('A fresh mystery begins in Warwick Castle, August 1572!');
+});
+
+// Direct tap-to-interact on NPCs & objects right on the canvas
+canvas.addEventListener('pointerdown', (e: PointerEvent) => {
+  if (!titleOverlay.classList.contains('hidden')) return;
+  sfx.unlock();
+  engine.handleCanvasTap(e.clientX, e.clientY);
+});
+
+// Save progress automatically when leaving or hiding the tab
+window.addEventListener('pagehide', () => {
+  if (titleOverlay.classList.contains('hidden')) {
+    engine.saveGame();
+  }
+});
+
+// Register PWA service worker for Add to Home Screen & offline play
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 
 tabClues.addEventListener('click', () => {
   tabClues.classList.add('active');

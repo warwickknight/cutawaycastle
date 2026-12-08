@@ -42,6 +42,19 @@ const GRAVITY = 680;
 const MOVE_SPEED = 112;
 const STAIR_SPEED = 104;
 const JUMP_VELOCITY = -255;
+const SAVE_KEY = 'warwick_1572_save_v1';
+
+interface SavedGameData {
+  playerX: number;
+  playerY: number;
+  playerFacing: 1 | -1;
+  flags: GameFlags;
+  inventoryIds: string[];
+  clues: Clue[];
+  collectedHistoryIds: string[];
+  discoveredRooms: RoomId[];
+  cratePositions: Array<{ id: string; x: number }>;
+}
 
 export interface EngineCallbacks {
   onRoomChange: (name: string) => void;
@@ -170,6 +183,7 @@ export class GameEngine {
   }
 
   public reset(): void {
+    this.clearSave();
     this.flags = createInitialFlags();
     this.npcs = this.cloneNpcs();
     this.crates = this.cloneCrates();
@@ -198,6 +212,128 @@ export class GameEngine {
     this.currentRoomName = '';
     this.lastObjective = '';
     this.syncHud();
+  }
+
+  public hasSave(): boolean {
+    try {
+      return Boolean(localStorage.getItem(SAVE_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  public clearSave(): void {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  public saveGame(): void {
+    try {
+      const data: SavedGameData = {
+        playerX: this.player.x,
+        playerY: this.player.y,
+        playerFacing: this.player.facing,
+        flags: { ...this.flags },
+        inventoryIds: this.inventory.map((i) => i.id),
+        clues: this.clues,
+        collectedHistoryIds: Array.from(this.collectedHistoryIds),
+        discoveredRooms: Array.from(this.discoveredRooms),
+        cratePositions: this.crates.map((c) => ({ id: c.id, x: c.x })),
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch {
+      // Ignore quota / privacy mode errors
+    }
+  }
+
+  public loadGame(): boolean {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw) as Partial<SavedGameData>;
+      this.flags = { ...createInitialFlags(), ...(data.flags ?? {}) };
+      this.player.x = typeof data.playerX === 'number' ? data.playerX : 560;
+      this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
+      this.player.facing = data.playerFacing === 1 ? 1 : -1;
+      this.player.onStairs = false;
+      this.player.activeStairId = null;
+
+      this.inventory = (data.inventoryIds ?? [])
+        .map((id) => ITEMS[id])
+        .filter((item): item is InventoryItem => Boolean(item));
+      this.clues = Array.isArray(data.clues) ? data.clues : [];
+      this.collectedHistoryIds = new Set(data.collectedHistoryIds ?? []);
+      this.discoveredRooms = new Set(data.discoveredRooms ?? ['great_hall']);
+      this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
+
+      if (Array.isArray(data.cratePositions)) {
+        for (const cp of data.cratePositions) {
+          const crate = this.crates.find((c) => c.id === cp.id);
+          if (crate && typeof cp.x === 'number') {
+            crate.x = Math.max(crate.minX, Math.min(crate.maxX - crate.w, cp.x));
+          }
+        }
+      }
+
+      const curRoom = getRoomAt(
+        this.player.x + this.player.w / 2,
+        this.player.y + this.player.h / 2
+      );
+      for (const r of ROOMS) {
+        this.roomFacadeAlpha[r.id] = r.id === curRoom.id ? 0 : 1;
+      }
+      this.currentRoomName = '';
+      this.lastObjective = '';
+      this.syncHud();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Direct tap-to-interact on canvas: converts screen coordinates to world coordinates
+   * and interacts with a nearby NPC or hotspot if tapped!
+   */
+  public handleCanvasTap(clientX: number, clientY: number): void {
+    if (this.paused || this.showFullCutaway) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+
+    const worldX = (sx - rect.width / 2) / this.zoom + this.cameraX;
+    const worldY = (sy - rect.height / 2) / this.zoom + this.cameraY;
+
+    const px = this.player.x + this.player.w / 2;
+    const py = this.player.y + this.player.h / 2;
+
+    // Check tapped NPCs within generous reach
+    for (const npc of this.npcs) {
+      if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
+      const tapDist = Math.hypot(worldX - npc.x, worldY - (npc.y - 12));
+      const playerDist = Math.hypot(px - npc.x, py - (npc.y - 10));
+      if (tapDist <= 24 && playerDist <= 56) {
+        this.interactWith({ x: npc.x, y: npc.y, label: npc.name, type: 'npc', id: npc.id });
+        return;
+      }
+    }
+
+    // Check tapped hotspots within generous reach
+    for (const h of HOTSPOTS) {
+      if (h.removedWhenFlag && this.flags[h.removedWhenFlag as keyof GameFlags]) continue;
+      if (h.hiddenUntilFlag && !this.flags[h.hiddenUntilFlag as keyof GameFlags]) continue;
+      const hx = h.x + h.w / 2;
+      const hy = h.y + h.h / 2;
+      const tapDist = Math.hypot(worldX - hx, worldY - hy);
+      const playerDist = Math.hypot(px - hx, py - hy);
+      if (tapDist <= 24 && playerDist <= 56) {
+        this.interactWith({ x: hx, y: h.y + h.h, label: h.label, type: 'hotspot', id: h.id });
+        return;
+      }
+    }
   }
 
   public toggleFullCutaway(): void {
@@ -256,6 +392,7 @@ export class GameEngine {
       this.cb.onRoomChange(room.name);
       const isDark = room.id === 'undercroft' || room.id === 'dungeon' || room.id === 'priest_hole';
       sfx.setMood(isDark ? 'dungeon' : 'court');
+      this.saveGame();
     }
 
     // Determine which room(s) should be peeled open right now:
@@ -583,6 +720,7 @@ export class GameEngine {
         sfx.pickup();
         this.cb.onToast(`🏛️ History Card (${this.collectedHistoryIds.size}/${HISTORY_CARDS.length}): ${card.title}`);
         this.cb.onHistoryChange(HISTORY_CARDS.filter((c) => this.collectedHistoryIds.has(c.id)));
+        this.saveGame();
       }
     }
   }
@@ -675,16 +813,19 @@ export class GameEngine {
         if (!this.inventory.some((i) => i.id === item.id)) {
           this.inventory.push(item);
           this.cb.onInventoryChange([...this.inventory]);
+          this.saveGame();
         }
       },
       removeItem: (id) => {
         this.inventory = this.inventory.filter((i) => i.id !== id);
         this.cb.onInventoryChange([...this.inventory]);
+        this.saveGame();
       },
       addClue: (clue) => {
         if (!this.clues.some((c) => c.id === clue.id)) {
           this.clues.push(clue);
           this.cb.onCluesChange([...this.clues]);
+          this.saveGame();
         }
       },
       toast: (msg) => this.cb.onToast(msg),

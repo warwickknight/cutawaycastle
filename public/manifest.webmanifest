@@ -1,0 +1,18 @@
+{
+  "name": "Warwick Castle 1572 — Cutaway Mystery",
+  "short_name": "Warwick 1572",
+  "description": "Explore 1572 Warwick Castle as young page Pip in a high-res pixel-art cutaway 2D platformer.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#140f1a",
+  "theme_color": "#1a121b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
