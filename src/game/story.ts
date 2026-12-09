@@ -109,6 +109,24 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 296,
     roomId: 'hill_fort',
   },
+  {
+    id: 'hist_tudor_farm',
+    title: 'Warwickshire Tamworth Pigs & Farms',
+    year: 'Tudor Era · 1572',
+    fact: 'Ginger-coated Tamworth pigs and woolly Cotswold sheep grazed the meadows around Warwick Castle in Tudor times, supplying wool, pork, and fresh eggs for massive royal banquets like Queen Elizabeth I’s 1572 visit!',
+    x: -1012,
+    y: 338,
+    roomId: 'farm',
+  },
+  {
+    id: 'hist_forest_arden',
+    title: 'The Ancient Forest of Arden',
+    year: 'Elizabethan Warwickshire',
+    fact: 'Stretching across Warwickshire north and west of Warwick Castle, the ancient Forest of Arden inspired William Shakespeare’s "As You Like It" — home to red squirrels, rabbits, royal red deer, and wild boar!',
+    x: -1356,
+    y: 342,
+    roomId: 'woods',
+  },
 ];
 
 export interface StoryContext {
@@ -316,6 +334,8 @@ export function createInitialFlags(): GameFlags {
     hitIslandTarget: false,
     hitHillTarget: false,
     blewHillHorn: false,
+    caughtSquirrels: 0,
+    caughtRabbits: 0,
     foundAvonMedallion: false,
     mysterySolved: false,
     rangBell: false,
@@ -1133,6 +1153,26 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'owen',
         text: 'Hail, young Pip! Welcome to the Old Hill Fort — earthen ramparts first raised in 914 AD! Climb up the grassy terraces to the Timber Watchtower summit and sound the ancient Saxon Watch Horn to salute Her Majesty’s arrival!',
         choices: [{ label: "I'll climb to the Watchtower summit! 📯" }],
+      };
+    }
+
+    case 'farmer': {
+      const totalCaught = flags.caughtSquirrels + flags.caughtRabbits;
+      if (totalCaught > 0) {
+        return {
+          speaker: 'Farmer Wat',
+          role: 'Warwick Castle Steward',
+          sprite: 'farmer',
+          text: `Grand woodland work, Pip! You and Aurora have caught ${flags.caughtSquirrels} squirrel(s) and ${flags.caughtRabbits} rabbit(s) in the Forest of Arden! Remember — leave the Royal Red Deer and fierce Wild Boar be!`,
+          choices: [{ label: 'We make quite the team! 🦅' }],
+        };
+      }
+      return {
+        speaker: 'Farmer Wat',
+        role: 'Warwick Castle Steward',
+        sprite: 'farmer',
+        text: 'Morning, Pip! Mind my Tamworth pigs, Cotswold sheep, and speckled hens here on the Castle Farm! West of here lies the Forest of Arden — if you have both a Slingshot and trained Falcon, flush a Squirrel or Rabbit with a pebble and Aurora will swoop in to catch it! Leave the Royal Deer and Wild Boar alone, mind!',
+        choices: [{ label: 'Off to the Forest of Arden! 🌲' }],
       };
     }
 

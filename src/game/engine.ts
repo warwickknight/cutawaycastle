@@ -24,12 +24,14 @@ import {
   PlayerState,
   PushCrate,
   RoomId,
+  WildlifeAnimal,
 } from './types';
 import {
   getRoomAt,
   HOTSPOTS,
   INITIAL_CRATES,
   INITIAL_NPCS,
+  INITIAL_WILDLIFE,
   PLATFORMS,
   PRESSURE_PLATES,
   ROOMS,
@@ -90,6 +92,7 @@ export class GameEngine {
 
   public player: PlayerState;
   public npcs: NPC[];
+  public wildlife: WildlifeAnimal[];
   public crates: PushCrate[];
   public flags: GameFlags;
   public inventory: InventoryItem[] = [];
@@ -141,6 +144,8 @@ export class GameEngine {
     mill: 0,
     west_grounds: 0,
     hill_fort: 0,
+    farm: 0,
+    woods: 0,
     island: 0,
   };
   private cameraX = 560;
@@ -168,6 +173,7 @@ export class GameEngine {
 
     this.flags = createInitialFlags();
     this.npcs = this.cloneNpcs();
+    this.wildlife = this.cloneWildlife();
     this.crates = this.cloneCrates();
     this.player = this.createInitialPlayer();
 
@@ -177,6 +183,10 @@ export class GameEngine {
 
   private cloneNpcs(): NPC[] {
     return INITIAL_NPCS.map((n) => ({ ...n }));
+  }
+
+  private cloneWildlife(): WildlifeAnimal[] {
+    return INITIAL_WILDLIFE.map((w) => ({ ...w }));
   }
 
   private cloneCrates(): PushCrate[] {
@@ -222,6 +232,7 @@ export class GameEngine {
     this.clearSave();
     this.flags = createInitialFlags();
     this.npcs = this.cloneNpcs();
+    this.wildlife = this.cloneWildlife();
     this.crates = this.cloneCrates();
     this.player = this.createInitialPlayer();
     this.bookcaseSlide = 0;
@@ -252,6 +263,8 @@ export class GameEngine {
       mill: 0,
       west_grounds: 0,
       hill_fort: 0,
+      farm: 0,
+      woods: 0,
       island: 0,
     };
     this.cb.onZoomChange(false);
@@ -335,6 +348,8 @@ export class GameEngine {
         this.discoveredRooms.add('mill');
         this.discoveredRooms.add('west_grounds');
         this.discoveredRooms.add('hill_fort');
+        this.discoveredRooms.add('farm');
+        this.discoveredRooms.add('woods');
         this.discoveredRooms.add('island');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
@@ -388,6 +403,7 @@ export class GameEngine {
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
+      if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (
         npc.id === 'falcon' &&
         (!this.flags.isMorning ||
@@ -498,6 +514,7 @@ export class GameEngine {
       }
     } else {
       this.updatePlayer(dt);
+      this.updateWildlife(dt);
       this.updatePressurePlates();
       this.checkHistoryScrollPickups();
       this.checkGroatPickups();
@@ -784,8 +801,8 @@ export class GameEngine {
         p.vx = 0;
       }
     } else {
-      // On Mainland (Castle, West Rose Gardens, Hill Fort, Bailey & Avon Mill Wharf)
-      const minWorldX = this.flags.isMorning ? -760 : 92;
+      // On Mainland (Castle, West Rose Gardens, Hill Fort, Farm, Forest of Arden, Bailey & Avon Mill Wharf)
+      const minWorldX = this.flags.isMorning ? -1576 : 92;
       const maxWorldX = this.flags.isMorning ? 1740 - p.w : 1088 - p.w;
       if (p.x < minWorldX) {
         p.x = minWorldX;
@@ -886,6 +903,28 @@ export class GameEngine {
     }
   }
 
+  private updateWildlife(dt: number): void {
+    if (!this.flags.isMorning) return;
+    for (const a of this.wildlife) {
+      if (a.respawnTimer > 0) {
+        a.respawnTimer = Math.max(0, a.respawnTimer - dt);
+        continue;
+      }
+      if (a.stunTimer > 0) {
+        a.stunTimer = Math.max(0, a.stunTimer - dt);
+        continue;
+      }
+      a.x += a.facing * a.speed * dt;
+      if (a.x <= a.minX) {
+        a.x = a.minX;
+        a.facing = 1;
+      } else if (a.x >= a.maxX) {
+        a.x = a.maxX;
+        a.facing = -1;
+      }
+    }
+  }
+
   private checkGroatPickups(): void {
     const p = this.player;
     for (const g of SILVER_GROATS) {
@@ -949,6 +988,35 @@ export class GameEngine {
           this.cb.onToast(target.rewardText);
           this.saveGame();
           break;
+        }
+      }
+
+      // Hit Farm livestock or Forest of Arden wildlife!
+      if (peb.life > 0 && this.flags.isMorning) {
+        for (const a of this.wildlife) {
+          if (a.respawnTimer > 0) continue;
+          if (this.aabbOverlap(peb.x - 4, peb.y - 4, 8, 8, a.x - 10, a.y - 16, 20, 16)) {
+            peb.life = 0;
+            if (a.catchable) {
+              a.stunTimer = 4.0;
+              sfx.talk();
+              if (this.flags.trainedFalcon) {
+                this.cb.onToast(`Flushed the ${a.name}! Aurora is swooping in! 🦅`);
+              } else {
+                this.cb.onToast(`Flushed the ${a.name}! Train Aurora with Falconer Aldous to swoop & catch it! 🦅`);
+              }
+            } else {
+              sfx.error();
+              if (a.kind === 'deer') {
+                this.cb.onToast("The Royal Red Deer belongs to Queen Elizabeth I's chase — admire it from afar!");
+              } else if (a.kind === 'boar') {
+                this.cb.onToast('Too fierce for a pebble! Only Squirrels & Rabbits can be caught with Slingshot + Falcon!');
+              } else {
+                this.cb.onToast(`Don't startle Farmer Wat's ${a.name}!`);
+              }
+            }
+            break;
+          }
         }
       }
     }
@@ -1034,6 +1102,8 @@ export class GameEngine {
     const isOutdoors =
       room.id === 'west_grounds' ||
       room.id === 'hill_fort' ||
+      room.id === 'farm' ||
+      room.id === 'woods' ||
       room.id === 'bailey' ||
       room.id === 'mill' ||
       room.id === 'island' ||
@@ -1052,28 +1122,63 @@ export class GameEngine {
       this.companionY = p.y - 24;
     }
 
-    // Look for a nearby uncollected Silver Groat for Aurora to swoop & fetch!
+    // Priority 1: Swoop in and catch any Squirrel or Rabbit flushed by Pip's Slingshot!
     let targetX = p.x + p.w / 2 - p.facing * 18;
     let targetY = p.y - 12 + Math.sin(this.time * 4) * 4;
+    let targetAnimal: WildlifeAnimal | null = null;
     let targetGroat: (typeof SILVER_GROATS)[number] | null = null;
 
-    for (const g of SILVER_GROATS) {
-      if (this.collectedGroatIds.has(g.id)) continue;
-      if (Math.hypot(g.x - (p.x + p.w / 2), g.y - (p.y + p.h / 2)) <= 84) {
-        targetGroat = g;
-        targetX = g.x + 5;
-        targetY = g.y + 8;
+    for (const a of this.wildlife) {
+      if (!a.catchable || a.respawnTimer > 0 || a.stunTimer <= 0) continue;
+      if (Math.hypot(a.x - (p.x + p.w / 2), a.y - (p.y + p.h / 2)) <= 240) {
+        targetAnimal = a;
+        targetX = a.x;
+        targetY = a.y - 4;
         break;
+      }
+    }
+
+    // Priority 2: Look for a nearby uncollected Silver Groat for Aurora to swoop & fetch!
+    if (!targetAnimal) {
+      for (const g of SILVER_GROATS) {
+        if (this.collectedGroatIds.has(g.id)) continue;
+        if (Math.hypot(g.x - (p.x + p.w / 2), g.y - (p.y + p.h / 2)) <= 84) {
+          targetGroat = g;
+          targetX = g.x + 5;
+          targetY = g.y + 8;
+          break;
+        }
       }
     }
 
     const dx = targetX - this.companionX;
     const dy = targetY - this.companionY;
-    const speed = targetGroat ? 7.5 : 4.5;
+    const speed = targetAnimal ? 9.5 : targetGroat ? 7.5 : 4.5;
     this.companionX += dx * Math.min(1, dt * speed);
     this.companionY += dy * Math.min(1, dt * speed);
     if (Math.abs(dx) > 2) {
       this.companionFacing = dx >= 0 ? 1 : -1;
+    }
+
+    if (targetAnimal && Math.hypot(targetX - this.companionX, targetY - this.companionY) <= 12) {
+      targetAnimal.respawnTimer = 14;
+      targetAnimal.stunTimer = 0;
+      if (targetAnimal.kind === 'squirrel') this.flags.caughtSquirrels += 1;
+      else if (targetAnimal.kind === 'rabbit') this.flags.caughtRabbits += 1;
+      this.groats += 2;
+      this.cb.onGroatsChange(this.groats);
+      sfx.secret();
+      const ctx = this.makeStoryContext();
+      if (this.flags.caughtSquirrels + this.flags.caughtRabbits === 1) {
+        ctx.addClue({
+          id: 'clue_arden_hunt',
+          title: 'Slingshot & Falcon Mastery',
+          text: 'You teamed up with Aurora in the Forest of Arden — flushing nimble Squirrels & Rabbits with your Yew Slingshot so Aurora can swoop in and catch them (+2 Groats each)!',
+        });
+      }
+      this.cb.onToast(`SWOOP CATCH! Aurora caught the ${targetAnimal.name}! (+2 Groats 🪙) 🦅`);
+      this.saveGame();
+      return;
     }
 
     if (targetGroat && Math.hypot(targetX - this.companionX, targetY - this.companionY) <= 10) {
@@ -1160,6 +1265,7 @@ export class GameEngine {
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
+      if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (
         npc.id === 'falcon' &&
         (!this.flags.isMorning ||
@@ -1430,6 +1536,8 @@ export class GameEngine {
           this.discoveredRooms.add('mill');
           this.discoveredRooms.add('west_grounds');
           this.discoveredRooms.add('hill_fort');
+          this.discoveredRooms.add('farm');
+          this.discoveredRooms.add('woods');
           this.discoveredRooms.add('island');
           sfx.secret();
           this.saveGame();
@@ -1750,6 +1858,7 @@ export class GameEngine {
     renderWorld(this.ctx, vw, vh, {
       player: this.player,
       npcs: this.npcs,
+      wildlife: this.wildlife,
       crates: this.crates,
       flags: this.flags,
       collectedHistoryIds: this.collectedHistoryIds,

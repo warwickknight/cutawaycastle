@@ -14,6 +14,8 @@ export type RoomId =
   | 'mill'
   | 'west_grounds'
   | 'hill_fort'
+  | 'farm'
+  | 'woods'
   | 'island';
 
 export interface Rect {
@@ -108,7 +110,10 @@ export interface RoomDef {
       | 'ruin_arch'
       | 'merchant_stall'
       | 'hill_watchtower'
-      | 'palisade';
+      | 'palisade'
+      | 'barn'
+      | 'haystack'
+      | 'oak_tree';
     x: number;
     y: number;
     w?: number;
@@ -139,7 +144,15 @@ export type SpriteId =
   | 'falconer'
   | 'falcon'
   | 'pedlar'
-  | 'owen';
+  | 'owen'
+  | 'farmer'
+  | 'pig'
+  | 'sheep'
+  | 'chicken'
+  | 'squirrel'
+  | 'rabbit'
+  | 'deer'
+  | 'boar';
 
 export interface NPC {
   id: string;
@@ -217,6 +230,22 @@ export interface PebbleProjectile {
   vx: number;
   vy: number;
   life: number;
+}
+
+export interface WildlifeAnimal {
+  id: string;
+  kind: 'pig' | 'sheep' | 'chicken' | 'squirrel' | 'rabbit' | 'deer' | 'boar';
+  name: string;
+  x: number;
+  y: number;
+  minX: number;
+  maxX: number;
+  speed: number;
+  facing: 1 | -1;
+  roomId: RoomId;
+  catchable: boolean;
+  stunTimer: number;   // > 0 when flushed by Slingshot pebble!
+  respawnTimer: number; // > 0 after being caught by Aurora
 }
 
 export interface DialogueChoice {
@@ -321,6 +350,8 @@ export interface GameFlags {
   hitIslandTarget: boolean;
   hitHillTarget: boolean;
   blewHillHorn: boolean;
+  caughtSquirrels: number;
+  caughtRabbits: number;
   foundAvonMedallion: boolean;
   mysterySolved: boolean;
   rangBell: boolean;

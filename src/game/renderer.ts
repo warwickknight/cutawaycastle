@@ -16,7 +16,7 @@ import {
 } from './world';
 import { drawCharacter } from './sprites';
 import { HISTORY_CARDS } from './story';
-import { Firework, GameFlags, NPC, PebbleProjectile, PlayerState, PushCrate, RoomDef, RoomId, Staircase } from './types';
+import { Firework, GameFlags, NPC, PebbleProjectile, PlayerState, PushCrate, RoomDef, RoomId, Staircase, WildlifeAnimal } from './types';
 
 const HI_SCALE = 2; // 2x pixel density (1680x1000 crisp pixel art)
 
@@ -45,6 +45,7 @@ function hash2d(x: number, y: number): number {
 export interface RenderState {
   player: PlayerState;
   npcs: NPC[];
+  wildlife: WildlifeAnimal[];
   crates: PushCrate[];
   flags: GameFlags;
   collectedHistoryIds: Set<string>;
@@ -176,6 +177,7 @@ export function renderWorld(
     if (npc.id === 'falconer' && !state.flags.isMorning) continue;
     if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
     if (npc.id === 'owen' && !state.flags.isMorning) continue;
+    if (npc.id === 'farmer' && !state.flags.isMorning) continue;
     if (
       npc.id === 'falcon' &&
       (!state.flags.isMorning ||
@@ -199,6 +201,34 @@ export function renderWorld(
       moving: Boolean(npc.patrolSpeed),
       holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
     });
+  }
+
+  // Tudor Farm livestock & Forest of Arden wildlife!
+  if (state.flags.isMorning) {
+    for (const animal of state.wildlife) {
+      if (animal.respawnTimer > 0) continue;
+      drawCharacter(ctx, animal.kind, {
+        x: animal.x,
+        y: animal.y,
+        facing: animal.facing,
+        animTime: state.time + animal.x * 0.08,
+        moving: animal.stunTimer <= 0,
+      });
+      // Spinning golden stars above flushed Squirrel/Rabbit ready for Aurora's swoop!
+      if (animal.stunTimer > 0) {
+        for (let s = 0; s < 3; s++) {
+          const a = state.time * 7 + (s * Math.PI * 2) / 3;
+          px(
+            ctx,
+            animal.x + Math.cos(a) * 8 - 1,
+            animal.y - 16 + Math.sin(a) * 3,
+            2.5,
+            2.5,
+            '#fff4b8'
+          );
+        }
+      }
+    }
   }
 
   // Occasional subtle ambient Tudor chatter above NPCs in the active room
@@ -374,10 +404,10 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
   px(ctx, 1740, 436, 62, 24, '#162638');
   px(ctx, 1740, 438, 62, 4, '#2c5478');
 
-  // Castle, West Gardens & Hill Fort grassy embankment + retaining stone wall
-  px(ctx, -772, 440, 2516, 12, '#2b4a2e');
-  px(ctx, -768, 439, 2508, 3, '#477a48');
-  px(ctx, -770, 448, 826, 8, '#3f3a47');
+  // Castle, West Gardens, Hill Fort, Farm & Forest of Arden grassy embankment + retaining stone wall
+  px(ctx, -1588, 440, 3332, 12, '#2b4a2e');
+  px(ctx, -1584, 439, 3324, 3, '#477a48');
+  px(ctx, -1586, 448, 1642, 8, '#3f3a47');
   px(ctx, 424, 448, 1318, 8, '#3f3a47');
   for (let rx = 426; rx < 1740; rx += 12) {
     px(ctx, rx, 449, 10, 3, '#524b5c');
@@ -554,9 +584,11 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id === 'mill' ||
     room.id === 'west_grounds' ||
     room.id === 'hill_fort' ||
+    room.id === 'farm' ||
+    room.id === 'woods' ||
     room.id === 'island'
   ) {
-    // Open-air sunlit Warwick Castle Grounds, Hill Fort & River Island (no indoor wall!)
+    // Open-air sunlit Warwick Castle Grounds, Hill Fort, Farm, Woods & River Island!
     if (room.id === 'bailey') {
       // Ethelfleda's Mound (1068 grassy Norman Motte hill!)
       for (let mx = 0; mx < 116; mx += 4) {
@@ -595,6 +627,22 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
           if (mh > 46) {
             px(ctx, hx, 440 - mh + 18, 5, 3, '#234527'); // earthwork rampart shadow
           }
+        }
+      }
+    } else if (room.id === 'farm') {
+      // Split-rail wooden Tudor farm paddock fence
+      px(ctx, x + 8, 422, w - 16, 3, '#7a4e2e');
+      px(ctx, x + 8, 431, w - 16, 3, '#633e24');
+      for (let fx = x + 12; fx < x + w - 8; fx += 34) {
+        px(ctx, fx, 416, 4, 24, '#54331d');
+      }
+    } else if (room.id === 'woods') {
+      // Deep Forest of Arden undergrowth, woodland ferns & bluebells
+      for (let fx = x + 14; fx < x + w - 14; fx += 28) {
+        px(ctx, fx, 428, 14, 12, '#1f4726');
+        px(ctx, fx + 3, 425, 8, 6, '#2e6637');
+        if (fx % 56 === 0) {
+          px(ctx, fx + 5, 434, 3, 3, '#6ba6e8'); // woodland bluebells
         }
       }
     } else {
@@ -660,6 +708,8 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id !== 'mill' &&
     room.id !== 'west_grounds' &&
     room.id !== 'hill_fort' &&
+    room.id !== 'farm' &&
+    room.id !== 'woods' &&
     room.id !== 'island'
   ) {
     px(ctx, x, y, w, 4.5, '#291a14');
@@ -977,6 +1027,46 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x + tw / 2 - 1, d.y - 14, 2, 16, '#8a5e3b');
         px(ctx, d.x + tw / 2 + 1, d.y - 14, 16, 6, '#a82834');
         px(ctx, d.x + tw / 2 + 5, d.y - 12, 4, 2, '#f5c851');
+        break;
+      }
+      case 'barn': {
+        // Tudor Half-Timbered Thatched Castle Barn
+        const bw = d.w ?? 118;
+        const bh = d.h ?? 96;
+        px(ctx, d.x + 6, d.y + 26, bw - 12, bh - 26, '#dfd0b4');
+        px(ctx, d.x + 6, d.y + 26, 6, bh - 26, '#54331d');
+        px(ctx, d.x + bw - 12, d.y + 26, 6, bh - 26, '#54331d');
+        px(ctx, d.x + 6, d.y + 58, bw - 12, 5, '#54331d');
+        // Double wooden barn doors & hayloft window
+        px(ctx, d.x + bw / 2 - 18, d.y + 62, 36, 34, '#6e4527');
+        px(ctx, d.x + bw / 2 - 1, d.y + 62, 2, 34, '#362113');
+        px(ctx, d.x + bw / 2 - 10, d.y + 34, 20, 18, '#2b1b12');
+        px(ctx, d.x + bw / 2 - 8, d.y + 46, 16, 6, '#d9b259'); // hay peeking out!
+        // Golden thatched roof
+        for (let r = 0; r < 10; r++) {
+          px(ctx, d.x + r * 3, d.y + 24 - r * 2.4, bw - r * 6, 3.5, r % 2 === 0 ? '#b88f42' : '#cfa655');
+        }
+        break;
+      }
+      case 'haystack': {
+        const hw = d.w ?? 42;
+        const hh = d.h ?? 28;
+        px(ctx, d.x + 4, d.y + 8, hw - 8, hh - 8, '#c9a049');
+        px(ctx, d.x + 10, d.y + 2, hw - 20, 8, '#e3be68');
+        px(ctx, d.x, d.y + hh - 8, hw, 8, '#a67f35');
+        break;
+      }
+      case 'oak_tree': {
+        // Towering ancient Forest of Arden Oak Tree!
+        const ow = d.w ?? 96;
+        const oh = d.h ?? 140;
+        px(ctx, d.x + ow / 2 - 10, d.y + 48, 20, oh - 48, '#4a3121');
+        px(ctx, d.x + ow / 2 - 6, d.y + 48, 8, oh - 48, '#63432e');
+        // Broad layered emerald oak canopy
+        px(ctx, d.x + 6, d.y + 18, ow - 12, 38, '#1e4d29');
+        px(ctx, d.x, d.y + 30, ow, 30, '#286335');
+        px(ctx, d.x + 16, d.y + 4, ow - 32, 24, '#367d44');
+        px(ctx, d.x + 24, d.y + 10, ow - 48, 12, '#489956');
         break;
       }
       case 'mews': {
@@ -1698,6 +1788,7 @@ const NPC_CHATTER: Record<string, string> = {
   falcon: '*Skreee!*',
   pedlar: 'Fine wares to trade!',
   owen: 'All clear to the west!',
+  farmer: 'Mind the Tamworth pigs!',
 };
 
 function drawNpcChatter(
@@ -1842,6 +1933,8 @@ function drawRoomFacades(
       room.id === 'mill' ||
       room.id === 'west_grounds' ||
       room.id === 'hill_fort' ||
+      room.id === 'farm' ||
+      room.id === 'woods' ||
       room.id === 'island'
     ) {
       continue;

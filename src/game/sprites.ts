@@ -83,6 +83,48 @@ export function drawCharacter(
     return;
   }
 
+  if (sprite === 'pig') {
+    drawPig(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'sheep') {
+    drawSheep(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'chicken') {
+    drawChicken(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'squirrel') {
+    drawSquirrel(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'rabbit') {
+    drawRabbit(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'deer') {
+    drawDeer(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
+  if (sprite === 'boar') {
+    drawBoar(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
   const walkPhase = moving ? Math.sin(animTime * 13) : 0;
   const bob = moving && !jumping ? Math.round(Math.abs(walkPhase) * -2) : Math.sin(animTime * 2.4) > 0.65 ? -1 : 0;
   const stride = moving ? Math.round(walkPhase * 5) : 0;
@@ -143,6 +185,9 @@ export function drawCharacter(
       break;
     case 'owen':
       drawOwen(ctx, bob);
+      break;
+    case 'farmer':
+      drawFarmer(ctx, bob);
       break;
   }
 
@@ -883,6 +928,150 @@ function drawOwen(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, -9, -47 + bob, 18, 5, OUT);
   px(ctx, -8, -46 + bob, 16, 3, '#7e8899');
   px(ctx, -6, -50 + bob, 12, 4, '#9aa5b8');
+}
+
+function drawFarmer(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Heavy mud boots
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#4a3222');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#5c3f2b');
+
+  // Homespun Tudor wool tunic & pitchfork
+  px(ctx, -10, -31 + bob, 20, 20, OUT);
+  px(ctx, -9, -30 + bob, 18, 18, '#6e5236');
+  px(ctx, -5, -30 + bob, 10, 18, '#b8945a');
+  px(ctx, -9, -19 + bob, 18, 3, '#4a2e1b');
+  // Wooden pitchfork
+  px(ctx, 10, -44 + bob, 2, 44, '#7a4e2a');
+  px(ctx, 7, -48 + bob, 8, 2, '#697282');
+  px(ctx, 7, -54 + bob, 2, 7, '#697282');
+  px(ctx, 10, -54 + bob, 2, 7, '#697282');
+  px(ctx, 13, -54 + bob, 2, 7, '#697282');
+
+  // Head & straw hat
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#ebb890');
+  px(ctx, -4, -36 + bob, 8, 4, '#7a5230');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+  px(ctx, -11, -46 + bob, 22, 4, OUT);
+  px(ctx, -10, -45 + bob, 20, 2, '#d9b259');
+  px(ctx, -6, -49 + bob, 12, 4, '#ebd07a');
+}
+
+function drawPig(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const step = moving ? Math.round(Math.sin(time * 10) * 2) : 0;
+  // Tudor ginger-red Tamworth pig!
+  px(ctx, -9 + step, -5, 4, 5, OUT);
+  px(ctx, 4 - step, -5, 4, 5, OUT);
+  px(ctx, -11, -15, 22, 12, OUT);
+  px(ctx, -10, -14, 20, 10, '#c96f4a');
+  px(ctx, -10, -14, 20, 4, '#de8762');
+  px(ctx, -13, -12, 3, 3, '#c96f4a'); // curly tail
+  // Snout & ear
+  px(ctx, 9, -12, 5, 5, OUT);
+  px(ctx, 10, -11, 3, 3, '#e89d8a');
+  px(ctx, 5, -18, 4, 4, '#b55c38');
+  px(ctx, 7, -12, 2, 2, '#18101a');
+}
+
+function drawSheep(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const step = moving ? Math.round(Math.sin(time * 9) * 2) : 0;
+  px(ctx, -8 + step, -7, 3, 7, '#262129');
+  px(ctx, 5 - step, -7, 3, 7, '#262129');
+  // Fluffy Cotswold fleece
+  px(ctx, -12, -20, 24, 15, OUT);
+  px(ctx, -11, -19, 22, 13, '#f2ede0');
+  px(ctx, -9, -21, 18, 5, '#ffffff');
+  // Dark face & ear
+  px(ctx, 9, -18, 7, 8, OUT);
+  px(ctx, 10, -17, 5, 6, '#3b353d');
+  px(ctx, 13, -16, 1.5, 1.5, '#ffffff');
+}
+
+function drawChicken(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const bob = moving ? Math.round(Math.abs(Math.sin(time * 14)) * -2) : 0;
+  px(ctx, -2, -4, 2, 4, '#d99b26');
+  px(ctx, 2, -4, 2, 4, '#d99b26');
+  px(ctx, -7, -11 + bob, 13, 8, OUT);
+  px(ctx, -6, -10 + bob, 11, 6, '#b57b4a');
+  px(ctx, -4, -9 + bob, 5, 3, '#f0e2c8');
+  px(ctx, 4, -15 + bob, 5, 6, '#c78c56');
+  px(ctx, 5, -17 + bob, 3, 2, '#d93848'); // red comb
+  px(ctx, 9, -13 + bob, 3, 2, '#f5c851'); // beak
+  px(ctx, 7, -14 + bob, 1.5, 1.5, '#18101a');
+}
+
+function drawSquirrel(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const hop = moving ? Math.round(Math.abs(Math.sin(time * 16)) * -3) : 0;
+  // Big bushy red squirrel tail!
+  px(ctx, -12, -16 + hop, 8, 12, OUT);
+  px(ctx, -11, -15 + hop, 6, 10, '#c75228');
+  px(ctx, -10, -14 + hop, 3, 6, '#e07243');
+  // Plump russet body & white belly
+  px(ctx, -5, -10 + hop, 11, 9, OUT);
+  px(ctx, -4, -9 + hop, 9, 7, '#b8461f');
+  px(ctx, 1, -6 + hop, 4, 4, '#f2e6d5');
+  // Ears & bright eye
+  px(ctx, 3, -13 + hop, 3, 4, '#b8461f');
+  px(ctx, 5, -9 + hop, 2, 2, '#18101a');
+}
+
+function drawRabbit(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const hop = moving ? Math.round(Math.abs(Math.sin(time * 15)) * -5) : 0;
+  // Fluffy white cottontail
+  px(ctx, -9, -8 + hop, 4, 4, '#ffffff');
+  // Warm brown rabbit body
+  px(ctx, -7, -10 + hop, 14, 10, OUT);
+  px(ctx, -6, -9 + hop, 12, 8, '#a68262');
+  px(ctx, -3, -6 + hop, 8, 5, '#c9ab8d');
+  // Tall rabbit ears & pink nose
+  px(ctx, 2, -19 + hop, 3, 10, OUT);
+  px(ctx, 3, -18 + hop, 1.5, 8, '#a68262');
+  px(ctx, 5, -18 + hop, 3, 9, OUT);
+  px(ctx, 6, -17 + hop, 1.5, 7, '#e8a8a8');
+  px(ctx, 6, -8 + hop, 2, 2, '#18101a');
+  px(ctx, 8, -6 + hop, 2, 2, '#f09ca8');
+}
+
+function drawDeer(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const step = moving ? Math.round(Math.sin(time * 8) * 3) : 0;
+  // Slender legs
+  px(ctx, -10 + step, -14, 3, 14, '#704427');
+  px(ctx, -5 - step, -14, 3, 14, '#5e3820');
+  px(ctx, 6 - step, -14, 3, 14, '#704427');
+  px(ctx, 10 + step, -14, 3, 14, '#5e3820');
+  // Graceful russet stag body & white tail
+  px(ctx, -12, -26, 26, 14, OUT);
+  px(ctx, -11, -25, 24, 12, '#9c5a32');
+  px(ctx, -9, -24, 18, 5, '#b86f42');
+  px(ctx, -14, -23, 3, 4, '#f2e8d5');
+  // Tall neck, noble head & branching golden antlers!
+  px(ctx, 8, -36, 7, 13, '#9c5a32');
+  px(ctx, 10, -40, 10, 7, OUT);
+  px(ctx, 11, -39, 8, 5, '#b0683c');
+  px(ctx, 15, -38, 2, 2, '#18101a');
+  // Antlers
+  px(ctx, 11, -48, 2, 9, '#d4bc8b');
+  px(ctx, 8, -46, 5, 2, '#d4bc8b');
+  px(ctx, 13, -49, 4, 2, '#d4bc8b');
+  px(ctx, 15, -52, 2, 5, '#d4bc8b');
+}
+
+function drawBoar(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const step = moving ? Math.round(Math.sin(time * 11) * 2) : 0;
+  px(ctx, -10 + step, -6, 4, 6, '#241c1a');
+  px(ctx, 6 - step, -6, 4, 6, '#241c1a');
+  // Bristling dark brown-grey wild boar body
+  px(ctx, -13, -18, 27, 14, OUT);
+  px(ctx, -12, -17, 25, 12, '#4f3d35');
+  px(ctx, -10, -19, 18, 4, '#362924'); // spiky ridge bristles
+  // Heavy snout & sharp white tusks!
+  px(ctx, 11, -15, 7, 8, OUT);
+  px(ctx, 12, -14, 5, 6, '#634d43');
+  px(ctx, 10, -14, 2, 2, '#d93848'); // fierce eye
+  px(ctx, 16, -13, 3, 5, '#f7f4ec'); // curved white tusk!
+  px(ctx, 18, -15, 2, 3, '#ffffff');
 }
 
 /**

@@ -1,6 +1,6 @@
-import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase } from './types';
+import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
-export const WORLD_MIN_X = -780;
+export const WORLD_MIN_X = -1600;
 export const WORLD_WIDTH = 2140;
 export const WORLD_HEIGHT = 610;
 
@@ -284,6 +284,40 @@ export const ROOMS: RoomDef[] = [
       { kind: 'banner', x: -618, y: 262, color: '#a82834' },
     ],
   },
+  // ---- Day 2 Tudor Castle Farm (West of Hill Fort) ----
+  {
+    id: 'farm',
+    name: 'Warwick Tudor Castle Farm',
+    subtitle: 'Tamworth Pigs, Cotswold Sheep & Timber Barn',
+    bounds: { x: -1160, y: 180, w: 400, h: 260 },
+    wallColor: '#364d2c',
+    wallAccent: '#48693a',
+    floorColor: '#4c6632',
+    ambientLight: 'rgba(255, 235, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'barn', x: -1084, y: 344, w: 118, h: 96 },
+      { kind: 'haystack', x: -918, y: 412, w: 42, h: 28 },
+      { kind: 'haystack', x: -852, y: 418, w: 34, h: 22 },
+    ],
+  },
+  // ---- Day 2 The Ancient Forest of Arden (Far West Woods) ----
+  {
+    id: 'woods',
+    name: 'The Forest of Arden',
+    subtitle: 'Ancient Oaks, Squirrels, Rabbits, Deer & Boar',
+    bounds: { x: -1580, y: 180, w: 420, h: 260 },
+    wallColor: '#1f3b29',
+    wallAccent: '#2b5239',
+    floorColor: '#2d4d2c',
+    ambientLight: 'rgba(210, 240, 180, 0.07)',
+    torches: [],
+    decor: [
+      { kind: 'oak_tree', x: -1280, y: 300, w: 96, h: 140 },
+      { kind: 'oak_tree', x: -1418, y: 288, w: 110, h: 152 },
+      { kind: 'oak_tree', x: -1556, y: 304, w: 96, h: 136 },
+    ],
+  },
   // ---- River Avon Island (Accessible by Royal Barge from Mill Wharf!) ----
   {
     id: 'island',
@@ -310,8 +344,8 @@ export const PLATFORMS: Platform[] = [
   { x: 1088, y: 80, w: 12, h: 314, style: 'stone' },
   // Castle Grounds Gate (opens when Pip wakes up on Day 2 Morning!)
   { x: 1088, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
-  // West Rose Gardens & Hill Fort ground slab (extends seamlessly to x = -760!)
-  { x: -772, y: 440, w: 864, h: 12, style: 'stone' },
+  // West Rose Gardens, Hill Fort, Tudor Farm & Forest of Arden ground slab (extends to x = -1580!)
+  { x: -1588, y: 440, w: 1680, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
   // Avon Willow Island ground slab (no artificial tall stone walls on the island!)
@@ -423,6 +457,16 @@ export const PLATFORMS: Platform[] = [
   { x: -644, y: 358, w: 84, h: 6, oneWay: true, style: 'wood' },
   { x: -732, y: 312, w: 136, h: 6, oneWay: true, style: 'wood' },
   { x: -704, y: 274, w: 76, h: 6, oneWay: true, style: 'rafter' },
+
+  // Day 2 Tudor Castle Farm: haystack -> barn loft beam -> barn roof ridge
+  { x: -920, y: 414, w: 46, h: 6, oneWay: true, style: 'wood' },
+  { x: -992, y: 386, w: 62, h: 6, oneWay: true, style: 'rafter' },
+  { x: -1076, y: 354, w: 96, h: 6, oneWay: true, style: 'rafter' },
+
+  // Day 2 Forest of Arden: oak tree boughs (home to nimble Red Squirrels!)
+  { x: -1274, y: 386, w: 84, h: 6, oneWay: true, style: 'wood' },
+  { x: -1412, y: 358, w: 98, h: 6, oneWay: true, style: 'wood' },
+  { x: -1544, y: 386, w: 76, h: 6, oneWay: true, style: 'wood' },
 
   // Day 2 Avon Willow Island: mossy stones -> Norman ruin arch -> Weeping Willow bough (Aurora's perch!)
   { x: 1882, y: 414, w: 54, h: 6, oneWay: true, style: 'stone' },
@@ -774,6 +818,171 @@ export const INITIAL_NPCS: NPC[] = [
     facing: 1,
     roomId: 'hill_fort',
   },
+  {
+    id: 'farmer',
+    name: 'Farmer Wat',
+    role: 'Warwick Castle Steward',
+    sprite: 'farmer',
+    x: -948,
+    y: 440,
+    facing: 1,
+    roomId: 'farm',
+  },
+];
+
+export const INITIAL_WILDLIFE: WildlifeAnimal[] = [
+  // Tudor Castle Farm livestock (friendly, cannot be hunted!)
+  {
+    id: 'farm_pig_1',
+    kind: 'pig',
+    name: 'Tamworth Pig',
+    x: -1026,
+    y: 440,
+    minX: -1120,
+    maxX: -978,
+    speed: 14,
+    facing: 1,
+    roomId: 'farm',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'farm_pig_2',
+    kind: 'pig',
+    name: 'Tudor Piglet',
+    x: -888,
+    y: 440,
+    minX: -926,
+    maxX: -812,
+    speed: 18,
+    facing: -1,
+    roomId: 'farm',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'farm_sheep',
+    kind: 'sheep',
+    name: 'Cotswold Sheep',
+    x: -822,
+    y: 440,
+    minX: -876,
+    maxX: -782,
+    speed: 11,
+    facing: -1,
+    roomId: 'farm',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'farm_chicken',
+    kind: 'chicken',
+    name: 'Speckled Hen',
+    x: -970,
+    y: 440,
+    minX: -1040,
+    maxX: -920,
+    speed: 22,
+    facing: 1,
+    roomId: 'farm',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  // Forest of Arden wildlife! Only Squirrels & Rabbits can be caught with the Slingshot + Falcon combo!
+  {
+    id: 'woods_squirrel_1',
+    kind: 'squirrel',
+    name: 'Red Squirrel',
+    x: -1238,
+    y: 386,
+    minX: -1270,
+    maxX: -1196,
+    speed: 34,
+    facing: -1,
+    roomId: 'woods',
+    catchable: true,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'woods_squirrel_2',
+    kind: 'squirrel',
+    name: 'Arden Red Squirrel',
+    x: -1366,
+    y: 358,
+    minX: -1406,
+    maxX: -1322,
+    speed: 38,
+    facing: 1,
+    roomId: 'woods',
+    catchable: true,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'woods_rabbit_1',
+    kind: 'rabbit',
+    name: 'Wild Rabbit',
+    x: -1248,
+    y: 440,
+    minX: -1336,
+    maxX: -1184,
+    speed: 42,
+    facing: -1,
+    roomId: 'woods',
+    catchable: true,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'woods_rabbit_2',
+    kind: 'rabbit',
+    name: 'Woodland Rabbit',
+    x: -1472,
+    y: 440,
+    minX: -1556,
+    maxX: -1408,
+    speed: 44,
+    facing: 1,
+    roomId: 'woods',
+    catchable: true,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'woods_deer',
+    kind: 'deer',
+    name: 'Royal Red Deer',
+    x: -1372,
+    y: 440,
+    minX: -1440,
+    maxX: -1298,
+    speed: 16,
+    facing: -1,
+    roomId: 'woods',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'woods_boar',
+    kind: 'boar',
+    name: 'Wild Arden Boar',
+    x: -1512,
+    y: 440,
+    minX: -1564,
+    maxX: -1434,
+    speed: 20,
+    facing: 1,
+    roomId: 'woods',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
 ];
 
 export const HOTSPOTS: Hotspot[] = [
@@ -1103,6 +1312,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_west_2', x: -242, y: 342, roomId: 'west_grounds' },
   { id: 'groat_hill_1', x: -436, y: 398, roomId: 'hill_fort' },
   { id: 'groat_hill_2', x: -620, y: 296, roomId: 'hill_fort' },
+  { id: 'groat_farm', x: -1036, y: 338, roomId: 'farm' },
+  { id: 'groat_woods', x: -1510, y: 370, roomId: 'woods' },
   { id: 'groat_bailey', x: 1210, y: 398, roomId: 'bailey' },
   { id: 'groat_mill', x: 1554, y: 370, roomId: 'mill' },
   { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
