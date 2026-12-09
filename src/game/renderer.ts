@@ -7,6 +7,8 @@ import {
   PLATFORMS,
   PRESSURE_PLATES,
   ROOMS,
+  SILVER_GROATS,
+  SLINGSHOT_TARGETS,
   STAIRCASES,
   WORLD_HEIGHT,
   WORLD_MIN_X,
@@ -14,7 +16,7 @@ import {
 } from './world';
 import { drawCharacter } from './sprites';
 import { HISTORY_CARDS } from './story';
-import { Firework, GameFlags, NPC, PlayerState, PushCrate, RoomDef, RoomId, Staircase } from './types';
+import { Firework, GameFlags, NPC, PebbleProjectile, PlayerState, PushCrate, RoomDef, RoomId, Staircase } from './types';
 
 const HI_SCALE = 2; // 2x pixel density (1680x1000 crisp pixel art)
 
@@ -46,6 +48,8 @@ export interface RenderState {
   crates: PushCrate[];
   flags: GameFlags;
   collectedHistoryIds: Set<string>;
+  collectedGroatIds: Set<string>;
+  pebbles: PebbleProjectile[];
   bookcaseSlide: number; // 0 = closed, 1 = slid open
   time: number;
   cameraX: number;
@@ -155,8 +159,13 @@ export function renderWorld(
     drawRoyalCarriage(ctx, state.time);
   }
 
-  // Collectible 1572 Warwick Historical Fact Scrolls
+  // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
   drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time);
+  drawSilverGroats(ctx, state.collectedGroatIds, state.time);
+  if (state.flags.isMorning) {
+    drawSlingshotTargets(ctx, state.flags, state.time);
+  }
+  drawPebbles(ctx, state.pebbles);
 
   // High-res 16-bit NPCs
   for (const npc of state.npcs) {
@@ -164,6 +173,7 @@ export function renderWorld(
     if (npc.id === 'queen' && !state.flags.day2Complete) continue;
     if (npc.id === 'archer' && !state.flags.isMorning) continue;
     if (npc.id === 'falconer' && !state.flags.isMorning) continue;
+    if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
     if (npc.id === 'falcon' && (!state.flags.isMorning || (state.flags.rescuedFalcon && !state.flags.returnedFalcon))) continue;
     const drawX = npc.id === 'falcon' && state.flags.returnedFalcon ? -124 : npc.x;
     const drawY = npc.id === 'falcon' && state.flags.returnedFalcon ? 416 : npc.y;
@@ -227,6 +237,9 @@ export function renderWorld(
   // Full cutaway overview room labels (only for discovered rooms; '?' for hidden ones)
   if (state.showFullCutaway) {
     drawCutawayLabels(ctx, state.flags, state.roomFacadeAlpha);
+    if (state.flags.hasSpyglass) {
+      drawSpyglassMarkers(ctx, state.collectedHistoryIds, state.collectedGroatIds, state.time);
+    }
   }
 
   ctx.restore();
@@ -870,6 +883,26 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x + 33, d.y + 25, 20, 5, '#697282');
         break;
       }
+      case 'merchant_stall': {
+        // Pedlar Bess's colorful Tudor Trading Post stall
+        const sw = d.w ?? 42;
+        const sh = d.h ?? 48;
+        // Wooden support posts & counter
+        px(ctx, d.x + 2, d.y + 12, 4, sh - 12, '#5e3a22');
+        px(ctx, d.x + sw - 6, d.y + 12, 4, sh - 12, '#5e3a22');
+        px(ctx, d.x, d.y + sh - 16, sw, 16, '#6e4527');
+        px(ctx, d.x, d.y + sh - 16, sw, 3, '#9c6840');
+        // Striped emerald & gold Tudor market awning
+        for (let sx = 0; sx < sw; sx += 7) {
+          px(ctx, d.x + sx, d.y + 4, 7, 10, (sx / 7) % 2 === 0 ? '#2b6b4c' : '#e3ad3b');
+        }
+        px(ctx, d.x - 2, d.y + 13, sw + 4, 2, '#1c1218');
+        // Tiny wares on counter (satchel, boots, spyglass)
+        px(ctx, d.x + 6, d.y + sh - 21, 7, 5, '#7a482c');
+        px(ctx, d.x + 17, d.y + sh - 20, 6, 4, '#f5c851');
+        px(ctx, d.x + 28, d.y + sh - 21, 7, 5, '#3b5882');
+        break;
+      }
       case 'mews': {
         // Tudor Half-Timbered Falconer's Mews Lodge
         const mw = d.w ?? 112;
@@ -1287,6 +1320,17 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 3, h.y + 4 + bob, 10, 8, '#d4e2f2');
       px(ctx, h.x + 5, h.y + 6 + bob, 6, 4, '#2b4d82');
       px(ctx, h.x + 7, h.y + 2 + bob, 3, 3, glint);
+    } else if (h.id === 'yew_branch') {
+      px(ctx, h.x + 2, h.y + 6 + bob, 12, 5, '#1a1118');
+      px(ctx, h.x + 3, h.y + 7 + bob, 10, 3, '#7a4b2a');
+      px(ctx, h.x + 9, h.y + 3 + bob, 5, 5, '#3d8a4b');
+      px(ctx, h.x + 11, h.y + 2 + bob, 3, 3, '#63bf70');
+    } else if (h.id === 'avon_medallion') {
+      const glint = Math.sin(time * 8) > 0 ? '#ffffff' : '#f5c851';
+      px(ctx, h.x + 2, h.y + 2 + bob, 12, 12, '#1a1118');
+      px(ctx, h.x + 3, h.y + 3 + bob, 10, 10, '#e3ad3b');
+      px(ctx, h.x + 5, h.y + 5 + bob, 6, 6, '#f7d265');
+      px(ctx, h.x + 7, h.y + 6 + bob, 2, 2, glint);
     }
   }
 }
@@ -1493,6 +1537,71 @@ function drawHistoryScrolls(
   }
 }
 
+function drawSilverGroats(
+  ctx: CanvasRenderingContext2D,
+  collected: Set<string>,
+  time: number
+): void {
+  for (const g of SILVER_GROATS) {
+    if (collected.has(g.id)) continue;
+    const bob = Math.round(Math.sin(time * 5 + g.x * 0.08) * 2);
+    const gx = g.x;
+    const gy = g.y + bob;
+    const glint = Math.sin(time * 7 + g.x) > 0.4 ? '#ffffff' : '#d8e6f5';
+    px(ctx, gx + 1, gy + 1, 8, 8, '#1a1118');
+    px(ctx, gx + 2, gy + 2, 6, 6, '#b8c8db');
+    px(ctx, gx + 3, gy + 3, 4, 4, '#e6f0fa');
+    px(ctx, gx + 4, gy + 3, 2, 2, glint);
+  }
+}
+
+function drawSlingshotTargets(
+  ctx: CanvasRenderingContext2D,
+  flags: GameFlags,
+  time: number
+): void {
+  for (const t of SLINGSHOT_TARGETS) {
+    if (flags[t.flag]) continue;
+    const sway = Math.round(Math.sin(time * 3.2 + t.x * 0.05) * 2);
+    const tx = t.x + sway;
+    const ty = t.y;
+    // Hanging rope from above
+    px(ctx, tx + 8, ty - 16, 2, 16, '#8a623c');
+    // Concentric red & gold hanging slingshot target
+    px(ctx, tx + 1, ty + 1, 16, 16, '#1a1118');
+    px(ctx, tx + 2, ty + 2, 14, 14, '#f2e8cf');
+    px(ctx, tx + 4, ty + 4, 10, 10, '#c9303e');
+    px(ctx, tx + 7, ty + 7, 4, 4, '#f5c851');
+  }
+}
+
+function drawPebbles(ctx: CanvasRenderingContext2D, pebbles: PebbleProjectile[]): void {
+  for (const p of pebbles) {
+    px(ctx, p.x - 2, p.y - 2, 5, 5, '#1a1118');
+    px(ctx, p.x - 1, p.y - 1, 3, 3, '#d9e3f0');
+  }
+}
+
+function drawSpyglassMarkers(
+  ctx: CanvasRenderingContext2D,
+  collectedHistory: Set<string>,
+  collectedGroats: Set<string>,
+  time: number
+): void {
+  const pulse = 0.55 + Math.sin(time * 6) * 0.35;
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  for (const g of SILVER_GROATS) {
+    if (collectedGroats.has(g.id)) continue;
+    px(ctx, g.x - 2, g.y - 2, 14, 14, '#5ce1e6');
+  }
+  for (const c of HISTORY_CARDS) {
+    if (collectedHistory.has(c.id)) continue;
+    px(ctx, c.x - 2, c.y - 2, 16, 16, '#f5c851');
+  }
+  ctx.restore();
+}
+
 const NPC_CHATTER: Record<string, string> = {
   martha: 'Mind the stew!',
   raven: '*Caw! Shiny!*',
@@ -1505,6 +1614,7 @@ const NPC_CHATTER: Record<string, string> = {
   queen: 'Splendid Warwick Castle!',
   falconer: 'Where did Aurora fly?!',
   falcon: '*Skreee!*',
+  pedlar: 'Fine wares to trade!',
 };
 
 function drawNpcChatter(

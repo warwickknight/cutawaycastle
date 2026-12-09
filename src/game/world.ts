@@ -1,4 +1,4 @@
-import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, Staircase } from './types';
+import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase } from './types';
 
 export const WORLD_MIN_X = -380;
 export const WORLD_WIDTH = 2140;
@@ -229,7 +229,8 @@ export const ROOMS: RoomDef[] = [
     ambientLight: 'rgba(255, 235, 160, 0.08)',
     torches: [],
     decor: [
-      { kind: 'forge', x: 1132, y: 400, w: 46, h: 40 },
+      { kind: 'merchant_stall', x: 1098, y: 392, w: 42, h: 48 },
+      { kind: 'forge', x: 1146, y: 400, w: 46, h: 40 },
       { kind: 'pavilion', x: 1226, y: 368, w: 86, h: 72 },
       { kind: 'banner', x: 1364, y: 382, color: '#a82834' },
     ],
@@ -732,6 +733,16 @@ export const INITIAL_NPCS: NPC[] = [
     facing: -1,
     roomId: 'island',
   },
+  {
+    id: 'pedlar',
+    name: 'Pedlar Bess',
+    role: 'Traveling Tudor Trader',
+    sprite: 'pedlar',
+    x: 1122,
+    y: 440,
+    facing: 1,
+    roomId: 'bailey',
+  },
 ];
 
 export const HOTSPOTS: Hotspot[] = [
@@ -1008,6 +1019,83 @@ export const HOTSPOTS: Hotspot[] = [
     kind: 'lever',
     icon: '⛵',
     hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'yew_branch',
+    label: 'Seasoned Yew Branch',
+    x: 2066,
+    y: 342,
+    w: 16,
+    h: 16,
+    roomId: 'island',
+    kind: 'item',
+    icon: '🌿',
+    hiddenUntilFlag: 'isMorning',
+    removedWhenFlag: 'foundYewBranch',
+  },
+  {
+    id: 'avon_medallion',
+    label: 'Ancient Avon Medallion',
+    x: 2046,
+    y: 422,
+    w: 16,
+    h: 16,
+    roomId: 'island',
+    kind: 'item',
+    icon: '🏅',
+    hiddenUntilFlag: 'hitIslandTarget',
+    removedWhenFlag: 'foundAvonMedallion',
+  },
+];
+
+export const SILVER_GROATS: SilverGroat[] = [
+  { id: 'groat_hall', x: 586, y: 248, roomId: 'great_hall' },
+  { id: 'groat_solar', x: 492, y: 184, roomId: 'solar' },
+  { id: 'groat_armoury', x: 268, y: 252, roomId: 'armoury' },
+  { id: 'groat_kitchen', x: 494, y: 372, roomId: 'kitchens' },
+  { id: 'groat_courtyard', x: 822, y: 372, roomId: 'courtyard' },
+  { id: 'groat_barbican', x: 944, y: 252, roomId: 'barbican' },
+  { id: 'groat_battlements', x: 218, y: 158, roomId: 'battlements' },
+  { id: 'groat_west_1', x: -66, y: 398, roomId: 'west_grounds' },
+  { id: 'groat_west_2', x: -242, y: 342, roomId: 'west_grounds' },
+  { id: 'groat_bailey', x: 1210, y: 398, roomId: 'bailey' },
+  { id: 'groat_mill', x: 1554, y: 370, roomId: 'mill' },
+  { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
+];
+
+export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
+  {
+    id: 'target_west',
+    label: 'Mews Bell-Rope Target',
+    x: -292,
+    y: 296,
+    w: 18,
+    h: 18,
+    roomId: 'west_grounds',
+    flag: 'hitWestTarget',
+    rewardText: 'CLANG! Knocked down a hidden pouch of +3 Silver Groats! 🪙',
+  },
+  {
+    id: 'target_bailey',
+    label: 'Pavilion Pennant Target',
+    x: 1262,
+    y: 312,
+    w: 18,
+    h: 18,
+    roomId: 'bailey',
+    flag: 'hitBaileyTarget',
+    rewardText: 'SMACK! Knocked down +3 Bonus Silver Groats from the Pavilion! 🪙',
+  },
+  {
+    id: 'target_island',
+    label: 'Willow Bough Relic Nest',
+    x: 2044,
+    y: 292,
+    w: 18,
+    h: 18,
+    roomId: 'island',
+    flag: 'hitIslandTarget',
+    rewardText: 'THWACK! An Ancient Avon Medallion tumbled out of the willow onto the grass below! 🏅',
   },
 ];
 

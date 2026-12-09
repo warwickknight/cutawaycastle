@@ -1,4 +1,4 @@
-export type ControlName = 'left' | 'right' | 'up' | 'down' | 'jump' | 'interact';
+export type ControlName = 'left' | 'right' | 'up' | 'down' | 'jump' | 'interact' | 'shoot';
 
 export class InputManager {
   private held: Record<ControlName, boolean> = {
@@ -8,6 +8,7 @@ export class InputManager {
     down: false,
     jump: false,
     interact: false,
+    shoot: false,
   };
 
   private prev: Record<ControlName, boolean> = {
@@ -17,6 +18,7 @@ export class InputManager {
     down: false,
     jump: false,
     interact: false,
+    shoot: false,
   };
 
   private keyHeld = new Set<string>();
@@ -27,6 +29,7 @@ export class InputManager {
     down: false,
     jump: false,
     interact: false,
+    shoot: false,
   };
 
   // Virtual thumb-joystick normalized vector (-1..1)
@@ -217,6 +220,8 @@ export class InputManager {
       this.touchHeld.jump || this.keyHeld.has('Space') || this.keyHeld.has('KeyZ');
     this.held.interact =
       this.touchHeld.interact || this.keyHeld.has('KeyE') || this.keyHeld.has('Enter');
+    this.held.shoot =
+      this.touchHeld.shoot || this.keyHeld.has('KeyF') || this.keyHeld.has('KeyX');
   }
 
   public isDown(ctrl: ControlName): boolean {

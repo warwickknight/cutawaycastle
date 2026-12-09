@@ -138,6 +138,9 @@ export function drawCharacter(
     case 'falconer':
       drawFalconer(ctx, bob);
       break;
+    case 'pedlar':
+      drawPedlar(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -765,6 +768,32 @@ function drawFalconer(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, -8, -46 + bob, 16, 3, '#4f2c1d');
   px(ctx, -5, -49 + bob, 10, 3, '#693c28');
   px(ctx, 4, -52 + bob, 3, 6, '#f7f4ec');
+}
+
+function drawPedlar(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Pedlar's overflowing wicker pack on back
+  px(ctx, -14, -32 + bob, 9, 18, OUT);
+  px(ctx, -13, -31 + bob, 7, 16, '#9c6838');
+  px(ctx, -12, -34 + bob, 5, 4, '#f5c851'); // glinting wares poking out
+
+  // Plum & saffron traveling dress & apron
+  px(ctx, -10, -24 + bob, 20, 24, OUT);
+  px(ctx, -9, -23 + bob, 18, 22, '#6e2e5c'); // plum skirt
+  px(ctx, -5, -21 + bob, 10, 19, '#e3ad3b'); // saffron apron
+  px(ctx, -9, -32 + bob, 18, 11, OUT);
+  px(ctx, -8, -31 + bob, 16, 9, '#873b71');
+  px(ctx, -4, -31 + bob, 8, 9, '#f2e6d0');  // shawl
+
+  // Head & friendly smile
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#f2c49b');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+  px(ctx, 1, -35 + bob, 3, 1, '#b8685c');
+
+  // Cream Tudor coif & green merchant hat
+  px(ctx, -7, -45 + bob, 14, 4, '#f5eedc');
+  px(ctx, -9, -48 + bob, 18, 4, OUT);
+  px(ctx, -8, -47 + bob, 16, 2, '#2d6b4e');
 }
 
 function drawFalcon(ctx: CanvasRenderingContext2D, time: number): void {

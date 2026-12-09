@@ -40,6 +40,10 @@
           </div>
         </div>
         <div class="hud-right">
+          <div id="groat-pill" class="hud-btn groat-pill" title="Tudor Silver Groats (Trade with Pedlar Bess)">
+            <span class="btn-icon">🪙</span>
+            <span id="groat-count" class="count-badge">0</span>
+          </div>
           <button id="btn-journal" class="hud-btn" title="Clue Journal (J)">
             <span class="btn-icon">📜</span>
             <span class="btn-label">Clues</span>
@@ -174,6 +178,23 @@
         </div>
       </div>
 
+      <!-- Pedlar Bess's Tudor Trading Post Modal -->
+      <div id="shop-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel shop-box">
+          <div class="modal-title-row">
+            <h2>Pedlar Bess's Trading Post</h2>
+            <button id="shop-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <div class="shop-purse">
+            Your Purse: <strong id="shop-groats">🪙 0 Groats</strong>
+          </div>
+          <div id="shop-list" class="shop-list"></div>
+          <div class="journal-footer">
+            Tip: Collect 🪙 Silver Groats around the castle &amp; grounds, and bring rare finds from Avon Willow Island!
+          </div>
+        </div>
+      </div>
+
       <!-- Clue & History Journal Modal -->
       <div id="journal-overlay" class="hidden" role="dialog" aria-modal="true">
         <div class="modal-box pixel-panel journal-box">
@@ -267,6 +288,9 @@
           </div>
         </div>
         <div class="touch-right">
+          <button id="btn-sling" class="touch-btn action-sling hidden" data-control="shoot" aria-label="Shoot Slingshot">
+            <span class="action-key">SLING</span>
+          </button>
           <button class="touch-btn action-interact" data-control="interact" aria-label="Interact">
             <span class="action-key">ACT</span>
           </button>
@@ -277,7 +301,7 @@
       </div>
 
       <!-- Subtle Build Version Tag (tap to hard-refresh latest build) -->
-      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.7.1 · ↻</button>
+      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.8.0 · ↻</button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

@@ -111,6 +111,7 @@ export interface StoryContext {
   toast: (msg: string) => void;
   triggerVictory: () => void;
   openArchery?: () => void;
+  openShop?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
 }
 
@@ -199,6 +200,42 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🦅',
     description: "Queen Elizabeth I's rare snowy-white gyrfalcon, rescued from Avon Willow Island!",
   },
+  yew_branch: {
+    id: 'yew_branch',
+    name: 'Seasoned Yew Branch',
+    icon: '🌿',
+    description: 'Springy Warwickshire yew wood from Avon Willow Island — ideal for crafting a Tudor Slingshot!',
+  },
+  explorer_satchel: {
+    id: 'explorer_satchel',
+    name: "Explorer's Satchel",
+    icon: '🎒',
+    description: 'Sturdy leather field bag for carrying trade wares, pebbles & treasures.',
+  },
+  slingshot: {
+    id: 'slingshot',
+    name: 'Tudor Yew Slingshot',
+    icon: '🎯',
+    description: 'Press F (or tap SLING) to shoot river pebbles at high targets & bells! Hold Up to aim high.',
+  },
+  climbing_boots: {
+    id: 'climbing_boots',
+    name: 'Sturdy Climbing Boots',
+    icon: '🥾',
+    description: 'Boosts Pip’s jump height & running speed for reaching the highest castle beams!',
+  },
+  avon_medallion: {
+    id: 'avon_medallion',
+    name: 'Ancient Avon Medallion',
+    icon: '🏅',
+    description: 'A medieval golden medallion knocked from the Willow Island boughs — Pedlar Bess will trade handsomely for it!',
+  },
+  spyglass: {
+    id: 'spyglass',
+    name: 'Royal Brass Spyglass',
+    icon: '🔭',
+    description: 'Reveals all remaining Silver Groats & History Scrolls on the Full Cutaway Map (M)!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -251,6 +288,15 @@ export function createInitialFlags(): GameFlags {
     foundFalconLure: false,
     rescuedFalcon: false,
     returnedFalcon: false,
+    foundYewBranch: false,
+    hasSatchel: false,
+    hasSlingshot: false,
+    hasClimbingBoots: false,
+    hasSpyglass: false,
+    hitWestTarget: false,
+    hitBaileyTarget: false,
+    hitIslandTarget: false,
+    foundAvonMedallion: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -1003,6 +1049,22 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'falcon',
         text: '*SKREEE!* The snowy-white gyrfalcon flutters nervously high in the weeping willow. She won’t come down without Falconer Aldous’s Silver Falconry Lure from the West Rose Gardens!',
         choices: [{ label: "I'll fetch the Silver Lure from the West Mews!" }],
+      };
+    }
+
+    case 'pedlar': {
+      return {
+        speaker: 'Pedlar Bess',
+        role: 'Traveling Tudor Trader',
+        sprite: 'pedlar',
+        text: 'Step right up, young Pip! I’ve traveled from Stratford with fine explorer’s gear — a Leather Satchel, Climbing Boots, and I can craft a real Tudor Yew Slingshot if you bring me a Seasoned Yew Branch from Avon Willow Island! Collect Silver Groats (🪙) around the castle to trade!',
+        choices: [
+          {
+            label: 'Open Tudor Trading Post 🎒',
+            action: () => ctx.openShop?.(),
+          },
+          { label: "I'll gather more Silver Groats first!" },
+        ],
       };
     }
 

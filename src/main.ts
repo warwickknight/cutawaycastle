@@ -11,6 +11,7 @@ const roomNameEl = document.getElementById('room-name')!;
 const objectiveTextEl = document.getElementById('objective-text')!;
 const inventoryBarEl = document.getElementById('inventory-bar')!;
 const clueCountEl = document.getElementById('clue-count')!;
+const groatCountEl = document.getElementById('groat-count')!;
 const toastContainerEl = document.getElementById('toast-container')!;
 
 const titleOverlay = document.getElementById('title-overlay')!;
@@ -50,6 +51,12 @@ const archeryBestEl = document.getElementById('archery-best')!;
 const archeryFeedback = document.getElementById('archery-feedback')!;
 const archeryShootBtn = document.getElementById('archery-shoot')!;
 const archeryRetryBtn = document.getElementById('archery-retry')!;
+
+const shopOverlay = document.getElementById('shop-overlay')!;
+const shopClose = document.getElementById('shop-close')!;
+const shopGroatsEl = document.getElementById('shop-groats')!;
+const shopListEl = document.getElementById('shop-list')!;
+const btnSling = document.getElementById('btn-sling')!;
 
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
@@ -141,6 +148,7 @@ function closeAllModals(): void {
   cipherOverlay.classList.add('hidden');
   fuseOverlay.classList.add('hidden');
   archeryOverlay.classList.add('hidden');
+  shopOverlay.classList.add('hidden');
   stopArcheryLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
@@ -148,6 +156,79 @@ function closeAllModals(): void {
   if (titleOverlay.classList.contains('hidden')) {
     engine.setPaused(false);
   }
+}
+
+function renderShopModal(): void {
+  shopGroatsEl.textContent = `🪙 ${engine.groats} Groats`;
+  shopListEl.innerHTML = '';
+  const hasYew = engine.inventory.some((i) => i.id === 'yew_branch');
+  const hasMedallion = engine.inventory.some((i) => i.id === 'avon_medallion');
+
+  const offers: Array<{
+    id: 'satchel' | 'slingshot' | 'boots' | 'spyglass';
+    title: string;
+    desc: string;
+    cost: string;
+    owned: boolean;
+    canBuy: boolean;
+  }> = [
+    {
+      id: 'satchel',
+      title: "🎒 Explorer's Leather Satchel",
+      desc: 'Sturdy field bag for carrying trade wares, pebbles & treasures.',
+      cost: 'Cost: 🪙 4 Groats',
+      owned: engine.flags.hasSatchel,
+      canBuy: engine.groats >= 4,
+    },
+    {
+      id: 'slingshot',
+      title: '🎯 Tudor Yew Slingshot',
+      desc: 'Shoot river pebbles (F / SLING) to hit high targets & bells! Hold Up to aim high.',
+      cost: 'Trade: 🪙 4 Groats + 🌿 Yew Branch (Willow Island)',
+      owned: engine.flags.hasSlingshot,
+      canBuy: engine.groats >= 4 && hasYew,
+    },
+    {
+      id: 'boots',
+      title: '🥾 Sturdy Climbing Boots',
+      desc: 'Boosts jump height & running speed for reaching high rafters & hills.',
+      cost: 'Cost: 🪙 6 Groats',
+      owned: engine.flags.hasClimbingBoots,
+      canBuy: engine.groats >= 6,
+    },
+    {
+      id: 'spyglass',
+      title: '🔭 Royal Brass Spyglass',
+      desc: 'Reveals every remaining 🪙 Groat & 🏛️ History Scroll on the Cutaway Map (M)!',
+      cost: 'Trade: 🏅 Ancient Avon Medallion (shoot Willow Island nest)',
+      owned: engine.flags.hasSpyglass,
+      canBuy: hasMedallion,
+    },
+  ];
+
+  for (const offer of offers) {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    const btn = document.createElement('button');
+    btn.className = `shop-buy-btn${offer.owned ? ' owned' : ''}`;
+    btn.textContent = offer.owned ? 'OWNED ✓' : 'TRADE';
+    btn.disabled = offer.owned || !offer.canBuy;
+    btn.addEventListener('click', () => {
+      if (engine.buyOrTradeItem(offer.id)) {
+        renderShopModal();
+      }
+    });
+    row.innerHTML = `<div class="shop-item-info"><div class="shop-item-title">${offer.title}</div><div class="shop-item-desc">${offer.desc}</div><div class="shop-item-cost">${offer.cost}</div></div>`;
+    row.appendChild(btn);
+    shopListEl.appendChild(row);
+  }
+}
+
+function openShopModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  renderShopModal();
+  shopOverlay.classList.remove('hidden');
 }
 
 // ---- Royal Tudor Archery Tournament Mini-Game ----
@@ -449,7 +530,8 @@ function openDialogue(node: DialogueNode): void {
         dialogueOverlay.classList.add('hidden');
         if (
           victoryOverlay.classList.contains('hidden') &&
-          archeryOverlay.classList.contains('hidden')
+          archeryOverlay.classList.contains('hidden') &&
+          shopOverlay.classList.contains('hidden')
         ) {
           engine.setPaused(false);
         }
@@ -471,6 +553,12 @@ const engine = new GameEngine(canvas, {
   onInventoryChange: renderInventory,
   onCluesChange: renderJournal,
   onHistoryChange: renderHistoryCards,
+  onGroatsChange: (count) => {
+    groatCountEl.textContent = String(count);
+  },
+  onGearChange: (hasSlingshot) => {
+    btnSling.classList.toggle('hidden', !hasSlingshot);
+  },
   onOpenDialogue: openDialogue,
   onOpenCipher: () => {
     engine.setPaused(true);
@@ -486,6 +574,7 @@ const engine = new GameEngine(canvas, {
     fuseOverlay.classList.remove('hidden');
   },
   onOpenArchery: openArcheryModal,
+  onOpenShop: openShopModal,
   onOpenDawn: () => {
     engine.setPaused(true);
     dawnOverlay.classList.remove('hidden');
@@ -710,6 +799,7 @@ dialogueClose.addEventListener('click', closeAllModals);
 cipherClose.addEventListener('click', closeAllModals);
 fuseClose.addEventListener('click', closeAllModals);
 archeryClose.addEventListener('click', closeAllModals);
+shopClose.addEventListener('click', closeAllModals);
 archeryShootBtn.addEventListener('click', shootArcheryArrow);
 archeryRetryBtn.addEventListener('click', () => {
   sfx.talk();

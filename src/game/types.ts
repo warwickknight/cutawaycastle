@@ -104,7 +104,8 @@ export interface RoomDef {
       | 'mews'
       | 'rose_arbour'
       | 'willow'
-      | 'ruin_arch';
+      | 'ruin_arch'
+      | 'merchant_stall';
     x: number;
     y: number;
     w?: number;
@@ -133,7 +134,8 @@ export type SpriteId =
   | 'queen'
   | 'archer'
   | 'falconer'
-  | 'falcon';
+  | 'falcon'
+  | 'pedlar';
 
 export interface NPC {
   id: string;
@@ -184,6 +186,33 @@ export interface HistoryCard {
   x: number;
   y: number;
   roomId: RoomId;
+}
+
+export interface SilverGroat {
+  id: string;
+  x: number;
+  y: number;
+  roomId: RoomId;
+}
+
+export interface SlingshotTarget {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  roomId: RoomId;
+  flag: keyof GameFlags;
+  rewardText: string;
+}
+
+export interface PebbleProjectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
 }
 
 export interface DialogueChoice {
@@ -276,6 +305,15 @@ export interface GameFlags {
   foundFalconLure: boolean;
   rescuedFalcon: boolean;
   returnedFalcon: boolean;
+  foundYewBranch: boolean;
+  hasSatchel: boolean;
+  hasSlingshot: boolean;
+  hasClimbingBoots: boolean;
+  hasSpyglass: boolean;
+  hitWestTarget: boolean;
+  hitBaileyTarget: boolean;
+  hitIslandTarget: boolean;
+  foundAvonMedallion: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

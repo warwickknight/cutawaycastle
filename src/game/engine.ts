@@ -20,6 +20,7 @@ import {
   Hotspot,
   InventoryItem,
   NPC,
+  PebbleProjectile,
   PlayerState,
   PushCrate,
   RoomId,
@@ -32,6 +33,8 @@ import {
   PLATFORMS,
   PRESSURE_PLATES,
   ROOMS,
+  SILVER_GROATS,
+  SLINGSHOT_TARGETS,
   STAIRCASES,
   WORLD_HEIGHT,
   WORLD_MIN_X,
@@ -53,6 +56,8 @@ interface SavedGameData {
   inventoryIds: string[];
   clues: Clue[];
   collectedHistoryIds: string[];
+  collectedGroatIds?: string[];
+  groats?: number;
   discoveredRooms: RoomId[];
   cratePositions: Array<{ id: string; x: number }>;
 }
@@ -63,10 +68,13 @@ export interface EngineCallbacks {
   onInventoryChange: (items: InventoryItem[]) => void;
   onCluesChange: (clues: Clue[]) => void;
   onHistoryChange: (cards: HistoryCard[]) => void;
+  onGroatsChange: (count: number) => void;
+  onGearChange: (hasSlingshot: boolean) => void;
   onOpenDialogue: (node: DialogueNode) => void;
   onOpenCipher: () => void;
   onOpenFusePuzzle: () => void;
   onOpenArchery: () => void;
+  onOpenShop: () => void;
   onOpenDawn: () => void;
   onToast: (msg: string) => void;
   onVictory: () => void;
@@ -86,6 +94,9 @@ export class GameEngine {
   public inventory: InventoryItem[] = [];
   public clues: Clue[] = [];
   public collectedHistoryIds = new Set<string>();
+  public collectedGroatIds = new Set<string>();
+  public groats = 0;
+  public pebbles: PebbleProjectile[] = [];
   public fireworks: Firework[] = [];
 
   private time = 0;
@@ -96,6 +107,7 @@ export class GameEngine {
   private lastObjective = '';
   private fireworkTimer = 0;
   private dropThroughTimer = 0;
+  private shootCooldown = 0;
   private bookcaseSlide = 0;
   private boatX = 1680;
   private boatCrossing: {
@@ -212,6 +224,9 @@ export class GameEngine {
     this.inventory = [];
     this.clues = [];
     this.collectedHistoryIds = new Set<string>();
+    this.collectedGroatIds = new Set<string>();
+    this.groats = 0;
+    this.pebbles = [];
     this.fireworks = [];
     this.showFullCutaway = false;
     this.discoveredRooms = new Set<RoomId>(['great_hall']);
@@ -264,6 +279,8 @@ export class GameEngine {
         inventoryIds: this.inventory.map((i) => i.id),
         clues: this.clues,
         collectedHistoryIds: Array.from(this.collectedHistoryIds),
+        collectedGroatIds: Array.from(this.collectedGroatIds),
+        groats: this.groats,
         discoveredRooms: Array.from(this.discoveredRooms),
         cratePositions: this.crates.map((c) => ({ id: c.id, x: c.x })),
       };
@@ -302,6 +319,9 @@ export class GameEngine {
         .filter((item): item is InventoryItem => Boolean(item));
       this.clues = Array.isArray(data.clues) ? data.clues : [];
       this.collectedHistoryIds = new Set(data.collectedHistoryIds ?? []);
+      this.collectedGroatIds = new Set(data.collectedGroatIds ?? []);
+      this.groats = typeof data.groats === 'number' ? data.groats : 0;
+      this.pebbles = [];
       this.discoveredRooms = new Set(data.discoveredRooms ?? ['great_hall']);
       if (this.flags.isMorning) {
         this.discoveredRooms.add('bailey');
@@ -358,6 +378,7 @@ export class GameEngine {
       if (npc.id === 'queen' && !this.flags.day2Complete) continue;
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
+      if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'falcon' && (!this.flags.isMorning || (this.flags.rescuedFalcon && !this.flags.returnedFalcon))) continue;
       const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
       const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
@@ -461,6 +482,8 @@ export class GameEngine {
       this.updatePlayer(dt);
       this.updatePressurePlates();
       this.checkHistoryScrollPickups();
+      this.checkGroatPickups();
+      this.updatePebbles(dt);
     }
     if (this.flags.bookcaseOpened && this.bookcaseSlide < 1) {
       this.bookcaseSlide = Math.min(1, this.bookcaseSlide + dt * 2.2);
@@ -682,7 +705,8 @@ export class GameEngine {
     p.crouching = p.onGround && down && !p.onStairs;
 
     // Horizontal movement (stealthier speed while crouching!)
-    const speed = p.crouching ? MOVE_SPEED * 0.52 : MOVE_SPEED;
+    const baseSpeed = this.flags.hasClimbingBoots ? MOVE_SPEED * 1.16 : MOVE_SPEED;
+    const speed = p.crouching ? baseSpeed * 0.52 : baseSpeed;
     let targetVx = 0;
     if (left) {
       targetVx = -speed;
@@ -703,7 +727,7 @@ export class GameEngine {
 
     // Execute buffered jump
     if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0) {
-      p.vy = JUMP_VELOCITY;
+      p.vy = this.flags.hasClimbingBoots ? JUMP_VELOCITY * 1.14 : JUMP_VELOCITY;
       p.onGround = false;
       p.coyoteTimer = 0;
       p.jumpBufferTimer = 0;
@@ -831,6 +855,144 @@ export class GameEngine {
     }
   }
 
+  private checkGroatPickups(): void {
+    const p = this.player;
+    for (const g of SILVER_GROATS) {
+      if (this.collectedGroatIds.has(g.id)) continue;
+      if (this.aabbOverlap(p.x - 2, p.y - 2, p.w + 4, p.h + 4, g.x, g.y, 10, 10)) {
+        this.collectedGroatIds.add(g.id);
+        this.groats += 1;
+        sfx.pickup();
+        this.cb.onGroatsChange(this.groats);
+        this.cb.onToast(`Found a Tudor Silver Groat! (🪙 ${this.groats})`);
+        this.saveGame();
+      }
+    }
+  }
+
+  private updatePebbles(dt: number): void {
+    if (this.shootCooldown > 0) {
+      this.shootCooldown -= dt;
+    }
+
+    if (this.flags.hasSlingshot && this.input.justPressed('shoot') && this.shootCooldown <= 0) {
+      this.shootCooldown = 0.34;
+      const p = this.player;
+      const aimHigh = this.input.isDown('up');
+      this.pebbles.push({
+        x: p.x + p.w / 2 + p.facing * 6,
+        y: p.y + 6,
+        vx: p.facing * (aimHigh ? 195 : 265),
+        vy: aimHigh ? -210 : -118,
+        life: 1.6,
+      });
+      sfx.jump();
+    }
+
+    for (const peb of this.pebbles) {
+      peb.x += peb.vx * dt;
+      peb.vy += 290 * dt;
+      peb.y += peb.vy * dt;
+      peb.life -= dt;
+
+      // Hit Guy's Tower Watch Bell from afar!
+      if (this.aabbOverlap(peb.x - 3, peb.y - 3, 6, 6, 286, 118, 28, 28)) {
+        peb.life = 0;
+        this.flags.rangBell = true;
+        sfx.bell();
+        this.cb.onToast('BONG! Bullseye on the Warwick Watch Bell! 🔔🎯');
+        continue;
+      }
+
+      // Hit high Slingshot Targets!
+      for (const target of SLINGSHOT_TARGETS) {
+        if (this.flags[target.flag]) continue;
+        if (this.aabbOverlap(peb.x - 4, peb.y - 4, 8, 8, target.x - 3, target.y - 3, target.w + 6, target.h + 6)) {
+          peb.life = 0;
+          (this.flags[target.flag] as boolean) = true;
+          sfx.secret();
+          if (target.id === 'target_west' || target.id === 'target_bailey') {
+            this.groats += 3;
+            this.cb.onGroatsChange(this.groats);
+          }
+          this.cb.onToast(target.rewardText);
+          this.saveGame();
+          break;
+        }
+      }
+    }
+
+    this.pebbles = this.pebbles.filter((peb) => peb.life > 0 && peb.y < WORLD_HEIGHT);
+  }
+
+  public buyOrTradeItem(offerId: 'satchel' | 'slingshot' | 'boots' | 'spyglass'): boolean {
+    const ctx = this.makeStoryContext();
+    switch (offerId) {
+      case 'satchel': {
+        if (this.flags.hasSatchel || this.groats < 4) {
+          sfx.error();
+          return false;
+        }
+        this.groats -= 4;
+        this.flags.hasSatchel = true;
+        ctx.addItem(ITEMS.explorer_satchel);
+        this.cb.onGroatsChange(this.groats);
+        sfx.secret();
+        ctx.toast("Purchased Explorer's Leather Satchel! 🎒");
+        this.saveGame();
+        return true;
+      }
+      case 'slingshot': {
+        if (this.flags.hasSlingshot || this.groats < 4 || !ctx.hasItem('yew_branch')) {
+          sfx.error();
+          return false;
+        }
+        this.groats -= 4;
+        ctx.removeItem('yew_branch');
+        this.flags.hasSlingshot = true;
+        ctx.addItem(ITEMS.slingshot);
+        this.cb.onGroatsChange(this.groats);
+        this.cb.onGearChange(true);
+        sfx.fanfare();
+        ctx.toast('Crafted Tudor Yew Slingshot! Press F or tap SLING to shoot high targets! 🎯');
+        this.saveGame();
+        return true;
+      }
+      case 'boots': {
+        if (this.flags.hasClimbingBoots || this.groats < 6) {
+          sfx.error();
+          return false;
+        }
+        this.groats -= 6;
+        this.flags.hasClimbingBoots = true;
+        ctx.addItem(ITEMS.climbing_boots);
+        this.cb.onGroatsChange(this.groats);
+        sfx.secret();
+        ctx.toast('Equipped Sturdy Climbing Boots! Jump height & speed boosted! 🥾✨');
+        this.saveGame();
+        return true;
+      }
+      case 'spyglass': {
+        if (this.flags.hasSpyglass || !ctx.hasItem('avon_medallion')) {
+          sfx.error();
+          return false;
+        }
+        ctx.removeItem('avon_medallion');
+        this.flags.hasSpyglass = true;
+        ctx.addItem(ITEMS.spyglass);
+        ctx.addClue({
+          id: 'clue_spyglass_trade',
+          title: 'Master Trader of Warwick',
+          text: 'You traded the Ancient Avon Medallion to Pedlar Bess for her Royal Brass Spyglass! Open the Cutaway Map (M) to spot every remaining Groat & History Scroll.',
+        });
+        sfx.fanfare();
+        ctx.toast('Traded for Royal Brass Spyglass! Reveals all treasures on the Map (M)! 🔭');
+        this.saveGame();
+        return true;
+      }
+    }
+  }
+
   private updatePressurePlates(): void {
     for (const plate of PRESSURE_PLATES) {
       const wasPressed = Boolean(this.flags[plate.flag]);
@@ -878,6 +1040,7 @@ export class GameEngine {
       if (npc.id === 'queen' && !this.flags.day2Complete) continue;
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
+      if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'falcon' && (!this.flags.isMorning || (this.flags.rescuedFalcon && !this.flags.returnedFalcon))) continue;
       const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
       const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
@@ -948,6 +1111,9 @@ export class GameEngine {
       },
       openArchery: () => {
         this.cb.onOpenArchery();
+      },
+      openShop: () => {
+        this.cb.onOpenShop();
       },
       playSound: (kind) => sfx[kind](),
     };
@@ -1231,6 +1397,22 @@ export class GameEngine {
         ctx.toast('Sailing back across the River Avon to the Mill Wharf! ⛵');
         break;
       }
+
+      case 'yew_branch': {
+        this.flags.foundYewBranch = true;
+        ctx.addItem(ITEMS.yew_branch);
+        sfx.pickup();
+        ctx.toast('Found a Seasoned Yew Branch! Bring it to Pedlar Bess to craft a Slingshot! 🌿');
+        break;
+      }
+
+      case 'avon_medallion': {
+        this.flags.foundAvonMedallion = true;
+        ctx.addItem(ITEMS.avon_medallion);
+        sfx.secret();
+        ctx.toast('Found the Ancient Avon Medallion! Trade it with Pedlar Bess! 🏅');
+        break;
+      }
     }
   }
 
@@ -1407,6 +1589,8 @@ export class GameEngine {
     this.cb.onInventoryChange([...this.inventory]);
     this.cb.onCluesChange([...this.clues]);
     this.cb.onHistoryChange(HISTORY_CARDS.filter((c) => this.collectedHistoryIds.has(c.id)));
+    this.cb.onGroatsChange(this.groats);
+    this.cb.onGearChange(this.flags.hasSlingshot);
   }
 
   private render(): void {
@@ -1418,6 +1602,8 @@ export class GameEngine {
       crates: this.crates,
       flags: this.flags,
       collectedHistoryIds: this.collectedHistoryIds,
+      collectedGroatIds: this.collectedGroatIds,
+      pebbles: this.pebbles,
       bookcaseSlide: this.bookcaseSlide,
       time: this.time,
       cameraX: this.cameraX,
