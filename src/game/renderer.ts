@@ -321,8 +321,8 @@ export function renderWorld(
     });
   }
 
-  // Subtle staircase prompt hint if Pip is standing at bottom/top of stairs
-  if (!state.player.onStairs && !state.showFullCutaway) {
+  // Subtle staircase prompt hint if Pip is standing at bottom/top of stairs (only inside Castle!)
+  if (!state.player.onStairs && !state.showFullCutaway && !state.onForecourt) {
     drawStairHint(ctx, state.player, state.time);
   }
 
@@ -1716,6 +1716,73 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 2, h.y + 6 + bob, 16, 8, '#1a1118');
       px(ctx, h.x + 3, h.y + 7 + bob, 14, 6, '#e3ad3b');
       px(ctx, h.x + 13, h.y + 5 + bob, 5, 10, '#f7d265');
+    } else if (h.id === 'farm_eggs') {
+      // Woven wicker basket brimming with speckled fresh farm eggs!
+      px(ctx, h.x + 2, h.y + 8, 16, 10, '#1a1118');
+      px(ctx, h.x + 3, h.y + 9, 14, 8, '#a66b38');
+      px(ctx, h.x + 4, h.y + 11, 12, 2, '#7d4d24');
+      px(ctx, h.x + 4, h.y + 4 + bob * 0.5, 5, 6, '#f7f1e1');
+      px(ctx, h.x + 10, h.y + 3 + bob * 0.5, 5, 6, '#ebd9b4');
+      px(ctx, h.x + 7, h.y + 5 + bob * 0.5, 5, 5, '#ffffff');
+    } else if (h.id === 'dragon_sail') {
+      // Rolled crimson silk Dragon Sail with golden Tudor emblem!
+      const glow = 0.25 + Math.sin(time * 5) * 0.1;
+      ctx.fillStyle = `rgba(255, 200, 100, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(h.x + 9, h.y + 8 + bob, 12, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 1, h.y + 2 + bob, 16, 13, '#1a1118');
+      px(ctx, h.x + 2, h.y + 3 + bob, 14, 11, '#a82234');
+      px(ctx, h.x + 4, h.y + 5 + bob, 10, 7, '#c93042');
+      px(ctx, h.x + 6, h.y + 6 + bob, 6, 5, '#f5c851');
+    } else if (h.id === 'dragon_lantern') {
+      // Glowing Brass Dragon Lantern atop Warwick Market Cross!
+      const glow = 0.32 + Math.sin(time * 7) * 0.12;
+      ctx.fillStyle = `rgba(255, 224, 110, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(h.x + 9, h.y + 9 + bob, 14, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 5, h.y + 1 + bob, 8, 3, '#c79b42');
+      px(ctx, h.x + 3, h.y + 4 + bob, 12, 12, '#1a1118');
+      px(ctx, h.x + 4, h.y + 5 + bob, 10, 10, '#d9a441');
+      px(ctx, h.x + 6, h.y + 7 + bob, 6, 6, '#fff6bd');
+      px(ctx, h.x + 7, h.y + 8 + bob, 4, 4, '#ffffff');
+    } else if (h.id === 'guys_shield') {
+      // Gleaming medieval Shield Relic of Guy of Warwick in the upper sandstone grotto!
+      const glint = Math.sin(time * 7) > 0 ? '#ffffff' : '#f5c851';
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.28)';
+      ctx.beginPath();
+      ctx.arc(h.x + 9, h.y + 9 + bob, 13, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 2, h.y + 1 + bob, 14, 16, '#1a1118');
+      px(ctx, h.x + 3, h.y + 2 + bob, 12, 11, '#b5c4d8');
+      px(ctx, h.x + 5, h.y + 13 + bob, 8, 3, '#b5c4d8');
+      px(ctx, h.x + 4, h.y + 3 + bob, 10, 9, '#a82234');
+      px(ctx, h.x + 8, h.y + 3 + bob, 2, 11, '#f5c851');
+      px(ctx, h.x + 4, h.y + 7 + bob, 10, 2, '#f5c851');
+      px(ctx, h.x + 8, h.y + 4 + bob, 2, 2, glint);
+    } else if (h.id === 'forecourt_from_courtyard') {
+      // Visible Arched Stone Forecourt Gatehouse Portal in the Peacock Courtyard!
+      px(ctx, h.x - 4, h.y - 6, 38, 50, '#59504c');
+      px(ctx, h.x - 2, h.y - 4, 34, 48, '#756a64');
+      px(ctx, h.x + 3, h.y + 4, 24, 40, '#8cc8eb'); // bright sunlit sky outside!
+      px(ctx, h.x + 3, h.y + 30, 24, 14, '#4c8046'); // green forecourt lawn glimpse!
+      // Crimson & gold tournament pennant over the arch
+      const wave = Math.round(Math.sin(time * 4) * 1.5);
+      px(ctx, h.x + 8, h.y - 12, 14, 8, '#a82234');
+      px(ctx, h.x + 11 + wave, h.y - 10, 8, 4, '#f5c851');
+    } else if (h.id === 'forecourt_from_west' || h.id === 'forecourt_from_east') {
+      // Timber-framed Tudor Forecourt Entry Archway with tournament pennant!
+      px(ctx, h.x + 2, h.y, 5, 44, '#5e3a1f');
+      px(ctx, h.x + 25, h.y, 5, 44, '#5e3a1f');
+      px(ctx, h.x, h.y - 2, 32, 7, '#7a4b29');
+      px(ctx, h.x + 4, h.y + 5, 24, 5, '#a82234');
+      px(ctx, h.x + 10, h.y + 6, 12, 3, '#f5c851');
+    } else if (h.id === 'dance_floor') {
+      // Subtle glowing golden Tudor rose floor marker during the Masquerade Ball
+      const pulse = 0.25 + Math.sin(time * 5) * 0.12;
+      ctx.fillStyle = `rgba(245, 200, 81, ${pulse})`;
+      ctx.fillRect(h.x, h.y + 18, h.w, 6);
     }
   }
 }

@@ -733,8 +733,8 @@ export class GameEngine {
       this.dropThroughTimer -= dt;
     }
 
-    // Enter staircase first if Up or Down is pressed at a stair entry
-    if (!p.onStairs && (up || down)) {
+    // Enter staircase first if Up or Down is pressed at a stair entry (only inside Castle, never on Forecourt!)
+    if (!this.onForecourt && !p.onStairs && (up || down)) {
       const entry = this.findStaircaseToEnter(up, down);
       if (entry) {
         p.onStairs = true;
@@ -993,6 +993,13 @@ export class GameEngine {
           p.vy = 0;
         }
       }
+    }
+
+    // Safety clamp on Forecourt so Pip can never fall below the lawn
+    if (this.onForecourt && p.y + p.h > 442) {
+      p.y = 440 - p.h;
+      p.vy = 0;
+      p.onGround = true;
     }
 
     // Animation & footstep audio
