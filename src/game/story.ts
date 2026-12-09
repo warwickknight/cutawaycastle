@@ -181,6 +181,24 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 332,
     roomId: 'guys_cliffe',
   },
+  {
+    id: 'hist_stables',
+    title: 'Tudor Castle Stables & Ponies',
+    year: 'Warwick Stables · 1572',
+    fact: 'Noble castles like Warwick kept bustling stables right outside the curtain wall for warhorses, royal carriage teams, and nimble Tudor riding ponies — tended day and night by grooms and stablemasters!',
+    x: 238,
+    y: 342,
+    roomId: 'forecourt',
+  },
+  {
+    id: 'hist_grand_joust',
+    title: 'Elizabethan Grand Jousting Lists',
+    year: 'Royal Tournaments · 1572',
+    fact: 'During Queen Elizabeth I’s reign, jousting evolved into dazzling theatrical pageants in striped timber tilt-yards — knights rode along a central barrier aiming blunted lances at their rival’s shield to score points!',
+    x: 848,
+    y: 388,
+    roomId: 'forecourt',
+  },
 ];
 
 export interface StoryContext {
@@ -196,6 +214,7 @@ export interface StoryContext {
   openMarket?: () => void;
   openDance?: () => void;
   openTilting?: () => void;
+  openJoust?: () => void;
   startBallNight?: () => void;
   openFalconTraining?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
@@ -412,6 +431,30 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '⚔️',
     description: 'Polished mail sleeves, crimson Warwick tabard & plumed helm — equip anytime from Pip’s Bag!',
   },
+  stable_oats: {
+    id: 'stable_oats',
+    name: 'Sack of Sweet Oats',
+    icon: '🌾',
+    description: 'Fresh Warwickshire oats from the Royal Stables hayloft — Bramble the Pony’s favourite treat!',
+  },
+  stable_bridle: {
+    id: 'stable_bridle',
+    name: 'Tudor Leather Bridle',
+    icon: '🐴',
+    description: 'Soft stitched saddle bridle from the Royal Stables beam for learning to ride Bramble!',
+  },
+  pony_whistle: {
+    id: 'pony_whistle',
+    name: "Bramble's Pony Whistle",
+    icon: '🎺',
+    description: 'Press R (or tap RIDE) outdoors to mount & gallop on Bramble the Tudor Pony!',
+  },
+  joust_trophy: {
+    id: 'joust_trophy',
+    name: 'Grand Jousting Champion Cup',
+    icon: '🏆',
+    description: 'Won by defeating all 3 knights in Warwick Castle’s Forecourt Grand Jousting Arena!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -508,6 +551,11 @@ export function createInitialFlags(): GameFlags {
     hasRangerOutfit: false,
     hasKnightOutfit: false,
     equippedOutfit: 'default',
+    foundStableOats: false,
+    foundBridle: false,
+    hasPony: false,
+    wonGrandJoust: false,
+    joustBestScore: 0,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -1714,6 +1762,90 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
               ctx.toast('Not quite! Try again — Brother Cedric smiles patiently.');
             },
           },
+        ],
+      };
+    }
+
+    case 'stablemaster': {
+      if (flags.hasPony) {
+        return {
+          speaker: 'Stablemaster Hugh',
+          role: 'Master of the Royal Stables',
+          sprite: 'stablemaster',
+          text: 'Fine horsemanship, Pip! Press R (or tap RIDE 🐴) anywhere outdoors to saddle up and gallop on Bramble — and take him east to Sir Reginald’s Grand Jousting Arena right here on the Castle Forecourt!',
+          choices: [{ label: 'Giddy-up, Bramble! 🐴' }],
+        };
+      }
+      if (flags.foundStableOats && flags.foundBridle) {
+        return {
+          speaker: 'Stablemaster Hugh',
+          role: 'Master of the Royal Stables',
+          sprite: 'stablemaster',
+          text: 'Splendid! Sweet Oats to win Bramble’s trust and a fine Tudor Leather Bridle! Let’s saddle him up and run through your riding lesson — heels down, reins steady, eyes forward!',
+          choices: [
+            {
+              label: 'Complete Riding Lesson & Adopt Bramble! 🐴🎺',
+              action: () => {
+                ctx.removeItem('stable_oats');
+                ctx.removeItem('stable_bridle');
+                flags.hasPony = true;
+                ctx.addItem(ITEMS.pony_whistle);
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_bramble_pony',
+                  title: 'Rider of Bramble the Tudor Pony',
+                  text: 'Stablemaster Hugh taught you to ride Bramble at the Castle Forecourt Stables! Press R (or tap RIDE 🐴) outdoors to mount & gallop, or enter the Grand Jousting Arena!',
+                });
+                ctx.toast('Riding Lesson Complete! Press R (or tap RIDE 🐴) outdoors to ride Bramble! 🎺🐴');
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Stablemaster Hugh',
+        role: 'Master of the Royal Stables',
+        sprite: 'stablemaster',
+        text: 'Welcome to Warwick Castle’s Forecourt Stables, Pip! Want to learn to ride young Bramble the Tudor Pony? Climb the hay bale behind me to grab the Leather Bridle & Sack of Sweet Oats from the hayloft rafters, then bring them back to me!',
+        choices: [{ label: "I'll fetch the Bridle & Oats from the hayloft! 🌾" }],
+      };
+    }
+
+    case 'pony': {
+      return {
+        speaker: 'Bramble the Tudor Pony',
+        role: 'Warwick Castle Riding Pony',
+        sprite: 'pony',
+        text: flags.hasPony
+          ? '*Neigh!* Bramble nuzzles your shoulder happily, ready to gallop across the Forecourt and castle grounds! (Press R or tap RIDE 🐴 to mount!)'
+          : '*Snort! Neigh!* The friendly chestnut pony eyes the hayloft hopefully — fetch the Sweet Oats & Leather Bridle for Stablemaster Hugh to learn how to ride him!',
+        choices: [{ label: 'Good pony, Bramble! 🐴' }],
+      };
+    }
+
+    case 'joust_master': {
+      if (!flags.hasPony) {
+        return {
+          speaker: 'Sir Reginald (Arena)',
+          role: 'Herald of the Grand Joust',
+          sprite: 'knight',
+          text: 'Welcome to the Grand Jousting Arena right in front of Warwick Castle! To joust against our 3 tournament knights, you’ll first need your own mount — visit Stablemaster Hugh at the Royal Stables just to the west to learn to ride Bramble the Pony!',
+          choices: [{ label: 'Off to the Royal Stables first! 🐴' }],
+        };
+      }
+      return {
+        speaker: 'Sir Reginald (Arena)',
+        role: 'Herald of the Grand Joust',
+        sprite: 'knight',
+        text: flags.wonGrandJoust
+          ? `Hail, Grand Jousting Champion Pip (Best: ${flags.joustBestScore}/9 pts)! Ready to ride Bramble down the lists against Sir Cedric, Lady Isolde, and the Black Knight again?`
+          : 'Splendid mount, Pip! You and Bramble are ready for the Grand Jousting Tournament! Face 3 chivalric knights in 3 passes — choose your lance aim (High / Mid / Low) and time your strike to win the Grand Jousting Champion Cup (+6 🪙)!',
+        choices: [
+          {
+            label: 'Enter the Grand Jousting Lists! ⚔️🐴',
+            action: () => ctx.openJoust?.(),
+          },
+          { label: "I'll warm up Bramble first!" },
         ],
       };
     }

@@ -1544,6 +1544,139 @@ export const HOTSPOTS: Hotspot[] = [
     hiddenUntilFlag: 'isMorning',
     removedWhenFlag: 'foundGuysShield',
   },
+  // ---- Front-of-Castle Forecourt Entry Portals (connects East & West sides in front of Castle!) ----
+  {
+    id: 'forecourt_from_west',
+    label: 'Castle Forecourt (Stables & Jousting) 🐴',
+    x: 32,
+    y: 396,
+    w: 32,
+    h: 44,
+    roomId: 'west_grounds',
+    kind: 'lever',
+    icon: '🐴',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'forecourt_from_east',
+    label: 'Castle Forecourt (Stables & Jousting) 🐴',
+    x: 1108,
+    y: 396,
+    w: 32,
+    h: 44,
+    roomId: 'bailey',
+    kind: 'lever',
+    icon: '🐴',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'forecourt_from_courtyard',
+    label: 'Step Out to Castle Forecourt 🐴',
+    x: 924,
+    y: 396,
+    w: 30,
+    h: 44,
+    roomId: 'courtyard',
+    kind: 'lever',
+    icon: '🐴',
+    hiddenUntilFlag: 'isMorning',
+  },
+];
+
+// ---- Front-of-Castle Forecourt Plane (x = 80..1100, right in front of Warwick Castle's exterior!) ----
+export const FORECOURT_PLATFORMS: Platform[] = [
+  // Lush sunlit Forecourt tournament lawn connecting West Rose Gardens <-> Outer Bailey
+  { x: 60, y: 440, w: 1060, h: 16, style: 'stone' },
+  // Royal Stables hay bale -> saddle beam -> hayloft rafters (holds Sweet Oats & Bridle!)
+  { x: 144, y: 412, w: 44, h: 6, oneWay: true, style: 'wood' },
+  { x: 186, y: 386, w: 66, h: 6, oneWay: true, style: 'rafter' },
+  { x: 256, y: 358, w: 86, h: 6, oneWay: true, style: 'rafter' },
+  // Grand Jousting Arena Spectator Pavilion stands
+  { x: 606, y: 406, w: 72, h: 6, oneWay: true, style: 'wood' },
+  { x: 688, y: 374, w: 124, h: 6, oneWay: true, style: 'wood' },
+  { x: 822, y: 406, w: 72, h: 6, oneWay: true, style: 'wood' },
+];
+
+export const FORECOURT_NPCS: NPC[] = [
+  {
+    id: 'stablemaster',
+    name: 'Stablemaster Hugh',
+    role: 'Master of the Royal Stables',
+    sprite: 'stablemaster',
+    x: 238,
+    y: 440,
+    facing: 1,
+    roomId: 'forecourt',
+  },
+  {
+    id: 'pony',
+    name: 'Bramble the Tudor Pony',
+    role: 'Warwick Castle Riding Pony',
+    sprite: 'pony',
+    x: 344,
+    y: 440,
+    facing: -1,
+    roomId: 'forecourt',
+  },
+  {
+    id: 'joust_master',
+    name: 'Sir Reginald (Arena)',
+    role: 'Herald of the Grand Joust',
+    sprite: 'knight',
+    x: 656,
+    y: 440,
+    facing: 1,
+    roomId: 'forecourt',
+  },
+];
+
+export const FORECOURT_HOTSPOTS: Hotspot[] = [
+  {
+    id: 'forecourt_enter_castle',
+    label: 'Enter Warwick Castle (Courtyard) 🏰',
+    x: 520,
+    y: 396,
+    w: 36,
+    h: 44,
+    roomId: 'forecourt',
+    kind: 'lever',
+    icon: '🏰',
+  },
+  {
+    id: 'stable_bridle',
+    label: 'Tudor Leather Bridle',
+    x: 204,
+    y: 370,
+    w: 18,
+    h: 16,
+    roomId: 'forecourt',
+    kind: 'item',
+    icon: '🐴',
+    removedWhenFlag: 'foundBridle',
+  },
+  {
+    id: 'stable_oats',
+    label: 'Sack of Sweet Oats',
+    x: 288,
+    y: 342,
+    w: 18,
+    h: 16,
+    roomId: 'forecourt',
+    kind: 'item',
+    icon: '🌾',
+    removedWhenFlag: 'foundStableOats',
+  },
+  {
+    id: 'joust_arena',
+    label: 'Grand Jousting Lists ⚔️🐴',
+    x: 756,
+    y: 396,
+    w: 44,
+    h: 44,
+    roomId: 'forecourt',
+    kind: 'chest',
+    icon: '⚔️',
+  },
 ];
 
 export const SILVER_GROATS: SilverGroat[] = [
@@ -1567,6 +1700,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_market_2', x: 2484, y: 374, roomId: 'market' },
   { id: 'groat_cliffe_1', x: 2834, y: 364, roomId: 'guys_cliffe' },
   { id: 'groat_cliffe_2', x: 2924, y: 332, roomId: 'guys_cliffe' },
+  { id: 'groat_stables', x: 320, y: 342, roomId: 'forecourt' },
+  { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [

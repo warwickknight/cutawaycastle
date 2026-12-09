@@ -28,6 +28,9 @@ import {
   WildlifeAnimal,
 } from './types';
 import {
+  FORECOURT_HOTSPOTS,
+  FORECOURT_NPCS,
+  FORECOURT_PLATFORMS,
   getRoomAt,
   getRoomById,
   HOTSPOTS,
@@ -82,7 +85,9 @@ export interface EngineCallbacks {
   onOpenMarket: () => void;
   onOpenDance: () => void;
   onOpenTilting: () => void;
+  onOpenJoust: () => void;
   onOpenFalconTraining: () => void;
+  onPonyStateChange: (canRide: boolean, riding: boolean) => void;
   onOpenDawn: () => void;
   onToast: (msg: string) => void;
   onVictory: () => void;
@@ -132,6 +137,8 @@ export class GameEngine {
   } | null = null;
 
   public showFullCutaway = false;
+  public onForecourt = false;
+  public ridingPony = false;
   public discoveredRooms = new Set<RoomId>(['great_hall']);
   private roomFacadeAlpha: Record<RoomId, number> = {
     battlements: 1,
@@ -154,6 +161,7 @@ export class GameEngine {
     island: 0,
     market: 0,
     guys_cliffe: 0,
+    forecourt: 0,
   };
   private cameraX = 560;
   private cameraY = 285;
@@ -253,6 +261,8 @@ export class GameEngine {
     this.pebbles = [];
     this.fireworks = [];
     this.showFullCutaway = false;
+    this.onForecourt = false;
+    this.ridingPony = false;
     this.discoveredRooms = new Set<RoomId>(['great_hall']);
     this.roomFacadeAlpha = {
       battlements: 1,
@@ -275,6 +285,7 @@ export class GameEngine {
       island: 0,
       market: 0,
       guys_cliffe: 0,
+      forecourt: 0,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -418,6 +429,30 @@ export class GameEngine {
 
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h / 2;
+
+    if (this.onForecourt) {
+      for (const npc of FORECOURT_NPCS) {
+        if (npc.id === 'pony' && this.ridingPony) continue;
+        const tapDist = Math.hypot(worldX - npc.x, worldY - (npc.y - 12));
+        const playerDist = Math.hypot(px - npc.x, py - (npc.y - 10));
+        if (tapDist <= 24 && playerDist <= 56) {
+          this.interactWith({ x: npc.x, y: npc.y, label: npc.name, type: 'npc', id: npc.id });
+          return;
+        }
+      }
+      for (const h of FORECOURT_HOTSPOTS) {
+        if (h.removedWhenFlag && this.flags[h.removedWhenFlag as keyof GameFlags]) continue;
+        const hx = h.x + h.w / 2;
+        const hy = h.y + h.h / 2;
+        const tapDist = Math.hypot(worldX - hx, worldY - hy);
+        const playerDist = Math.hypot(px - hx, py - hy);
+        if (tapDist <= 24 && playerDist <= 56) {
+          this.interactWith({ x: hx, y: h.y + h.h, label: h.label, type: 'hotspot', id: h.id });
+          return;
+        }
+      }
+      return;
+    }
 
     // Check tapped NPCs within generous reach
     for (const npc of this.npcs) {
@@ -575,10 +610,9 @@ export class GameEngine {
       }
     }
 
-    const room = getRoomAt(
-      this.player.x + this.player.w / 2,
-      this.player.y + this.player.h / 2
-    );
+    const room = this.onForecourt
+      ? { id: 'forecourt' as RoomId, name: 'Castle Forecourt · Stables & Jousting' }
+      : getRoomAt(this.player.x + this.player.w / 2, this.player.y + this.player.h / 2);
     if (!this.discoveredRooms.has(room.id)) {
       this.discoveredRooms.add(room.id);
     }
@@ -588,6 +622,21 @@ export class GameEngine {
       this.updateMusicMood(room.id);
       this.saveGame();
     }
+    const isOutdoorNow =
+      this.onForecourt ||
+      room.id === 'bailey' ||
+      room.id === 'mill' ||
+      room.id === 'west_grounds' ||
+      room.id === 'hill_fort' ||
+      room.id === 'farm' ||
+      room.id === 'woods' ||
+      room.id === 'island' ||
+      room.id === 'market' ||
+      room.id === 'guys_cliffe';
+    if (!isOutdoorNow && this.ridingPony) {
+      this.ridingPony = false;
+    }
+    this.cb.onPonyStateChange(Boolean(this.flags.hasPony && isOutdoorNow), this.ridingPony);
 
     // Determine which room(s) should be peeled open right now:
     // - In Full Cutaway Map mode, show all discovered rooms.
@@ -783,9 +832,11 @@ export class GameEngine {
     // Crouch when holding Down on the ground (away from stairs)
     p.crouching = p.onGround && down && !p.onStairs;
 
-    // Horizontal movement (stealthier speed while crouching!)
-    const baseSpeed = this.flags.hasClimbingBoots ? MOVE_SPEED * 1.16 : MOVE_SPEED;
-    const speed = p.crouching ? baseSpeed * 0.52 : baseSpeed;
+    // Horizontal movement (stealthier speed while crouching; swift gallop while riding Bramble!)
+    const baseSpeed =
+      (this.flags.hasClimbingBoots ? MOVE_SPEED * 1.16 : MOVE_SPEED) *
+      (this.ridingPony ? 1.55 : 1);
+    const speed = p.crouching && !this.ridingPony ? baseSpeed * 0.52 : baseSpeed;
     let targetVx = 0;
     if (left) {
       targetVx = -speed;
@@ -816,10 +867,11 @@ export class GameEngine {
     // Gravity
     p.vy = Math.min(p.vy + GRAVITY * dt, 380);
 
-    // Move & collide X (solid walls + pushable crates!)
+    // Move & collide X (Forecourt vs Castle/Grounds)
     const prevX = p.x;
     p.x += p.vx * dt;
-    for (const plat of PLATFORMS) {
+    const activePlatforms = this.onForecourt ? FORECOURT_PLATFORMS : PLATFORMS;
+    for (const plat of activePlatforms) {
       if (plat.oneWay || !this.isPlatformSolid(plat.solidFlag)) continue;
       if (this.aabbOverlap(p.x, p.y, p.w, p.h, plat.x, plat.y, plat.w, plat.h)) {
         // Only resolve horizontally if Pip crossed the side edge (prevents floor/ceiling slabs from ever teleporting Pip!)
@@ -833,8 +885,20 @@ export class GameEngine {
       }
     }
 
-    // Clean riverbank & outer world bounds clamp (no artificial tall stone walls needed on island/hill fort!)
-    if (prevX >= 1790) {
+    // Seamless East <-> West connection when walking off the edges of the Castle Forecourt!
+    if (this.onForecourt) {
+      if (p.x < 76) {
+        this.onForecourt = false;
+        p.x = 64;
+        this.cb.onToast('Entered West Rose Gardens! 🌹');
+        this.saveGame();
+      } else if (p.x > 1094) {
+        this.onForecourt = false;
+        p.x = 1108;
+        this.cb.onToast('Entered Outer Bailey! 🏰');
+        this.saveGame();
+      }
+    } else if (prevX >= 1790) {
       // On Avon Willow Island, Stone Bridge & Warwick Market Square
       if (p.x < 1800) {
         p.x = 1800;
@@ -856,22 +920,24 @@ export class GameEngine {
       }
     }
 
-    for (const crate of this.crates) {
-      // Once a crate's pressure plate is locked in place, let Pip walk right past it!
-      const isLocked = PRESSURE_PLATES.some(
-        (pl) => pl.roomId === crate.roomId && Boolean(this.flags[pl.flag])
-      );
-      if (isLocked) continue;
+    if (!this.onForecourt) {
+      for (const crate of this.crates) {
+        // Once a crate's pressure plate is locked in place, let Pip walk right past it!
+        const isLocked = PRESSURE_PLATES.some(
+          (pl) => pl.roomId === crate.roomId && Boolean(this.flags[pl.flag])
+        );
+        if (isLocked) continue;
 
-      if (this.aabbOverlap(p.x, p.y, p.w, p.h, crate.x, crate.y, crate.w, crate.h)) {
-        if (p.y + p.h > crate.y + 6) {
-          const pushSpeed = 62;
-          if (p.vx > 0) {
-            crate.x = Math.min(crate.maxX - crate.w, crate.x + pushSpeed * dt);
-            p.x = crate.x - p.w;
-          } else if (p.vx < 0) {
-            crate.x = Math.max(crate.minX, crate.x - pushSpeed * dt);
-            p.x = crate.x + crate.w;
+        if (this.aabbOverlap(p.x, p.y, p.w, p.h, crate.x, crate.y, crate.w, crate.h)) {
+          if (p.y + p.h > crate.y + 6) {
+            const pushSpeed = 62;
+            if (p.vx > 0) {
+              crate.x = Math.min(crate.maxX - crate.w, crate.x + pushSpeed * dt);
+              p.x = crate.x - p.w;
+            } else if (p.vx < 0) {
+              crate.x = Math.max(crate.minX, crate.x - pushSpeed * dt);
+              p.x = crate.x + crate.w;
+            }
           }
         }
       }
@@ -882,21 +948,23 @@ export class GameEngine {
     p.y += p.vy * dt;
     p.onGround = false;
 
-    for (const crate of this.crates) {
-      if (
-        p.vy >= 0 &&
-        prevBottom <= crate.y + 6 &&
-        p.y + p.h >= crate.y &&
-        p.x + p.w > crate.x + 1 &&
-        p.x < crate.x + crate.w - 1
-      ) {
-        p.y = crate.y - p.h;
-        p.vy = 0;
-        p.onGround = true;
+    if (!this.onForecourt) {
+      for (const crate of this.crates) {
+        if (
+          p.vy >= 0 &&
+          prevBottom <= crate.y + 6 &&
+          p.y + p.h >= crate.y &&
+          p.x + p.w > crate.x + 1 &&
+          p.x < crate.x + crate.w - 1
+        ) {
+          p.y = crate.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        }
       }
     }
 
-    for (const plat of PLATFORMS) {
+    for (const plat of activePlatforms) {
       if (!this.isPlatformSolid(plat.solidFlag)) continue;
 
       if (plat.oneWay) {
@@ -942,6 +1010,7 @@ export class GameEngine {
     const p = this.player;
     for (const card of HISTORY_CARDS) {
       if (this.collectedHistoryIds.has(card.id)) continue;
+      if ((card.roomId === 'forecourt') !== this.onForecourt) continue;
       if (this.aabbOverlap(p.x - 2, p.y - 2, p.w + 4, p.h + 4, card.x, card.y, 12, 12)) {
         this.collectedHistoryIds.add(card.id);
         sfx.pickup();
@@ -978,6 +1047,7 @@ export class GameEngine {
     const p = this.player;
     for (const g of SILVER_GROATS) {
       if (this.collectedGroatIds.has(g.id)) continue;
+      if ((g.roomId === 'forecourt') !== this.onForecourt) continue;
       if (this.aabbOverlap(p.x - 2, p.y - 2, p.w + 4, p.h + 4, g.x, g.y, 10, 10)) {
         this.collectedGroatIds.add(g.id);
         this.groats += 1;
@@ -1149,6 +1219,7 @@ export class GameEngine {
     const p = this.player;
     const room = getRoomAt(p.x + p.w / 2, p.y + p.h / 2);
     const isOutdoors =
+      this.onForecourt ||
       room.id === 'west_grounds' ||
       room.id === 'hill_fort' ||
       room.id === 'farm' ||
@@ -1306,6 +1377,31 @@ export class GameEngine {
   private findNearbyTarget(): void {
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h / 2;
+
+    if (this.onForecourt) {
+      let best: typeof this.nearbyTarget = null;
+      let bestDist = 30;
+      for (const npc of FORECOURT_NPCS) {
+        if (npc.id === 'pony' && this.ridingPony) continue;
+        const d = Math.hypot(npc.x - px, npc.y - 10 - py);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { x: npc.x, y: npc.y, label: npc.name, type: 'npc', id: npc.id };
+        }
+      }
+      for (const h of FORECOURT_HOTSPOTS) {
+        if (h.removedWhenFlag && this.flags[h.removedWhenFlag as keyof GameFlags]) continue;
+        const hx = h.x + h.w / 2;
+        const hy = h.y + h.h / 2;
+        const d = Math.hypot(hx - px, hy - py);
+        if (d < bestDist + 6) {
+          bestDist = d;
+          best = { x: hx, y: h.y + h.h, label: h.label, type: 'hotspot', id: h.id };
+        }
+      }
+      this.nearbyTarget = best;
+      return;
+    }
     let best: typeof this.nearbyTarget = null;
     let bestDist = 30;
 
@@ -1427,6 +1523,9 @@ export class GameEngine {
       openTilting: () => {
         this.cb.onOpenTilting();
       },
+      openJoust: () => {
+        this.cb.onOpenJoust();
+      },
       startBallNight: () => {
         this.startBallNight();
       },
@@ -1456,7 +1555,7 @@ export class GameEngine {
     }
 
     // Hotspot interactions
-    const h = HOTSPOTS.find((item) => item.id === target.id);
+    const h = (this.onForecourt ? FORECOURT_HOTSPOTS : HOTSPOTS).find((item) => item.id === target.id);
     if (!h) return;
     this.handleHotspot(h, storyCtx);
   }
@@ -1875,7 +1974,135 @@ export class GameEngine {
         }
         break;
       }
+
+      case 'forecourt_from_west': {
+        this.onForecourt = true;
+        this.player.x = 104;
+        this.player.y = 418;
+        sfx.pickup();
+        ctx.toast('Stepped onto the Castle Forecourt (Stables & Grand Jousting Arena)! 🐴⚔️');
+        this.saveGame();
+        break;
+      }
+
+      case 'forecourt_from_east': {
+        this.onForecourt = true;
+        this.player.x = 1044;
+        this.player.y = 418;
+        sfx.pickup();
+        ctx.toast('Stepped onto the Castle Forecourt (Grand Jousting Arena & Stables)! ⚔️🐴');
+        this.saveGame();
+        break;
+      }
+
+      case 'forecourt_from_courtyard': {
+        this.onForecourt = true;
+        this.player.x = 532;
+        this.player.y = 418;
+        sfx.pickup();
+        ctx.toast('Stepped out onto the Castle Forecourt in front of Warwick Castle! 🐴🏰');
+        this.saveGame();
+        break;
+      }
+
+      case 'forecourt_enter_castle': {
+        this.onForecourt = false;
+        this.ridingPony = false;
+        this.player.x = 924;
+        this.player.y = 418;
+        sfx.pickup();
+        ctx.toast('Entered Warwick Castle (Peacock Courtyard)! 🏰');
+        this.saveGame();
+        break;
+      }
+
+      case 'stable_bridle': {
+        this.flags.foundBridle = true;
+        ctx.addItem(ITEMS.stable_bridle);
+        sfx.pickup();
+        ctx.toast('Found the Tudor Leather Bridle! Bring Oats & Bridle to Stablemaster Hugh! 🐴');
+        this.saveGame();
+        break;
+      }
+
+      case 'stable_oats': {
+        this.flags.foundStableOats = true;
+        ctx.addItem(ITEMS.stable_oats);
+        sfx.pickup();
+        ctx.toast('Found a Sack of Sweet Oats! Bring Oats & Bridle to Stablemaster Hugh! 🌾');
+        this.saveGame();
+        break;
+      }
+
+      case 'joust_arena': {
+        if (!this.flags.hasPony) {
+          sfx.error();
+          ctx.toast('Visit Stablemaster Hugh at the Royal Stables (west) to learn to ride Bramble first! 🐴');
+        } else {
+          sfx.talk();
+          this.cb.onOpenJoust();
+        }
+        break;
+      }
     }
+  }
+
+  public togglePonyRide(): void {
+    if (!this.flags.hasPony) return;
+    if (this.ridingPony) {
+      this.ridingPony = false;
+      sfx.step();
+      this.cb.onToast('Dismounted Bramble the Pony. 🐴');
+      return;
+    }
+    const room = getRoomAt(this.player.x + this.player.w / 2, this.player.y + this.player.h / 2);
+    const isOutdoor =
+      this.onForecourt ||
+      room.id === 'bailey' ||
+      room.id === 'mill' ||
+      room.id === 'west_grounds' ||
+      room.id === 'hill_fort' ||
+      room.id === 'farm' ||
+      room.id === 'woods' ||
+      room.id === 'island' ||
+      room.id === 'market' ||
+      room.id === 'guys_cliffe';
+    if (!isOutdoor) {
+      sfx.error();
+      this.cb.onToast('Step outside onto the Forecourt or Castle Grounds to ride Bramble! 🐴');
+      return;
+    }
+    this.ridingPony = true;
+    sfx.pickup();
+    this.cb.onToast('Mounted Bramble the Tudor Pony — giddy-up! 🐴💨');
+  }
+
+  public completeJoustRound(score: number): boolean {
+    const ctx = this.makeStoryContext();
+    if (score > this.flags.joustBestScore) {
+      this.flags.joustBestScore = score;
+    }
+    const won = score >= 6;
+    if (won && !this.flags.wonGrandJoust) {
+      this.flags.wonGrandJoust = true;
+      this.groats += 6;
+      this.cb.onGroatsChange(this.groats);
+      ctx.addItem(ITEMS.joust_trophy);
+      ctx.addClue({
+        id: 'clue_grand_joust',
+        title: 'Grand Jousting Champion of Warwick',
+        text: `Riding Bramble the Tudor Pony in front of Warwick Castle, you defeated all 3 knights (${score}/9 pts) and won the Grand Jousting Champion Cup (+6 Silver Groats)!`,
+      });
+      sfx.fanfare();
+      this.spawnFireworkBurst();
+      ctx.toast(`GRAND JOUSTING CHAMPION (${score}/9)! Won the Champion Cup (+6 🪙)! 🏆🐴`);
+    } else if (won) {
+      sfx.fanfare();
+      ctx.toast(`Glorious Joust! Score: ${score}/9 (Best: ${this.flags.joustBestScore}/9) ⚔️🐴`);
+    }
+    this.syncHud();
+    this.saveGame();
+    return won;
   }
 
   public fastTravelToRoom(roomId: RoomId): boolean {
@@ -1917,9 +2144,11 @@ export class GameEngine {
       island: { x: 1890, y: 418 },
       market: { x: 2340, y: 418 },
       guys_cliffe: { x: 2720, y: 418 },
+      forecourt: { x: 520, y: 418 },
     };
 
     const dest = spots[roomId];
+    this.onForecourt = roomId === 'forecourt';
     this.player.x = dest.x;
     this.player.y = dest.y;
     this.player.vx = 0;
@@ -2302,6 +2531,7 @@ export class GameEngine {
     ) {
       sfx.setMood('dungeon');
     } else if (
+      roomId === 'forecourt' ||
       roomId === 'bailey' ||
       roomId === 'mill' ||
       roomId === 'west_grounds' ||
@@ -2342,6 +2572,8 @@ export class GameEngine {
       companion: this.companionActive
         ? { x: this.companionX, y: this.companionY, facing: this.companionFacing }
         : null,
+      onForecourt: this.onForecourt,
+      ridingPony: this.ridingPony,
     });
   }
 }

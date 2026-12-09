@@ -3,6 +3,8 @@ import {
   CASTLE_LEFT,
   CASTLE_RIGHT,
   CASTLE_TOP,
+  FORECOURT_HOTSPOTS,
+  FORECOURT_NPCS,
   HOTSPOTS,
   PLATFORMS,
   PRESSURE_PLATES,
@@ -63,6 +65,8 @@ export interface RenderState {
   boatX: number;
   sailing: boolean;
   companion: { x: number; y: number; facing: 1 | -1 } | null;
+  onForecourt: boolean;
+  ridingPony: boolean;
 }
 
 function getStaticCastleCanvas(): HTMLCanvasElement {
@@ -147,121 +151,141 @@ export function renderWorld(
     drawDay3PageantProps(ctx, state.time, state.flags);
   }
 
-  // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
-  for (const room of ROOMS) {
-    drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
-  }
+  if (state.onForecourt && !state.showFullCutaway) {
+    // ---- FRONT-OF-CASTLE FORECOURT LAYER (Stables & Grand Jousting Arena!) ----
+    drawForecourtScene(ctx, state.time, state.flags);
+    drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, true);
+    drawSilverGroats(ctx, state.collectedGroatIds, state.time, true);
+    drawForecourtHotspots(ctx, state.flags, state.time);
+    drawPebbles(ctx, state.pebbles);
 
-  // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
-  drawSlidingBookcase(ctx, state.bookcaseSlide);
-
-  // Pressure-plate flagstones & pushable oak crates
-  drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
-
-  // Secret doors & iron portcullis grate (dynamic state)
-  drawDynamicDoors(ctx, state.flags, state.time);
-
-  // Secret priest-hole shadow veil until grate is unlocked
-  if (!state.flags.unlockedGrate) {
-    px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
-  }
-
-  // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet, Archery Target)
-  drawHotspots(ctx, state.flags, state.time);
-
-  // Queen Elizabeth I's Gilded Royal Carriage & Tournament Bunting in Outer Bailey
-  if (state.flags.isMorning) {
-    drawTournamentBunting(ctx, state.time);
-  }
-  if (state.flags.day2Complete) {
-    drawRoyalCarriage(ctx, state.time);
-  }
-
-  // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
-  drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time);
-  drawSilverGroats(ctx, state.collectedGroatIds, state.time);
-  if (state.flags.isMorning) {
-    drawSlingshotTargets(ctx, state.flags, state.time);
-  }
-  drawPebbles(ctx, state.pebbles);
-
-  // High-res 16-bit NPCs
-  for (const npc of state.npcs) {
-    if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
-    if (npc.id === 'queen' && !state.flags.day2Complete) continue;
-    if (npc.id === 'archer' && !state.flags.isMorning) continue;
-    if (npc.id === 'falconer' && !state.flags.isMorning) continue;
-    if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
-    if (npc.id === 'owen' && !state.flags.isMorning) continue;
-    if (npc.id === 'farmer' && !state.flags.isMorning) continue;
-    if (npc.id === 'knight' && !state.flags.isDay3) continue;
-    if (npc.id === 'hermit' && !state.flags.isMorning) continue;
-    if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
-    if (
-      (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
-      !state.flags.isBallNight
-    ) {
-      continue;
-    }
-    if (npc.id === 'mask_violet' && state.flags.unmaskedSaboteur) continue;
-    if (
-      npc.id === 'falcon' &&
-      (!state.flags.isMorning ||
-        state.flags.trainedFalcon ||
-        (state.flags.rescuedFalcon && !state.flags.returnedFalcon))
-    ) {
-      continue;
-    }
-    const drawX =
-      npc.id === 'falcon' && state.flags.returnedFalcon
-        ? -124
-        : npc.id === 'queen' && state.flags.isBallNight
-          ? 644
-          : npc.x;
-    const drawY =
-      npc.id === 'falcon' && state.flags.returnedFalcon
-        ? 416
-        : npc.id === 'queen' && state.flags.isBallNight
-          ? 320
-          : npc.y;
-    if (npc.id === 'falcon' && state.flags.returnedFalcon) {
-      // Wooden falconer's hawk perch beside Aldous
-      px(ctx, -126, 416, 4, 24, '#5e3a22');
-      px(ctx, -132, 415, 16, 3, '#7d4f2c');
-    }
-    drawCharacter(ctx, npc.sprite, {
-      x: drawX,
-      y: drawY,
-      facing: npc.facing,
-      animTime: state.time + npc.x * 0.05,
-      moving: Boolean(npc.patrolSpeed),
-      holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
-    });
-  }
-
-  // Tudor Farm livestock & Forest of Arden wildlife!
-  if (state.flags.isMorning) {
-    for (const animal of state.wildlife) {
-      if (animal.respawnTimer > 0) continue;
-      drawCharacter(ctx, animal.kind, {
-        x: animal.x,
-        y: animal.y,
-        facing: animal.facing,
-        animTime: state.time + animal.x * 0.08,
-        moving: animal.stunTimer <= 0,
+    for (const npc of FORECOURT_NPCS) {
+      if (npc.id === 'pony' && state.ridingPony) continue;
+      drawCharacter(ctx, npc.sprite, {
+        x: npc.x,
+        y: npc.y,
+        facing: npc.facing,
+        animTime: state.time + npc.x * 0.05,
+        moving: false,
       });
-      // Spinning golden stars above flushed Squirrel/Rabbit ready for Aurora's swoop!
-      if (animal.stunTimer > 0) {
-        for (let s = 0; s < 3; s++) {
-          const a = state.time * 7 + (s * Math.PI * 2) / 3;
-          px(
-            ctx,
-            animal.x + Math.cos(a) * 8 - 1,
-            animal.y - 16 + Math.sin(a) * 3,
-            2.5,
-            2.5,
-            '#fff4b8'
-          );
+    }
+  } else {
+    // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
+    for (const room of ROOMS) {
+      drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
+    }
+
+    // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
+    drawSlidingBookcase(ctx, state.bookcaseSlide);
+
+    // Pressure-plate flagstones & pushable oak crates
+    drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
+
+    // Secret doors & iron portcullis grate (dynamic state)
+    drawDynamicDoors(ctx, state.flags, state.time);
+
+    // Secret priest-hole shadow veil until grate is unlocked
+    if (!state.flags.unlockedGrate) {
+      px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
+    }
+
+    // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet, Archery Target)
+    drawHotspots(ctx, state.flags, state.time);
+
+    // Queen Elizabeth I's Gilded Royal Carriage & Tournament Bunting in Outer Bailey
+    if (state.flags.isMorning) {
+      drawTournamentBunting(ctx, state.time);
+    }
+    if (state.flags.day2Complete) {
+      drawRoyalCarriage(ctx, state.time);
+    }
+
+    // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
+    drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, false);
+    drawSilverGroats(ctx, state.collectedGroatIds, state.time, false);
+    if (state.flags.isMorning) {
+      drawSlingshotTargets(ctx, state.flags, state.time);
+    }
+    drawPebbles(ctx, state.pebbles);
+
+    // High-res 16-bit NPCs
+    for (const npc of state.npcs) {
+      if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
+      if (npc.id === 'queen' && !state.flags.day2Complete) continue;
+      if (npc.id === 'archer' && !state.flags.isMorning) continue;
+      if (npc.id === 'falconer' && !state.flags.isMorning) continue;
+      if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
+      if (npc.id === 'owen' && !state.flags.isMorning) continue;
+      if (npc.id === 'farmer' && !state.flags.isMorning) continue;
+      if (npc.id === 'knight' && !state.flags.isDay3) continue;
+      if (npc.id === 'hermit' && !state.flags.isMorning) continue;
+      if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
+      if (
+        (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
+        !state.flags.isBallNight
+      ) {
+        continue;
+      }
+      if (npc.id === 'mask_violet' && state.flags.unmaskedSaboteur) continue;
+      if (
+        npc.id === 'falcon' &&
+        (!state.flags.isMorning ||
+          state.flags.trainedFalcon ||
+          (state.flags.rescuedFalcon && !state.flags.returnedFalcon))
+      ) {
+        continue;
+      }
+      const drawX =
+        npc.id === 'falcon' && state.flags.returnedFalcon
+          ? -124
+          : npc.id === 'queen' && state.flags.isBallNight
+            ? 644
+            : npc.x;
+      const drawY =
+        npc.id === 'falcon' && state.flags.returnedFalcon
+          ? 416
+          : npc.id === 'queen' && state.flags.isBallNight
+            ? 320
+            : npc.y;
+      if (npc.id === 'falcon' && state.flags.returnedFalcon) {
+        // Wooden falconer's hawk perch beside Aldous
+        px(ctx, -126, 416, 4, 24, '#5e3a22');
+        px(ctx, -132, 415, 16, 3, '#7d4f2c');
+      }
+      drawCharacter(ctx, npc.sprite, {
+        x: drawX,
+        y: drawY,
+        facing: npc.facing,
+        animTime: state.time + npc.x * 0.05,
+        moving: Boolean(npc.patrolSpeed),
+        holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
+      });
+    }
+
+    // Tudor Farm livestock & Forest of Arden wildlife!
+    if (state.flags.isMorning) {
+      for (const animal of state.wildlife) {
+        if (animal.respawnTimer > 0) continue;
+        drawCharacter(ctx, animal.kind, {
+          x: animal.x,
+          y: animal.y,
+          facing: animal.facing,
+          animTime: state.time + animal.x * 0.08,
+          moving: animal.stunTimer <= 0,
+        });
+        // Spinning golden stars above flushed Squirrel/Rabbit ready for Aurora's swoop!
+        if (animal.stunTimer > 0) {
+          for (let s = 0; s < 3; s++) {
+            const a = state.time * 7 + (s * Math.PI * 2) / 3;
+            px(
+              ctx,
+              animal.x + Math.cos(a) * 8 - 1,
+              animal.y - 16 + Math.sin(a) * 3,
+              2.5,
+              2.5,
+              '#fff4b8'
+            );
+          }
         }
       }
     }
@@ -283,6 +307,7 @@ export function renderWorld(
     onStairs: state.player.onStairs,
     crouching: state.player.crouching,
     outfit: state.flags.equippedOutfit,
+    ridingPony: state.ridingPony,
   });
 
   // Trained Royal Gyrfalcon companion (Aurora) soaring beside Pip outdoors!
@@ -322,7 +347,9 @@ export function renderWorld(
   }
 
   // Exterior Warwick Castle stone facades covering undiscovered rooms/floors!
-  drawRoomFacades(ctx, state.roomFacadeAlpha, state.time);
+  if (!state.onForecourt || state.showFullCutaway) {
+    drawRoomFacades(ctx, state.roomFacadeAlpha, state.time);
+  }
 
   // Celebratory 1572 fireworks over the castle sky
   drawFireworks(ctx, state.fireworks);
@@ -1881,10 +1908,13 @@ function drawFireworks(ctx: CanvasRenderingContext2D, fireworks: Firework[]): vo
 function drawHistoryScrolls(
   ctx: CanvasRenderingContext2D,
   collected: Set<string>,
-  time: number
+  time: number,
+  onlyForecourt = false
 ): void {
   for (const card of HISTORY_CARDS) {
     if (collected.has(card.id)) continue;
+    const isForecourt = card.roomId === 'forecourt';
+    if (isForecourt !== onlyForecourt) continue;
     const bob = Math.round(Math.sin(time * 4 + card.x * 0.1) * 2);
     const sx = card.x;
     const sy = card.y + bob;
@@ -1905,10 +1935,13 @@ function drawHistoryScrolls(
 function drawSilverGroats(
   ctx: CanvasRenderingContext2D,
   collected: Set<string>,
-  time: number
+  time: number,
+  onlyForecourt = false
 ): void {
   for (const g of SILVER_GROATS) {
     if (collected.has(g.id)) continue;
+    const isForecourt = g.roomId === 'forecourt';
+    if (isForecourt !== onlyForecourt) continue;
     const bob = Math.round(Math.sin(time * 5 + g.x * 0.08) * 2);
     const gx = g.x;
     const gy = g.y + bob;
@@ -2150,6 +2183,112 @@ function drawRoomFacades(
       ctx.fillRect(x + 40, y + 20, w - 80, h - 40);
     }
     ctx.restore();
+  }
+}
+
+function drawForecourtScene(
+  ctx: CanvasRenderingContext2D,
+  time: number,
+  _flags: GameFlags
+): void {
+  // 1. Imposing Exterior Stone Curtain Wall of Warwick Castle standing BEHIND Pip (x=80..1100)
+  px(ctx, 80, 100, 1020, 340, '#625954');
+  for (let sy = 112; sy < 440; sy += 24) {
+    px(ctx, 80, sy, 1020, 2, '#4d4541');
+  }
+  for (let bx = 110; bx < 1080; bx += 140) {
+    px(ctx, bx, 100, 16, 340, '#544c47');
+    px(ctx, bx + 2, 100, 4, 340, '#736862');
+  }
+  // Crenellated Castle Battlements along top of exterior wall
+  for (let cx = 80; cx < 1100; cx += 24) {
+    px(ctx, cx, 86, 14, 14, '#736862');
+    px(ctx, cx, 86, 14, 3, '#8c8079');
+  }
+  // High Gothic leaded castle windows & waving red/gold banners
+  for (const wx of [180, 340, 460, 620, 780, 940]) {
+    px(ctx, wx, 152, 22, 38, '#26202e');
+    px(ctx, wx + 3, 155, 16, 32, '#3d5685');
+    px(ctx, wx + 10, 155, 2, 32, '#1c1724');
+    px(ctx, wx + 3, 170, 16, 2, '#1c1724');
+    const wave = Math.round(Math.sin(time * 3 + wx) * 1.5);
+    px(ctx, wx + 6, 206, 10, 32, '#a82234');
+    px(ctx, wx + 8 + wave, 212, 6, 18, '#f2c85b');
+  }
+
+  // Central Arched Warwick Castle Main Gatehouse Doorway (x=508..568)
+  px(ctx, 508, 366, 60, 74, '#47403d');
+  px(ctx, 516, 374, 44, 66, '#1f181c');
+  for (let pxX = 520; pxX < 558; pxX += 6) {
+    px(ctx, pxX, 374, 2, 14, '#707887');
+  }
+
+  // 2. Lush Sunlit Forecourt Lawn & Sandy Jousting Track (y=440)
+  px(ctx, 70, 438, 1040, 16, '#3b6b38');
+  px(ctx, 70, 438, 1040, 4, '#528f4d');
+  px(ctx, 580, 438, 470, 8, '#c9a66b');
+
+  // 3. The Royal Castle Stables (West side of Forecourt, x=144..394)
+  px(ctx, 156, 356, 214, 84, '#d9c8aa');
+  px(ctx, 156, 356, 7, 84, '#54351e');
+  px(ctx, 260, 356, 7, 84, '#54351e');
+  px(ctx, 363, 356, 7, 84, '#54351e');
+  px(ctx, 156, 388, 214, 5, '#54351e');
+  px(ctx, 176, 396, 34, 44, '#3b2214');
+  px(ctx, 176, 418, 34, 22, '#7a4b29');
+  px(ctx, 290, 396, 34, 44, '#3b2214');
+  px(ctx, 290, 418, 34, 22, '#7a4b29');
+  px(ctx, 276, 362, 28, 20, '#2e1d12');
+  px(ctx, 280, 374, 20, 8, '#d9b04c');
+  for (let r = 0; r < 10; r++) {
+    px(ctx, 148 + r * 4, 354 - r * 2.5, 230 - r * 8, 4, r % 2 === 0 ? '#8c372b' : '#a64437');
+  }
+  px(ctx, 144, 412, 34, 28, '#cfa64c');
+  px(ctx, 144, 422, 34, 3, '#9c7328');
+  for (let fx = 376; fx <= 456; fx += 20) {
+    px(ctx, fx, 418, 4, 22, '#6e4526');
+  }
+  px(ctx, 372, 422, 92, 3, '#8a5934');
+  px(ctx, 372, 431, 92, 3, '#8a5934');
+
+  // 4. Grand Jousting Arena & Spectator Pavilions (Center-East, x=596..1026)
+  px(ctx, 606, 376, 288, 64, '#5c3920');
+  px(ctx, 616, 384, 268, 56, '#2b1b24');
+  for (let i = 0; i < 16; i++) {
+    px(ctx, 598 + i * 19, 356, 19, 18, i % 2 === 0 ? '#a82234' : '#f2c85b');
+  }
+  px(ctx, 620, 420, 390, 6, '#8a5934');
+  px(ctx, 620, 426, 390, 14, '#5e3a1f');
+  for (let sx = 640; sx <= 980; sx += 56) {
+    px(ctx, sx, 422, 12, 14, sx % 112 === 0 ? '#a82234' : '#2b4d82');
+    px(ctx, sx + 3, 425, 6, 8, '#f2c85b');
+  }
+
+  // West & East Edge Signposts connecting to West Rose Gardens & Outer Bailey
+  px(ctx, 88, 408, 4, 32, '#5e3a1f');
+  px(ctx, 74, 410, 28, 9, '#b88446');
+  px(ctx, 1084, 408, 4, 32, '#5e3a1f');
+  px(ctx, 1072, 410, 28, 9, '#b88446');
+}
+
+function drawForecourtHotspots(
+  ctx: CanvasRenderingContext2D,
+  flags: GameFlags,
+  time: number
+): void {
+  const bob = Math.round(Math.sin(time * 4.5) * 2);
+  for (const h of FORECOURT_HOTSPOTS) {
+    if (h.removedWhenFlag && flags[h.removedWhenFlag as keyof GameFlags]) continue;
+    if (h.id === 'stable_oats' || h.id === 'stable_bridle') {
+      const cx = h.x + h.w / 2;
+      const cy = h.y + h.h / 2 + bob;
+      ctx.fillStyle = 'rgba(255, 224, 120, 0.25)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 2, h.y + 2 + bob, 14, 12, h.id === 'stable_oats' ? '#e3b852' : '#7a4826');
+      px(ctx, h.x + 5, h.y + 5 + bob, 8, 6, '#f7e4b2');
+    }
   }
 }
 

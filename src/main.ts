@@ -66,6 +66,7 @@ const shopClose = document.getElementById('shop-close')!;
 const shopGroatsEl = document.getElementById('shop-groats')!;
 const shopListEl = document.getElementById('shop-list')!;
 const btnSling = document.getElementById('btn-sling')!;
+const btnRide = document.getElementById('btn-ride')!;
 
 const falconOverlay = document.getElementById('falcon-overlay')!;
 const falconClose = document.getElementById('falcon-close')!;
@@ -102,6 +103,18 @@ const tiltingBestEl = document.getElementById('tilting-best')!;
 const tiltingFeedback = document.getElementById('tilting-feedback')!;
 const tiltingThrustBtn = document.getElementById('tilting-thrust')!;
 const tiltingRetryBtn = document.getElementById('tilting-retry')!;
+
+const joustOverlay = document.getElementById('joust-overlay')!;
+const joustClose = document.getElementById('joust-close')!;
+const joustCanvas = document.getElementById('joust-canvas') as HTMLCanvasElement;
+const joustRivalEl = document.getElementById('joust-rival')!;
+const joustBoutEl = document.getElementById('joust-bout')!;
+const joustScoreEl = document.getElementById('joust-score')!;
+const joustBestEl = document.getElementById('joust-best')!;
+const joustFeedback = document.getElementById('joust-feedback')!;
+const joustStrikeBtn = document.getElementById('joust-strike')!;
+const joustRetryBtn = document.getElementById('joust-retry')!;
+const joustAimBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.joust-aim-btn'));
 
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
@@ -245,11 +258,13 @@ function closeAllModals(): void {
   marketOverlay.classList.add('hidden');
   danceOverlay.classList.add('hidden');
   tiltingOverlay.classList.add('hidden');
+  joustOverlay.classList.add('hidden');
   falconOverlay.classList.add('hidden');
   stopArcheryLoop();
   stopFalconLoop();
   stopDanceLoop();
   stopTiltingLoop();
+  stopJoustLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
@@ -913,6 +928,256 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// ---- Grand Forecourt Jousting Tournament Mini-Game ----
+const JOUST_RIVALS = [
+  { name: 'Sir Cedric of Avon', color: '#2b4d82', targetAim: 1, speed: 62 },
+  { name: 'Lady Isolde of Arden', color: '#246b4b', targetAim: 0, speed: 74 },
+  { name: 'The Black Knight of Kenilworth', color: '#3b2447', targetAim: 2, speed: 86 },
+];
+let joustRafId = 0;
+let joustBoutIdx = 0;
+let joustScore = 0;
+let joustPipX = 24;
+let joustRivalX = 236;
+let joustAim = 1; // 0=High, 1=Mid, 2=Low
+let joustLastTs = 0;
+let joustResolved = false;
+let joustClashFlash = 0;
+let joustFinished = false;
+
+function stopJoustLoop(): void {
+  if (joustRafId) {
+    cancelAnimationFrame(joustRafId);
+    joustRafId = 0;
+  }
+}
+
+function setJoustAim(aim: number): void {
+  joustAim = aim;
+  joustAimBtns.forEach((b, idx) => b.classList.toggle('active', idx === aim));
+}
+
+function renderJoustCanvas(): void {
+  const ctx = joustCanvas.getContext('2d');
+  if (!ctx) return;
+  const w = joustCanvas.width;
+  const h = joustCanvas.height;
+  ctx.imageSmoothingEnabled = false;
+
+  // Warwick Castle Forecourt Arena backdrop
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#4c8fd1');
+  sky.addColorStop(0.55, '#a8d6f5');
+  sky.addColorStop(0.55, '#625954');
+  sky.addColorStop(0.72, '#3b6b38');
+  sky.addColorStop(1, '#c9a66b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // Striped Royal Spectator Pavilion
+  for (let i = 0; i < 13; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#a82234' : '#f2c85b';
+    ctx.fillRect(i * 20, 74, 20, 14);
+  }
+  // Wooden Jousting Tilt Barrier
+  ctx.fillStyle = '#7a4d2c';
+  ctx.fillRect(0, 118, w, 6);
+
+  // Center clash zone guide
+  ctx.strokeStyle = 'rgba(245, 200, 81, 0.55)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 70);
+  ctx.lineTo(w / 2, 160);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const rival = JOUST_RIVALS[Math.min(joustBoutIdx, JOUST_RIVALS.length - 1)];
+  const aimOffsets = [-12, -2, 8];
+
+  // Pip riding Bramble from the left
+  const px = Math.round(joustPipX);
+  const py = 112 + Math.round(Math.sin(joustPipX * 0.25) * 2);
+  ctx.fillStyle = '#8f4d26';
+  ctx.fillRect(px - 14, py, 28, 12);
+  ctx.fillRect(px + 10, py - 8, 8, 10);
+  ctx.fillStyle = '#a82234';
+  ctx.fillRect(px - 6, py, 13, 6);
+  ctx.fillStyle = '#2b6b4c';
+  ctx.fillRect(px - 4, py - 14, 9, 14);
+  ctx.fillStyle = '#f5c851';
+  ctx.fillRect(px - 4, py - 22, 8, 8);
+  // Pip's lance aimed High/Mid/Low
+  const pipLanceY = py - 10 + aimOffsets[joustAim];
+  ctx.fillStyle = '#f2e6cf';
+  ctx.fillRect(px + 4, pipLanceY, 34, 3);
+  ctx.fillStyle = '#f5c851';
+  ctx.fillRect(px + 36, pipLanceY - 1, 5, 5);
+
+  // Rival Knight charging from the right
+  const rx = Math.round(joustRivalX);
+  const ry = 112 + Math.round(Math.sin(joustRivalX * 0.25) * 2);
+  ctx.fillStyle = '#3b3238';
+  ctx.fillRect(rx - 14, ry, 28, 12);
+  ctx.fillRect(rx - 18, ry - 8, 8, 10);
+  ctx.fillStyle = rival.color;
+  ctx.fillRect(rx - 6, ry - 16, 12, 18);
+  ctx.fillStyle = '#b5c2d6';
+  ctx.fillRect(rx - 5, ry - 25, 10, 9);
+  // Rival lance
+  ctx.fillStyle = '#d9d9d9';
+  ctx.fillRect(rx - 36, ry - 8, 32, 3);
+  // Glowing golden shield target showing rival's weak spot (High/Mid/Low)!
+  const targetY = ry - 10 + aimOffsets[rival.targetAim];
+  ctx.fillStyle = '#ffdf73';
+  ctx.beginPath();
+  ctx.arc(rx - 8, targetY, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#a82234';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  if (joustClashFlash > 0) {
+    ctx.fillStyle = `rgba(255, 240, 160, ${joustClashFlash})`;
+    ctx.beginPath();
+    ctx.arc(w / 2, 106, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function advanceJoustBout(): void {
+  joustBoutIdx += 1;
+  if (joustBoutIdx >= JOUST_RIVALS.length) {
+    joustFinished = true;
+    const won = engine.completeJoustRound(joustScore);
+    joustBestEl.textContent = String(engine.flags.joustBestScore);
+    joustFeedback.textContent = won
+      ? `HUZZAH! (${joustScore}/9) Grand Jousting Champion of Warwick! 🏆🐴`
+      : `Final Score: ${joustScore}/9 — score 6+ to win the Grand Jousting Cup!`;
+    joustStrikeBtn.classList.add('hidden');
+    joustRetryBtn.classList.remove('hidden');
+    return;
+  }
+  const nextRival = JOUST_RIVALS[joustBoutIdx];
+  const labels = ['HIGH ▲', 'MID ◆', 'LOW ▼'];
+  joustBoutEl.textContent = `${joustBoutIdx + 1}/3`;
+  joustRivalEl.textContent = `Bout ${joustBoutIdx + 1}: ${nextRival.name} (Target: ${labels[nextRival.targetAim]})`;
+  joustPipX = 24;
+  joustRivalX = 236;
+  joustResolved = false;
+  joustClashFlash = 0;
+}
+
+function tickJoust(ts: number): void {
+  const dt = joustLastTs ? Math.min(0.05, (ts - joustLastTs) / 1000) : 0.016;
+  joustLastTs = ts;
+  const rival = JOUST_RIVALS[Math.min(joustBoutIdx, JOUST_RIVALS.length - 1)];
+  joustPipX += rival.speed * dt;
+  joustRivalX -= rival.speed * dt;
+  if (joustClashFlash > 0) joustClashFlash = Math.max(0, joustClashFlash - dt * 2.5);
+
+  if (joustPipX > joustCanvas.width + 16) {
+    if (!joustResolved) {
+      joustFeedback.textContent = 'Passed without striking!';
+      sfx.error();
+    }
+    advanceJoustBout();
+  }
+  renderJoustCanvas();
+  if (!joustFinished) {
+    joustRafId = requestAnimationFrame(tickJoust);
+  }
+}
+
+function strikeJoust(): void {
+  if (joustOverlay.classList.contains('hidden') || joustFinished || joustResolved) return;
+  joustResolved = true;
+  const rival = JOUST_RIVALS[joustBoutIdx];
+  const dist = Math.abs(joustPipX + 38 - (joustRivalX - 8));
+  const aimMatched = joustAim === rival.targetAim;
+  if (dist <= 26 && aimMatched) {
+    joustScore += 3;
+    joustClashFlash = 1;
+    joustFeedback.textContent = 'SHATTERED LANCE! PERFECT HIT (+3 pts)! 💥⚔️';
+    sfx.fanfare();
+  } else if (dist <= 44 && aimMatched) {
+    joustScore += 2;
+    joustClashFlash = 0.7;
+    joustFeedback.textContent = 'SOLID SHIELD STRIKE (+2 pts)! ⚔️';
+    sfx.secret();
+  } else if (dist <= 44) {
+    joustScore += 1;
+    joustClashFlash = 0.4;
+    joustFeedback.textContent = 'GLANCING BLOW — match rival target height! (+1 pt)';
+    sfx.pickup();
+  } else {
+    joustFeedback.textContent = 'Missed the clash timing!';
+    sfx.error();
+  }
+  joustScoreEl.textContent = String(joustScore);
+}
+
+function startJoustTournament(): void {
+  stopJoustLoop();
+  joustBoutIdx = 0;
+  joustScore = 0;
+  joustPipX = 24;
+  joustRivalX = 236;
+  joustLastTs = 0;
+  joustResolved = false;
+  joustClashFlash = 0;
+  joustFinished = false;
+  setJoustAim(1);
+  const first = JOUST_RIVALS[0];
+  joustBoutEl.textContent = '1/3';
+  joustScoreEl.textContent = '0';
+  joustBestEl.textContent = String(engine.flags.joustBestScore);
+  joustRivalEl.textContent = `Bout 1: ${first.name} (Target: MID ◆)`;
+  joustFeedback.textContent = 'Match target height (▲/◆/▼) & tap STRIKE as you clash!';
+  joustStrikeBtn.classList.remove('hidden');
+  joustRetryBtn.classList.add('hidden');
+  renderJoustCanvas();
+  joustRafId = requestAnimationFrame(tickJoust);
+}
+
+function openJoustModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  joustOverlay.classList.remove('hidden');
+  startJoustTournament();
+}
+
+joustClose.addEventListener('click', closeAllModals);
+joustStrikeBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  strikeJoust();
+});
+joustRetryBtn.addEventListener('click', startJoustTournament);
+joustAimBtns.forEach((btn, idx) => {
+  btn.addEventListener('click', () => setJoustAim(idx));
+});
+window.addEventListener('keydown', (e) => {
+  if (!joustOverlay.classList.contains('hidden')) {
+    if (e.code === 'Digit1' || e.code === 'ArrowUp' || e.code === 'KeyW') setJoustAim(0);
+    else if (e.code === 'Digit2') setJoustAim(1);
+    else if (e.code === 'Digit3' || e.code === 'ArrowDown' || e.code === 'KeyS') setJoustAim(2);
+    else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
+      e.preventDefault();
+      strikeJoust();
+    }
+    return;
+  }
+  if (e.code === 'KeyR' && titleOverlay.classList.contains('hidden')) {
+    engine.togglePonyRide();
+  }
+});
+
+btnRide.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  sfx.unlock();
+  engine.togglePonyRide();
+});
+
 // ---- Royal Falcon Training ("Swoop & Lure") Mini-Game ----
 let falconRafId = 0;
 let falconLuresLeft = 5;
@@ -1454,7 +1719,12 @@ const engine = new GameEngine(canvas, {
   onOpenMarket: openMarketModal,
   onOpenDance: openDanceModal,
   onOpenTilting: openTiltingModal,
+  onOpenJoust: openJoustModal,
   onOpenFalconTraining: openFalconTrainingModal,
+  onPonyStateChange: (canRide, riding) => {
+    btnRide.classList.toggle('hidden', !canRide);
+    btnRide.classList.toggle('riding', riding);
+  },
   onOpenDawn: () => {
     engine.setPaused(true);
     if (engine.flags.day3Complete) {
@@ -1694,6 +1964,7 @@ function renderTrophies(): void {
     { done: f.launchedRiverPageant, icon: '🐉', title: 'River Avon Dragon Pageant', detail: 'Rigged & launched the 1572 Floating Dragon Barge' },
     { done: f.day3Complete, icon: '💎', title: 'Royal Progress Keepsake', detail: 'Earned Queen Elizabeth I’s Day 3 farewell honour' },
     { done: f.foundGuysShield, icon: '🛡️', title: "Relic of Guy's Cliffe", detail: "Solved Brother Cedric's riddle & lit the sandstone caves" },
+    { done: f.wonGrandJoust, icon: '🏆', title: 'Grand Jousting Champion', detail: `Defeated all 3 knights on Bramble (${f.joustBestScore}/9 pts)` },
   ];
   const earned = medals.filter((m) => m.done).length;
 

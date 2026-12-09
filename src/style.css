@@ -352,6 +352,7 @@ body {
 #market-overlay,
 #dance-overlay,
 #tilting-overlay,
+#joust-overlay,
 #falcon-overlay,
 #journal-overlay,
 #title-overlay,
@@ -1097,4 +1098,30 @@ body {
 
 .locked-trophy {
   opacity: 0.55;
+}
+
+.action-ride {
+  width: 56px;
+  height: 56px;
+  background: rgba(112, 62, 32, 0.88);
+  border-color: var(--gold);
+  font-size: 8px;
+}
+
+.action-ride.riding {
+  background: var(--gold);
+  color: #18101a;
+}
+
+.joust-aim-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+
+.joust-aim-btn.active {
+  background: var(--gold);
+  color: #18101a;
+  border-color: #fff2b2;
 }

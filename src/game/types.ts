@@ -20,7 +20,8 @@ export type RoomId =
   | 'woods'
   | 'island'
   | 'market'
-  | 'guys_cliffe';
+  | 'guys_cliffe'
+  | 'forecourt';
 
 export interface Rect {
   x: number;
@@ -173,7 +174,9 @@ export type SpriteId =
   | 'mask_green'
   | 'mask_violet'
   | 'knight'
-  | 'hermit';
+  | 'hermit'
+  | 'stablemaster'
+  | 'pony';
 
 export interface NPC {
   id: string;
@@ -403,6 +406,11 @@ export interface GameFlags {
   hasRangerOutfit: boolean;
   hasKnightOutfit: boolean;
   equippedOutfit: PipOutfit;
+  foundStableOats: boolean;
+  foundBridle: boolean;
+  hasPony: boolean;
+  wonGrandJoust: boolean;
+  joustBestScore: number;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

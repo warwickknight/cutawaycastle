@@ -24,6 +24,7 @@ export interface DrawCharacterOpts {
   holdingKey?: boolean;
   masquerade?: boolean;
   outfit?: PipOutfit;
+  ridingPony?: boolean;
 }
 
 const OUT = '#18101a'; // Crisp warm-dark pixel outline
@@ -127,6 +128,12 @@ export function drawCharacter(
     return;
   }
 
+  if (sprite === 'pony') {
+    drawPony(ctx, animTime, moving);
+    ctx.restore();
+    return;
+  }
+
   const walkPhase = moving ? Math.sin(animTime * 13) : 0;
   const bob = moving && !jumping ? Math.round(Math.abs(walkPhase) * -2) : Math.sin(animTime * 2.4) > 0.65 ? -1 : 0;
   const stride = moving ? Math.round(walkPhase * 5) : 0;
@@ -135,18 +142,37 @@ export function drawCharacter(
 
   switch (sprite) {
     case 'pip':
-      drawPip(
-        ctx,
-        bob,
-        stride,
-        liftL,
-        liftR,
-        jumping,
-        onStairs,
-        crouching,
-        animTime,
-        opts.outfit ?? (opts.masquerade ? 'masquerade' : 'default')
-      );
+      if (opts.ridingPony) {
+        drawPony(ctx, animTime, moving);
+        ctx.save();
+        ctx.translate(0, -18);
+        drawPip(
+          ctx,
+          Math.round(bob * 0.5),
+          0,
+          0,
+          0,
+          jumping,
+          false,
+          false,
+          animTime,
+          opts.outfit ?? (opts.masquerade ? 'masquerade' : 'default')
+        );
+        ctx.restore();
+      } else {
+        drawPip(
+          ctx,
+          bob,
+          stride,
+          liftL,
+          liftR,
+          jumping,
+          onStairs,
+          crouching,
+          animTime,
+          opts.outfit ?? (opts.masquerade ? 'masquerade' : 'default')
+        );
+      }
       break;
     case 'earl':
       drawEarl(ctx, bob, stride);
@@ -228,6 +254,9 @@ export function drawCharacter(
       break;
     case 'hermit':
       drawHermit(ctx, bob);
+      break;
+    case 'stablemaster':
+      drawStablemaster(ctx, bob);
       break;
   }
 
@@ -1313,6 +1342,66 @@ function drawHermit(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
   px(ctx, -8, -47 + bob, 16, 6, OUT);
   px(ctx, -7, -46 + bob, 14, 4, '#5e4332');
+}
+
+function drawStablemaster(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Tall leather riding boots
+  px(ctx, -6, -13, 5, 13, OUT);
+  px(ctx, -5, -12, 3, 11, '#4a2c1a');
+  px(ctx, 2, -13, 5, 13, OUT);
+  px(ctx, 3, -12, 3, 11, '#5e3922');
+  // Tan leather jerkin over linen shirt
+  px(ctx, -10, -32 + bob, 20, 20, OUT);
+  px(ctx, -9, -31 + bob, 18, 18, '#8f5a30');
+  px(ctx, -4, -31 + bob, 8, 18, '#e8dcc4');
+  px(ctx, -9, -20 + bob, 18, 3, '#3d2415');
+  px(ctx, -2, -20 + bob, 4, 3, '#f2c85b');
+  // Coiled bridle rope in hand
+  px(ctx, 9, -22 + bob, 5, 8, '#c79b52');
+  px(ctx, 10, -20 + bob, 3, 4, '#5e3922');
+  // Friendly bearded face & wide-brimmed felt riding hat
+  px(ctx, -6, -44 + bob, 12, 11, OUT);
+  px(ctx, -5, -43 + bob, 10, 9, '#ebb890');
+  px(ctx, -4, -37 + bob, 8, 4, '#6b4226');
+  px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
+  px(ctx, -11, -47 + bob, 22, 4, OUT);
+  px(ctx, -10, -46 + bob, 20, 2, '#593c28');
+  px(ctx, -6, -51 + bob, 12, 4, '#6e4b32');
+}
+
+function drawPony(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
+  const gallop = moving ? Math.round(Math.sin(time * 16) * 4) : 0;
+  const bob = moving ? Math.round(Math.abs(Math.sin(time * 16)) * -2) : 0;
+  // Four nimble pony legs & dark hooves
+  px(ctx, -13 + gallop, -12, 4, 12, OUT);
+  px(ctx, -12 + gallop, -11, 2, 9, '#7a4222');
+  px(ctx, -7 - gallop, -12, 4, 12, OUT);
+  px(ctx, -6 - gallop, -11, 2, 9, '#63341a');
+  px(ctx, 6 - gallop, -12, 4, 12, OUT);
+  px(ctx, 7 - gallop, -11, 2, 9, '#7a4222');
+  px(ctx, 11 + gallop, -12, 4, 12, OUT);
+  px(ctx, 12 + gallop, -11, 2, 9, '#63341a');
+
+  // Flowing chestnut tail
+  px(ctx, -19, -22 + bob, 6, 12, OUT);
+  px(ctx, -18, -21 + bob, 4, 10, '#3b2010');
+
+  // Plump chestnut Tudor pony body & crimson Warwick saddlecloth!
+  px(ctx, -15, -26 + bob, 31, 16, OUT);
+  px(ctx, -14, -25 + bob, 29, 14, '#8f4d26');
+  px(ctx, -12, -24 + bob, 25, 5, '#a85d30');
+  px(ctx, -6, -26 + bob, 13, 10, '#a82234'); // crimson saddlecloth
+  px(ctx, -6, -17 + bob, 13, 2, '#f2c85b'); // gold trim
+
+  // Arched neck, dark mane & friendly pony head with white blaze
+  px(ctx, 11, -36 + bob, 9, 14, OUT);
+  px(ctx, 12, -35 + bob, 7, 12, '#8f4d26');
+  px(ctx, 10, -35 + bob, 3, 10, '#3b2010'); // mane
+  px(ctx, 14, -40 + bob, 11, 8, OUT);
+  px(ctx, 15, -39 + bob, 9, 6, '#9c562c');
+  px(ctx, 21, -39 + bob, 3, 4, '#f5ebd6'); // cute white blaze on nose
+  px(ctx, 18, -38 + bob, 2, 2, '#18101a'); // eye
+  px(ctx, 14, -43 + bob, 3, 4, '#7a4222'); // perky ear
 }
 
 /**
