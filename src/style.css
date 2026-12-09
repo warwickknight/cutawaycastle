@@ -1017,3 +1017,8 @@ body {
   background: var(--gold);
   color: #18101a;
 }
+
+#room-badge {
+  pointer-events: auto;
+  cursor: pointer;
+}

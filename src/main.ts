@@ -7,8 +7,14 @@ import { CIPHER_SYMBOLS, HISTORY_CARDS } from './game/story';
 import { Clue, DialogueNode, HistoryCard, InventoryItem } from './game/types';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+const roomBadgeEl = document.getElementById('room-badge')!;
 const roomNameEl = document.getElementById('room-name')!;
+const objectiveBannerEl = document.getElementById('objective-banner')!;
 const objectiveTextEl = document.getElementById('objective-text')!;
+
+roomBadgeEl.addEventListener('click', () => {
+  objectiveBannerEl.classList.toggle('hidden');
+});
 const bagCountEl = document.getElementById('bag-count')!;
 const bagTabCountEl = document.getElementById('bag-tab-count')!;
 const clueCountEl = document.getElementById('clue-count')!;
