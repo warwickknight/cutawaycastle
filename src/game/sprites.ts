@@ -78,7 +78,7 @@ export function drawCharacter(
   }
 
   if (sprite === 'falcon') {
-    drawFalcon(ctx, animTime);
+    drawFalcon(ctx, animTime, jumping);
     ctx.restore();
     return;
   }
@@ -140,6 +140,9 @@ export function drawCharacter(
       break;
     case 'pedlar':
       drawPedlar(ctx, bob);
+      break;
+    case 'owen':
+      drawOwen(ctx, bob);
       break;
   }
 
@@ -796,7 +799,42 @@ function drawPedlar(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, -8, -47 + bob, 16, 2, '#2d6b4e');
 }
 
-function drawFalcon(ctx: CanvasRenderingContext2D, time: number): void {
+function drawFalcon(ctx: CanvasRenderingContext2D, time: number, flying = false): void {
+  if (flying) {
+    // Active soaring & wing-flapping animation for Aurora in flight!
+    const flap = Math.sin(time * 15);
+    const wingY = Math.round(flap * 8);
+    const wingH = Math.max(4, Math.round(8 - Math.abs(flap) * 3));
+    const bodyBob = Math.round(-flap * 2);
+
+    // Back outstretched wing
+    px(ctx, -18, -16 + bodyBob - Math.round(wingY * 0.7), 14, wingH, OUT);
+    px(ctx, -17, -15 + bodyBob - Math.round(wingY * 0.7), 12, Math.max(2, wingH - 2), '#dce3ed');
+    px(ctx, -17, -15 + bodyBob - Math.round(wingY * 0.7), 4, Math.max(2, wingH - 2), '#7b879c');
+
+    // Streamlined tail feathers
+    px(ctx, -15, -10 + bodyBob, 10, 4, OUT);
+    px(ctx, -14, -9 + bodyBob, 8, 2, '#d8e0eb');
+    px(ctx, -14, -9 + bodyBob, 3, 2, '#7b879c');
+
+    // Sleek snowy-white gyrfalcon torso
+    px(ctx, -7, -15 + bodyBob, 15, 10, OUT);
+    px(ctx, -6, -14 + bodyBob, 13, 8, '#f7f9fc');
+    px(ctx, -4, -10 + bodyBob, 9, 3, '#dce3ed');
+
+    // Front flapping wing (sweeps cleanly up & down!)
+    px(ctx, -10, -17 + bodyBob + wingY, 16, wingH, OUT);
+    px(ctx, -9, -16 + bodyBob + wingY, 14, Math.max(2, wingH - 2), '#ffffff');
+    px(ctx, -9, -16 + bodyBob + wingY, 4, Math.max(2, wingH - 2), '#8d99ad');
+
+    // Keen head & hooked golden beak
+    px(ctx, 4, -19 + bodyBob, 9, 8, OUT);
+    px(ctx, 5, -18 + bodyBob, 7, 6, '#ffffff');
+    px(ctx, 9, -17 + bodyBob, 2, 2, '#18101a');
+    px(ctx, 12, -16 + bodyBob, 4, 3, '#f5c851');
+    return;
+  }
+
   const flutter = Math.sin(time * 7) > 0.72 ? -2 : 0;
   // Golden talons perched on branch/gloved perch
   px(ctx, -4, -3, 3, 3, '#e3ad3b');
@@ -817,6 +855,34 @@ function drawFalcon(ctx: CanvasRenderingContext2D, time: number): void {
   px(ctx, 3, -23 + flutter, 2, 2, '#18101a');   // keen eye
   px(ctx, 6, -22 + flutter, 4, 3, '#f5c851');   // hooked gold beak
   px(ctx, 9, -20 + flutter, 1.5, 2, '#d99b26');
+}
+
+function drawOwen(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Heavy leather hill-watch boots
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#3d2a1e');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#4f3626');
+
+  // Mail & crimson-tabard Hill Fort lookout cloak
+  px(ctx, -11, -31 + bob, 22, 20, OUT);
+  px(ctx, -10, -30 + bob, 20, 18, '#5c6678'); // chainmail hauberk
+  px(ctx, -6, -30 + bob, 12, 18, '#9e2632');  // Warwick crimson surcoat
+  px(ctx, -10, -19 + bob, 20, 3, '#c7953b');  // brass belt
+  // Tall ashwood spear held at side
+  px(ctx, 10, -48 + bob, 2, 48, '#7a4e2a');
+  px(ctx, 9, -54 + bob, 4, 7, '#cfd9e6');
+
+  // Head & weathered grey-brown beard
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#ebb890');
+  px(ctx, -5, -36 + bob, 10, 5, '#6e6560');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+
+  // Iron kettle-helm
+  px(ctx, -9, -47 + bob, 18, 5, OUT);
+  px(ctx, -8, -46 + bob, 16, 3, '#7e8899');
+  px(ctx, -6, -50 + bob, 12, 4, '#9aa5b8');
 }
 
 /**

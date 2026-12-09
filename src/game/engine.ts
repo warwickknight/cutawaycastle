@@ -140,6 +140,7 @@ export class GameEngine {
     bailey: 0,
     mill: 0,
     west_grounds: 0,
+    hill_fort: 0,
     island: 0,
   };
   private cameraX = 560;
@@ -250,6 +251,7 @@ export class GameEngine {
       bailey: 0,
       mill: 0,
       west_grounds: 0,
+      hill_fort: 0,
       island: 0,
     };
     this.cb.onZoomChange(false);
@@ -332,6 +334,7 @@ export class GameEngine {
         this.discoveredRooms.add('bailey');
         this.discoveredRooms.add('mill');
         this.discoveredRooms.add('west_grounds');
+        this.discoveredRooms.add('hill_fort');
         this.discoveredRooms.add('island');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
@@ -384,7 +387,15 @@ export class GameEngine {
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
-      if (npc.id === 'falcon' && (!this.flags.isMorning || (this.flags.rescuedFalcon && !this.flags.returnedFalcon))) continue;
+      if (npc.id === 'owen' && !this.flags.isMorning) continue;
+      if (
+        npc.id === 'falcon' &&
+        (!this.flags.isMorning ||
+          this.flags.trainedFalcon ||
+          (this.flags.rescuedFalcon && !this.flags.returnedFalcon))
+      ) {
+        continue;
+      }
       const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
       const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
       const tapDist = Math.hypot(worldX - nx, worldY - (ny - 12));
@@ -413,7 +424,9 @@ export class GameEngine {
   public toggleFullCutaway(): void {
     this.showFullCutaway = !this.showFullCutaway;
     this.mapZoomScale = 1;
-    this.mapPanX = 0;
+    const totalW = WORLD_WIDTH - WORLD_MIN_X;
+    const worldCenterX = WORLD_MIN_X + totalW / 2;
+    this.mapPanX = this.showFullCutaway ? this.player.x + this.player.w / 2 - worldCenterX : 0;
     this.mapPanY = 0;
     this.cb.onZoomChange(this.showFullCutaway);
   }
@@ -422,7 +435,7 @@ export class GameEngine {
     if (!this.showFullCutaway) return;
     this.mapPanX -= dxScreen / this.zoom;
     this.mapPanY -= dyScreen / this.zoom;
-    const maxPanX = WORLD_WIDTH * 0.45;
+    const maxPanX = (WORLD_WIDTH - WORLD_MIN_X) * 0.48;
     const maxPanY = WORLD_HEIGHT * 0.42;
     this.mapPanX = Math.max(-maxPanX, Math.min(maxPanX, this.mapPanX));
     this.mapPanY = Math.max(-maxPanY, Math.min(maxPanY, this.mapPanY));
@@ -760,15 +773,27 @@ export class GameEngine {
       }
     }
 
-    // Hard world bounds clamp so Pip can never escape past the outer grounds or island edges
-    const minWorldX = this.flags.isMorning ? -360 : 92;
-    const maxWorldX = this.flags.isMorning ? 2112 - p.w : 1088 - p.w;
-    if (p.x < minWorldX) {
-      p.x = minWorldX;
-      p.vx = 0;
-    } else if (p.x > maxWorldX) {
-      p.x = maxWorldX;
-      p.vx = 0;
+    // Clean riverbank & outer world bounds clamp (no artificial tall stone walls needed on island/hill fort!)
+    if (prevX >= 1790) {
+      // On Avon Willow Island: keep Pip safely on the island shores
+      if (p.x < 1800) {
+        p.x = 1800;
+        p.vx = 0;
+      } else if (p.x > 2112 - p.w) {
+        p.x = 2112 - p.w;
+        p.vx = 0;
+      }
+    } else {
+      // On Mainland (Castle, West Rose Gardens, Hill Fort, Bailey & Avon Mill Wharf)
+      const minWorldX = this.flags.isMorning ? -760 : 92;
+      const maxWorldX = this.flags.isMorning ? 1740 - p.w : 1088 - p.w;
+      if (p.x < minWorldX) {
+        p.x = minWorldX;
+        p.vx = 0;
+      } else if (p.x > maxWorldX) {
+        p.x = maxWorldX;
+        p.vx = 0;
+      }
     }
 
     for (const crate of this.crates) {
@@ -917,7 +942,7 @@ export class GameEngine {
           peb.life = 0;
           (this.flags[target.flag] as boolean) = true;
           sfx.secret();
-          if (target.id === 'target_west' || target.id === 'target_bailey') {
+          if (target.id === 'target_west' || target.id === 'target_bailey' || target.id === 'target_hill') {
             this.groats += 3;
             this.cb.onGroatsChange(this.groats);
           }
@@ -1008,6 +1033,7 @@ export class GameEngine {
     const room = getRoomAt(p.x + p.w / 2, p.y + p.h / 2);
     const isOutdoors =
       room.id === 'west_grounds' ||
+      room.id === 'hill_fort' ||
       room.id === 'bailey' ||
       room.id === 'mill' ||
       room.id === 'island' ||
@@ -1133,7 +1159,15 @@ export class GameEngine {
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
-      if (npc.id === 'falcon' && (!this.flags.isMorning || (this.flags.rescuedFalcon && !this.flags.returnedFalcon))) continue;
+      if (npc.id === 'owen' && !this.flags.isMorning) continue;
+      if (
+        npc.id === 'falcon' &&
+        (!this.flags.isMorning ||
+          this.flags.trainedFalcon ||
+          (this.flags.rescuedFalcon && !this.flags.returnedFalcon))
+      ) {
+        continue;
+      }
       const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
       const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
       const dx = nx - px;
@@ -1395,6 +1429,7 @@ export class GameEngine {
           this.discoveredRooms.add('bailey');
           this.discoveredRooms.add('mill');
           this.discoveredRooms.add('west_grounds');
+          this.discoveredRooms.add('hill_fort');
           this.discoveredRooms.add('island');
           sfx.secret();
           this.saveGame();
@@ -1508,6 +1543,26 @@ export class GameEngine {
         ctx.toast('Found the Ancient Avon Medallion! Trade it with Pedlar Bess! 🏅');
         break;
       }
+
+      case 'hill_fort_horn': {
+        sfx.bell();
+        if (!this.flags.blewHillHorn) {
+          this.flags.blewHillHorn = true;
+          this.groats += 3;
+          this.cb.onGroatsChange(this.groats);
+          sfx.fanfare();
+          ctx.addClue({
+            id: 'clue_hill_fort_horn',
+            title: 'Salute from the Old Hill Fort',
+            text: 'You climbed Warwick’s ancient 914 AD Hill Fort Watchtower and sounded the Saxon Watch Horn across the Avon valley (+3 Silver Groats)!',
+          });
+          ctx.toast('BWOOOOM! The Saxon Watch Horn echoes over Warwick! (+3 Silver Groats 🪙) 📯');
+          this.saveGame();
+        } else {
+          ctx.toast('BWOOOOM! The ancient Saxon Watch Horn echoes proudly across the Avon valley! 📯');
+        }
+        break;
+      }
     }
   }
 
@@ -1577,10 +1632,11 @@ export class GameEngine {
     let targetY: number;
 
     if (this.showFullCutaway) {
-      // Fit entire Warwick Castle cutaway cleanly into viewport, then apply pinch-zoom & pan!
+      // Show a comfortable regional slice (~1080px wide) centered near Pip so the map stays readable as it grows!
       const totalW = WORLD_WIDTH - WORLD_MIN_X;
-      const fitZoom = Math.min((vw - 24) / totalW, (vh - 110) / WORLD_HEIGHT);
-      targetZoom = Math.max(0.28, Math.min(fitZoom * this.mapZoomScale, 3.2));
+      const sliceW = 1080;
+      const fitZoom = Math.min((vw - 24) / sliceW, (vh - 110) / WORLD_HEIGHT);
+      targetZoom = Math.max(0.36, Math.min(fitZoom * this.mapZoomScale, 3.2));
       targetX = WORLD_MIN_X + totalW / 2 + this.mapPanX;
       targetY = WORLD_HEIGHT / 2 - 4 + this.mapPanY;
     } else {

@@ -13,6 +13,7 @@ export type RoomId =
   | 'bailey'
   | 'mill'
   | 'west_grounds'
+  | 'hill_fort'
   | 'island';
 
 export interface Rect {
@@ -105,7 +106,9 @@ export interface RoomDef {
       | 'rose_arbour'
       | 'willow'
       | 'ruin_arch'
-      | 'merchant_stall';
+      | 'merchant_stall'
+      | 'hill_watchtower'
+      | 'palisade';
     x: number;
     y: number;
     w?: number;
@@ -135,7 +138,8 @@ export type SpriteId =
   | 'archer'
   | 'falconer'
   | 'falcon'
-  | 'pedlar';
+  | 'pedlar'
+  | 'owen';
 
 export interface NPC {
   id: string;
@@ -315,6 +319,8 @@ export interface GameFlags {
   hitWestTarget: boolean;
   hitBaileyTarget: boolean;
   hitIslandTarget: boolean;
+  hitHillTarget: boolean;
+  blewHillHorn: boolean;
   foundAvonMedallion: boolean;
   mysterySolved: boolean;
   rangBell: boolean;

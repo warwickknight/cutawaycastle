@@ -100,6 +100,15 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 370,
     roomId: 'island',
   },
+  {
+    id: 'hist_hill_fort',
+    title: 'Saxon Burh & Timber Motte',
+    year: '914 – 1068 AD',
+    fact: 'Long before stone towers rose over Warwick, timber hill forts with earthen ramparts and oak palisades guarded the Avon crossing — fortified by Lady Æthelflæd in 914 AD and rebuilt as a Norman motte-and-bailey in 1068!',
+    x: -720,
+    y: 296,
+    roomId: 'hill_fort',
+  },
 ];
 
 export interface StoryContext {
@@ -305,6 +314,8 @@ export function createInitialFlags(): GameFlags {
     hitWestTarget: false,
     hitBaileyTarget: false,
     hitIslandTarget: false,
+    hitHillTarget: false,
+    blewHillHorn: false,
     foundAvonMedallion: false,
     mysterySolved: false,
     rangBell: false,
@@ -1103,6 +1114,25 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
           },
           { label: "I'll gather more Silver Groats first!" },
         ],
+      };
+    }
+
+    case 'owen': {
+      if (flags.blewHillHorn) {
+        return {
+          speaker: 'Watchman Owen',
+          role: 'Hill Fort Lookout',
+          sprite: 'owen',
+          text: 'What a mighty blast on the Saxon Watch Horn! Folks all the way to Stratford must have heard that Warwick’s ancient Hill Fort still stands guard for Queen Elizabeth I!',
+          choices: [{ label: 'What a view from up here!' }],
+        };
+      }
+      return {
+        speaker: 'Watchman Owen',
+        role: 'Hill Fort Lookout',
+        sprite: 'owen',
+        text: 'Hail, young Pip! Welcome to the Old Hill Fort — earthen ramparts first raised in 914 AD! Climb up the grassy terraces to the Timber Watchtower summit and sound the ancient Saxon Watch Horn to salute Her Majesty’s arrival!',
+        choices: [{ label: "I'll climb to the Watchtower summit! 📯" }],
       };
     }
 

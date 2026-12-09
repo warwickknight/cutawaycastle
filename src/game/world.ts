@@ -1,6 +1,6 @@
 import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase } from './types';
 
-export const WORLD_MIN_X = -380;
+export const WORLD_MIN_X = -780;
 export const WORLD_WIDTH = 2140;
 export const WORLD_HEIGHT = 610;
 
@@ -267,6 +267,23 @@ export const ROOMS: RoomDef[] = [
       { kind: 'banner', x: -294, y: 382, color: '#2b4d82' },
     ],
   },
+  // ---- Day 2 West Hill Fort & Saxon Watch Mound (Far West of Castle) ----
+  {
+    id: 'hill_fort',
+    name: 'The Old Hill Fort & Watch Mound',
+    subtitle: 'Saxon Burh Earthworks & Timber Keep',
+    bounds: { x: -760, y: 180, w: 400, h: 260 },
+    wallColor: '#2a4a30',
+    wallAccent: '#3a6642',
+    floorColor: '#376135',
+    ambientLight: 'rgba(255, 235, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'palisade', x: -744, y: 312, w: 196, h: 32 },
+      { kind: 'hill_watchtower', x: -708, y: 214, w: 84, h: 98 },
+      { kind: 'banner', x: -618, y: 262, color: '#a82834' },
+    ],
+  },
   // ---- River Avon Island (Accessible by Royal Barge from Mill Wharf!) ----
   {
     id: 'island',
@@ -293,15 +310,12 @@ export const PLATFORMS: Platform[] = [
   { x: 1088, y: 80, w: 12, h: 314, style: 'stone' },
   // Castle Grounds Gate (opens when Pip wakes up on Day 2 Morning!)
   { x: 1088, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
-  // West Rose Gardens boundary & ground slab
-  { x: -372, y: 200, w: 12, h: 252, style: 'stone' },
-  { x: -372, y: 440, w: 464, h: 12, style: 'stone' },
-  // Far-east riverbank boundary at edge of Avon Mill Wharf (must take boat to cross!)
-  { x: 1740, y: 200, w: 12, h: 252, style: 'stone' },
-  // Avon Willow Island shore walls & ground slab
-  { x: 1792, y: 200, w: 8, h: 252, style: 'stone' },
+  // West Rose Gardens & Hill Fort ground slab (extends seamlessly to x = -760!)
+  { x: -772, y: 440, w: 864, h: 12, style: 'stone' },
+  // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
+  { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
+  // Avon Willow Island ground slab (no artificial tall stone walls on the island!)
   { x: 1800, y: 440, w: 320, h: 12, style: 'stone' },
-  { x: 2112, y: 200, w: 12, h: 252, style: 'stone' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -402,6 +416,13 @@ export const PLATFORMS: Platform[] = [
   { x: -86, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
   { x: -162, y: 386, w: 66, h: 6, oneWay: true, style: 'wood' },
   { x: -248, y: 358, w: 78, h: 6, oneWay: true, style: 'rafter' },
+
+  // Day 2 Old Hill Fort terraced earthworks climbing up to the Timber Watchtower summit!
+  { x: -468, y: 414, w: 74, h: 6, oneWay: true, style: 'stone' },
+  { x: -556, y: 386, w: 82, h: 6, oneWay: true, style: 'stone' },
+  { x: -644, y: 358, w: 84, h: 6, oneWay: true, style: 'wood' },
+  { x: -732, y: 312, w: 136, h: 6, oneWay: true, style: 'wood' },
+  { x: -704, y: 274, w: 76, h: 6, oneWay: true, style: 'rafter' },
 
   // Day 2 Avon Willow Island: mossy stones -> Norman ruin arch -> Weeping Willow bough (Aurora's perch!)
   { x: 1882, y: 414, w: 54, h: 6, oneWay: true, style: 'stone' },
@@ -743,6 +764,16 @@ export const INITIAL_NPCS: NPC[] = [
     facing: 1,
     roomId: 'bailey',
   },
+  {
+    id: 'owen',
+    name: 'Watchman Owen',
+    role: 'Hill Fort Lookout',
+    sprite: 'owen',
+    x: -514,
+    y: 386,
+    facing: 1,
+    roomId: 'hill_fort',
+  },
 ];
 
 export const HOTSPOTS: Hotspot[] = [
@@ -1046,6 +1077,18 @@ export const HOTSPOTS: Hotspot[] = [
     hiddenUntilFlag: 'hitIslandTarget',
     removedWhenFlag: 'foundAvonMedallion',
   },
+  {
+    id: 'hill_fort_horn',
+    label: 'Saxon Watch Horn',
+    x: -676,
+    y: 252,
+    w: 22,
+    h: 22,
+    roomId: 'hill_fort',
+    kind: 'bell',
+    icon: '📯',
+    hiddenUntilFlag: 'isMorning',
+  },
 ];
 
 export const SILVER_GROATS: SilverGroat[] = [
@@ -1058,6 +1101,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_battlements', x: 218, y: 158, roomId: 'battlements' },
   { id: 'groat_west_1', x: -66, y: 398, roomId: 'west_grounds' },
   { id: 'groat_west_2', x: -242, y: 342, roomId: 'west_grounds' },
+  { id: 'groat_hill_1', x: -436, y: 398, roomId: 'hill_fort' },
+  { id: 'groat_hill_2', x: -620, y: 296, roomId: 'hill_fort' },
   { id: 'groat_bailey', x: 1210, y: 398, roomId: 'bailey' },
   { id: 'groat_mill', x: 1554, y: 370, roomId: 'mill' },
   { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
@@ -1096,6 +1141,17 @@ export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
     roomId: 'island',
     flag: 'hitIslandTarget',
     rewardText: 'THWACK! An Ancient Avon Medallion tumbled out of the willow onto the grass below! 🏅',
+  },
+  {
+    id: 'target_hill',
+    label: 'Hill Fort Watchtower Target',
+    x: -608,
+    y: 222,
+    w: 18,
+    h: 18,
+    roomId: 'hill_fort',
+    flag: 'hitHillTarget',
+    rewardText: 'BULLSEYE! Knocked down a Saxon Watchman’s stash of +3 Silver Groats! 🪙',
   },
 ];
 
