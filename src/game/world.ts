@@ -1,7 +1,7 @@
 import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
 export const WORLD_MIN_X = -1600;
-export const WORLD_WIDTH = 3100;
+export const WORLD_WIDTH = 3620;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -396,6 +396,27 @@ export const ROOMS: RoomDef[] = [
       { kind: 'armour_stand', x: 696, y: 524 },
     ],
   },
+  // ---- Grand Finale: Kenilworth Causeway & Red-Sandstone Gatehouse (East of Guy's Cliffe!) ----
+  {
+    id: 'kenilworth',
+    name: 'Kenilworth Causeway & Gatehouse',
+    subtitle: 'The Great Mere Lake & Earl of Leicester’s Towers',
+    bounds: { x: 3080, y: 180, w: 520, h: 260 },
+    wallColor: '#4f2a2a',
+    wallAccent: '#693838',
+    floorColor: '#5c4b42',
+    ambientLight: 'rgba(255, 220, 150, 0.09)',
+    torches: [
+      { x: 3424, y: 396 },
+      { x: 3538, y: 396 },
+    ],
+    decor: [
+      { kind: 'kenilworth_causeway', x: 3090, y: 396, w: 280, h: 44 },
+      { kind: 'kenilworth_gatehouse', x: 3392, y: 210, w: 196, h: 230 },
+      { kind: 'banner', x: 3440, y: 274, color: '#a82234' },
+      { kind: 'banner', x: 3526, y: 274, color: '#2b4d82' },
+    ],
+  },
 ];
 
 export const PLATFORMS: Platform[] = [
@@ -410,8 +431,10 @@ export const PLATFORMS: Platform[] = [
   { x: -1588, y: 440, w: 1680, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
-  // Avon Willow Island -> Stone Avon Bridge -> Warwick Town Market Square -> Guy's Cliffe Caves ground slab
-  { x: 1800, y: 440, w: 1284, h: 12, style: 'stone' },
+  // Avon Willow Island -> Stone Bridge -> Warwick Market -> Guy's Cliffe -> Kenilworth Causeway ground slab
+  { x: 1800, y: 440, w: 1804, h: 12, style: 'stone' },
+  // Sabotaged Kenilworth Drawbridge barrier (blocks Gatehouse side until Slingshot drops the chain!)
+  { x: 3318, y: 382, w: 14, h: 58, style: 'secret_door', solidFlag: 'droppedKenilworthBridge' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -551,6 +574,10 @@ export const PLATFORMS: Platform[] = [
   { x: 2808, y: 380, w: 74, h: 6, oneWay: true, style: 'stone' },
   { x: 2894, y: 348, w: 126, h: 6, oneWay: true, style: 'stone' },
   { x: 2948, y: 316, w: 86, h: 6, oneWay: true, style: 'wood' },
+
+  // Kenilworth Causeway lookout platform & Gatehouse rampart
+  { x: 3168, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
+  { x: 3424, y: 368, w: 124, h: 6, oneWay: true, style: 'stone' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -1000,6 +1027,27 @@ export const INITIAL_NPCS: NPC[] = [
     y: 440,
     facing: -1,
     roomId: 'guys_cliffe',
+  },
+  // ---- Grand Finale: Kenilworth Causeway & Gatehouse NPCs ----
+  {
+    id: 'kenilworth_guard',
+    name: 'Captain Hugh',
+    role: 'Kenilworth Causeway Watch',
+    sprite: 'barnaby',
+    x: 3142,
+    y: 440,
+    facing: -1,
+    roomId: 'kenilworth',
+  },
+  {
+    id: 'leicester',
+    name: 'Earl Robert Dudley',
+    role: 'Earl of Leicester · Kenilworth 1572',
+    sprite: 'earl',
+    x: 3466,
+    y: 440,
+    facing: -1,
+    roomId: 'kenilworth',
   },
 ];
 
@@ -1674,6 +1722,33 @@ export const HOTSPOTS: Hotspot[] = [
     hiddenUntilFlag: 'openedVaultWall',
     removedWhenFlag: 'foundKingmakerSeal',
   },
+  // ---- Kenilworth Grand Finale Hotspots (v0.21.0) ----
+  {
+    id: 'kenilworth_lookout',
+    label: 'Causeway Spyglass Lookout',
+    x: 3190,
+    y: 368,
+    w: 24,
+    h: 28,
+    roomId: 'kenilworth',
+    kind: 'clue',
+    icon: '🔭',
+    hiddenUntilFlag: 'isMorning',
+    removedWhenFlag: 'spottedAmbush',
+  },
+  {
+    id: 'kenilworth_signal',
+    label: "Aurora's Royal Signal Post",
+    x: 3366,
+    y: 400,
+    w: 24,
+    h: 40,
+    roomId: 'kenilworth',
+    kind: 'bell',
+    icon: '🦅',
+    hiddenUntilFlag: 'droppedKenilworthBridge',
+    removedWhenFlag: 'sentAuroraSignal',
+  },
 ];
 
 // ---- Front-of-Castle Forecourt Plane (x = 80..1100, right in front of Warwick Castle's exterior!) ----
@@ -1817,6 +1892,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
   { id: 'groat_vault_1', x: 498, y: 512, roomId: 'kingmaker_vault' },
   { id: 'groat_vault_2', x: 672, y: 512, roomId: 'kingmaker_vault' },
+  { id: 'groat_kenilworth_1', x: 3256, y: 404, roomId: 'kenilworth' },
+  { id: 'groat_kenilworth_2', x: 3482, y: 352, roomId: 'kenilworth' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
@@ -1874,6 +1951,17 @@ export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
     roomId: 'kingmaker_vault',
     flag: 'hitVaultBell',
     rewardText: 'CLANG! The golden iron lattice around the Kingmaker’s Golden Bear Seal unlocks! 🐻✨',
+  },
+  {
+    id: 'target_kenilworth_chain',
+    label: 'Kenilworth Drawbridge Chain',
+    x: 3314,
+    y: 316,
+    w: 20,
+    h: 20,
+    roomId: 'kenilworth',
+    flag: 'droppedKenilworthBridge',
+    rewardText: 'CRASH! The sabotaged Kenilworth Drawbridge slams down across the Great Mere! 🏰🌉',
   },
 ];
 

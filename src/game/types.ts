@@ -22,7 +22,8 @@ export type RoomId =
   | 'market'
   | 'guys_cliffe'
   | 'forecourt'
-  | 'kingmaker_vault';
+  | 'kingmaker_vault'
+  | 'kenilworth';
 
 export interface Rect {
   x: number;
@@ -127,7 +128,9 @@ export interface RoomDef {
       | 'order_board'
       | 'sandstone_cliff'
       | 'hermit_chapel'
-      | 'cave_grotto';
+      | 'cave_grotto'
+      | 'kenilworth_causeway'
+      | 'kenilworth_gatehouse';
     x: number;
     y: number;
     w?: number;
@@ -422,6 +425,10 @@ export interface GameFlags {
   openedVaultWall: boolean;
   hitVaultBell: boolean;
   foundKingmakerSeal: boolean;
+  spottedAmbush: boolean;
+  droppedKenilworthBridge: boolean;
+  sentAuroraSignal: boolean;
+  kenilworthComplete: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

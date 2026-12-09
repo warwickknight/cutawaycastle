@@ -1842,7 +1842,13 @@ const engine = new GameEngine(canvas, {
   },
   onOpenDawn: () => {
     engine.setPaused(true);
-    if (engine.flags.day3Complete) {
+    if (engine.flags.kenilworthComplete) {
+      victoryTitle.textContent = 'HERO OF WARWICK & KENILWORTH!';
+      victorySubtitle.textContent = '1572 Royal Progress Grand Finale · Order of the Golden Bear & Rose';
+      victoryBlurb.textContent =
+        'From Warwick’s Great Hall and Masquerade Ball to Guy’s Cliffe Caves, the Kingmaker’s Vault, the Forecourt Jousting Lists, and Kenilworth’s Great Mere — you escorted Queen Elizabeth I safely across Warwickshire! Long live the Queen!';
+      btnKeepExploring.textContent = 'Explore All of 1572 Warwickshire! 🏅👑';
+    } else if (engine.flags.day3Complete) {
       victoryTitle.textContent = 'GRAND CHAMPION OF WARWICK!';
       victorySubtitle.textContent = 'Royal Progress Finale · August 14, 1572';
       victoryBlurb.textContent =
@@ -1867,7 +1873,13 @@ const engine = new GameEngine(canvas, {
   onVictory: () => {
     dialogueOverlay.classList.add('hidden');
     engine.setPaused(true);
-    if (engine.flags.day3Complete) {
+    if (engine.flags.kenilworthComplete) {
+      victoryTitle.textContent = 'HERO OF WARWICK & KENILWORTH!';
+      victorySubtitle.textContent = '1572 Royal Progress Grand Finale · Order of the Golden Bear & Rose';
+      victoryBlurb.textContent =
+        'From Warwick’s Great Hall and Masquerade Ball to Guy’s Cliffe Caves, the Kingmaker’s Vault, the Forecourt Jousting Lists, and Kenilworth’s Great Mere — you escorted Queen Elizabeth I safely across Warwickshire! Long live the Queen!';
+      btnKeepExploring.textContent = 'Explore All of 1572 Warwickshire! 🏅👑';
+    } else if (engine.flags.day3Complete) {
       victoryTitle.textContent = 'GRAND CHAMPION OF WARWICK!';
       victorySubtitle.textContent = 'Royal Progress Finale · August 14, 1572';
       victoryBlurb.textContent =
@@ -2082,6 +2094,7 @@ function renderTrophies(): void {
     { done: f.wonGrandJoust, icon: '🏆', title: 'Grand Jousting Champion', detail: `Defeated all 3 knights on Bramble (${f.joustBestScore}/9 pts)` },
     { done: f.wonStagePlay, icon: '🎭', title: "Backstage Master & Will's Quill", detail: `Standing ovation for Master Kempe (${f.stageBestScore}/6 cues)` },
     { done: f.foundKingmakerSeal, icon: '🐻', title: "Keeper of the Kingmaker's Seal", detail: "Unlocked Richard Neville's 1471 Vault beneath Caesar's Tower" },
+    { done: f.kenilworthComplete, icon: '🏅', title: 'Hero of Warwick & Kenilworth', detail: 'Foiled the Great Mere ambush & escorted Queen Elizabeth I to Kenilworth!' },
   ];
   const earned = medals.filter((m) => m.done).length;
 

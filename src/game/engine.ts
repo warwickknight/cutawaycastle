@@ -164,6 +164,7 @@ export class GameEngine {
     guys_cliffe: 0,
     forecourt: 0,
     kingmaker_vault: 1,
+    kenilworth: 0,
   };
   private cameraX = 560;
   private cameraY = 285;
@@ -289,6 +290,7 @@ export class GameEngine {
       guys_cliffe: 0,
       forecourt: 0,
       kingmaker_vault: 1,
+      kenilworth: 0,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -389,6 +391,7 @@ export class GameEngine {
         this.discoveredRooms.add('island');
         this.discoveredRooms.add('market');
         this.discoveredRooms.add('guys_cliffe');
+        this.discoveredRooms.add('kenilworth');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
 
@@ -478,6 +481,7 @@ export class GameEngine {
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if (npc.id === 'hermit' && !this.flags.isMorning) continue;
+      if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -645,7 +649,8 @@ export class GameEngine {
       room.id === 'woods' ||
       room.id === 'island' ||
       room.id === 'market' ||
-      room.id === 'guys_cliffe';
+      room.id === 'guys_cliffe' ||
+      room.id === 'kenilworth';
     if (!isOutdoorNow && this.ridingPony) {
       this.ridingPony = false;
     }
@@ -1249,6 +1254,7 @@ export class GameEngine {
       room.id === 'island' ||
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
+      room.id === 'kenilworth' ||
       room.id === 'battlements' ||
       room.id === 'ramparts' ||
       room.id === 'courtyard';
@@ -1435,6 +1441,7 @@ export class GameEngine {
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if (npc.id === 'hermit' && !this.flags.isMorning) continue;
+      if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -1761,6 +1768,7 @@ export class GameEngine {
           this.discoveredRooms.add('island');
           this.discoveredRooms.add('market');
           this.discoveredRooms.add('guys_cliffe');
+          this.discoveredRooms.add('kenilworth');
           sfx.secret();
           this.saveGame();
           this.cb.onOpenDawn();
@@ -2124,6 +2132,28 @@ export class GameEngine {
         break;
       }
 
+      case 'kenilworth_lookout': {
+        this.flags.spottedAmbush = true;
+        sfx.clue();
+        const note = this.flags.hasSpyglass
+          ? 'Through your Royal Brass Spyglass, you spot the jammed Drawbridge Chain Pulley high above the gate!'
+          : 'You spot Lord Vane’s jammed Drawbridge Chain Pulley high above the Kenilworth bridge!';
+        ctx.toast(`${note} Shoot it with your Slingshot (F / SLING)! 🎯`);
+        this.saveGame();
+        break;
+      }
+
+      case 'kenilworth_signal': {
+        this.flags.sentAuroraSignal = true;
+        this.groats += 10;
+        this.cb.onGroatsChange(this.groats);
+        sfx.fanfare();
+        this.spawnFireworkBurst();
+        ctx.toast('SKREEE! Aurora soars back to Warwick with the All-Clear! (+10 🪙) Speak to Earl Robert Dudley! 🦅✨');
+        this.saveGame();
+        break;
+      }
+
       case 'joust_arena': {
         if (!this.flags.hasPony) {
           sfx.error();
@@ -2176,7 +2206,8 @@ export class GameEngine {
       room.id === 'woods' ||
       room.id === 'island' ||
       room.id === 'market' ||
-      room.id === 'guys_cliffe';
+      room.id === 'guys_cliffe' ||
+      room.id === 'kenilworth';
     if (!isOutdoor) {
       sfx.error();
       this.cb.onToast('Step outside onto the Forecourt or Castle Grounds to ride Bramble! 🐴');
@@ -2247,7 +2278,7 @@ export class GameEngine {
   }
 
   public fastTravelToRoom(roomId: RoomId): boolean {
-    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe'];
+    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe', 'kenilworth'];
     if (outdoorRooms.includes(roomId) && !this.flags.isMorning) {
       sfx.error();
       this.cb.onToast('Castle grounds open on Day 2 Morning!');
@@ -2291,6 +2322,7 @@ export class GameEngine {
       guys_cliffe: { x: 2720, y: 418 },
       forecourt: { x: 520, y: 418 },
       kingmaker_vault: { x: 460, y: 534 },
+      kenilworth: { x: 3160, y: 418 },
     };
 
     const dest = spots[roomId];
@@ -2685,7 +2717,8 @@ export class GameEngine {
       roomId === 'hill_fort' ||
       roomId === 'farm' ||
       roomId === 'woods' ||
-      roomId === 'island'
+      roomId === 'island' ||
+      roomId === 'kenilworth'
     ) {
       sfx.setMood('grounds');
     } else {

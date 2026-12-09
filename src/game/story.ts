@@ -217,6 +217,15 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 512,
     roomId: 'kingmaker_vault',
   },
+  {
+    id: 'hist_kenilworth_1572',
+    title: 'Kenilworth Castle & The Great Mere',
+    year: 'August 1572',
+    fact: 'Five miles north of Warwick Castle, Earl Robert Dudley (Earl of Leicester) transformed red-sandstone Kenilworth Castle with a grand Gatehouse and a shimmering artificial lake called the Great Mere to welcome Queen Elizabeth I in August 1572!',
+    x: 3454,
+    y: 352,
+    roomId: 'kenilworth',
+  },
 ];
 
 export interface StoryContext {
@@ -504,6 +513,12 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🐻',
     description: 'Richard Neville’s priceless 1471 golden Wars of the Roses seal, recovered from the Forgotten Vault!',
   },
+  kenilworth_order: {
+    id: 'kenilworth_order',
+    name: 'Order of the Golden Bear & Rose',
+    icon: '🏅',
+    description: 'Highest honour of Warwick & Kenilworth, awarded by Earl Robert Dudley for escorting Queen Elizabeth I safely across Warwickshire!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -613,6 +628,10 @@ export function createInitialFlags(): GameFlags {
     openedVaultWall: false,
     hitVaultBell: false,
     foundKingmakerSeal: false,
+    spottedAmbush: false,
+    droppedKenilworthBridge: false,
+    sentAuroraSignal: false,
+    kenilworthComplete: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -1961,6 +1980,70 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
           ? 'That was the grandest play I ever saw, Pip! The thunder-drum, the giant Dun Cow, the royal trumpets — mark my words, one day I’m going to write plays of my own in London! Keep my lucky quill!'
           : 'Hallo! My father brought me up the River Avon from Stratford to see Queen Elizabeth’s visit and the Travelling Players! Help Master Kempe find his missing props so the show can go on — I’ve got my notebook ready!',
         choices: [{ label: 'Keep writing, young Will! 🪶📜' }],
+      };
+    }
+
+    case 'kenilworth_guard': {
+      if (flags.kenilworthComplete) {
+        return {
+          speaker: 'Captain Hugh',
+          role: 'Kenilworth Causeway Watch',
+          sprite: 'barnaby',
+          text: 'Huzzah, Hero of Warwick & Kenilworth! Queen Elizabeth I’s royal progress crossed the Great Mere without a hitch — all thanks to your sharp eyes, slingshot, and swift white falcon!',
+          choices: [{ label: 'Long live Queen Elizabeth I! 👑🏰' }],
+        };
+      }
+      return {
+        speaker: 'Captain Hugh',
+        role: 'Kenilworth Causeway Watch',
+        sprite: 'barnaby',
+        text: !flags.droppedKenilworthBridge
+          ? 'Halt, brave Pip! Lord Vane’s stragglers sabotaged the Kenilworth Causeway Drawbridge! Climb the wooden Lookout above me to spot their trick, then shoot the high Drawbridge Chain Pulley with your Yew Slingshot (F / SLING) to slam the bridge down!'
+          : 'Magnificent shot — the Drawbridge is down! Now tap Aurora’s Royal Signal Post across the bridge to send the all-clear to Warwick, then report to Earl Robert Dudley at the red-sandstone Gatehouse!',
+        choices: [{ label: "On it, Captain Hugh! 🎯🦅" }],
+      };
+    }
+
+    case 'leicester': {
+      if (flags.kenilworthComplete) {
+        return {
+          speaker: 'Earl Robert Dudley',
+          role: 'Earl of Leicester · Kenilworth 1572',
+          sprite: 'earl',
+          text: 'Welcome anytime to Kenilworth Castle, Knight of the Golden Bear & Rose! My brother Ambrose at Warwick and I owe you the grandest Royal Progress in Tudor history!',
+          choices: [{ label: 'Honoured to serve, my Lord! 🏅👑' }],
+        };
+      }
+      if (flags.sentAuroraSignal) {
+        return {
+          speaker: 'Earl Robert Dudley',
+          role: 'Earl of Leicester · Kenilworth 1572',
+          sprite: 'earl',
+          text: 'Splendid work, Pip! You spotted the causeway ambush, dropped the sabotaged drawbridge with your slingshot, and sent Aurora soaring back to Warwick with the all-clear! Queen Elizabeth I’s carriage is crossing the Great Mere now — accept the Order of the Golden Bear & Rose (+10 🪙)!',
+          choices: [
+            {
+              label: 'Accept the Order of the Golden Bear & Rose! 🏅👑',
+              action: () => {
+                flags.kenilworthComplete = true;
+                ctx.addItem(ITEMS.kenilworth_order);
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_kenilworth_finale',
+                  title: 'Hero of Warwick & Kenilworth (1572)',
+                  text: 'You foiled the final ambush on the Kenilworth Causeway, dropped the drawbridge, sent Aurora’s royal all-clear, and escorted Queen Elizabeth I safely to Earl Robert Dudley at Kenilworth Castle!',
+                });
+                ctx.triggerVictory();
+              },
+            },
+          ],
+        };
+      }
+      return {
+        speaker: 'Earl Robert Dudley',
+        role: 'Earl of Leicester · Kenilworth 1572',
+        sprite: 'earl',
+        text: 'Thank heavens you dropped the Kenilworth Drawbridge, Pip! Quick — tap Aurora’s Royal Signal Post right behind you to send the white gyrfalcon back to Warwick with the all-clear for Queen Elizabeth I’s carriage!',
+        choices: [{ label: "I'll launch Aurora's signal at once! 🦅" }],
       };
     }
 

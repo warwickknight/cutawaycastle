@@ -223,6 +223,7 @@ export function renderWorld(
       if (npc.id === 'farmer' && !state.flags.isMorning) continue;
       if (npc.id === 'knight' && !state.flags.isDay3) continue;
       if (npc.id === 'hermit' && !state.flags.isMorning) continue;
+      if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !state.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -1286,6 +1287,46 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         }
         break;
       }
+      case 'kenilworth_causeway': {
+        // Kenilworth Castle's famous stone causeway across the Great Mere Lake!
+        const cw = d.w ?? 280;
+        px(ctx, d.x, d.y + 24, cw, 20, '#6e443d'); // red-sandstone causeway wall
+        px(ctx, d.x, d.y + 20, cw, 5, '#8c584f');
+        for (let cx = d.x + 4; cx < d.x + cw - 8; cx += 20) {
+          px(ctx, cx, d.y + 15, 10, 5, '#9e665c'); // crenellated parapet
+        }
+        // Timber Lookout Tower at x=3168
+        px(ctx, d.x + 84, d.y, 5, 44, '#5e3a1f');
+        px(ctx, d.x + 134, d.y, 5, 44, '#5e3a1f');
+        px(ctx, d.x + 78, d.y, 68, 6, '#7a4b29');
+        break;
+      }
+      case 'kenilworth_gatehouse': {
+        // Earl Robert Dudley's iconic Red-Sandstone Kenilworth Gatehouse (built 1570–1572)!
+        const gw = d.w ?? 196;
+        const gh = d.h ?? 230;
+        // Twin red-sandstone corner turrets
+        px(ctx, d.x, d.y + 12, 46, gh - 12, '#8c443c');
+        px(ctx, d.x + gw - 46, d.y + 12, 46, gh - 12, '#8c443c');
+        // Central gatehouse block
+        px(ctx, d.x + 36, d.y + 26, gw - 72, gh - 26, '#7a3b34');
+        // Crenellated sandstone parapets & Tudor finials
+        for (let bx = d.x; bx < d.x + gw; bx += 16) {
+          px(ctx, bx, d.y + 6, 10, 8, '#a3544b');
+        }
+        // Tall Elizabethan mullioned windows
+        for (const wx of [d.x + 14, d.x + 70, d.x + 106, d.x + gw - 30]) {
+          px(ctx, wx, d.y + 52, 18, 34, '#241a26');
+          px(ctx, wx + 2, d.y + 54, 14, 30, '#4f73a8');
+          px(ctx, wx + 8, d.y + 54, 2, 30, '#1c141e');
+          px(ctx, wx + 2, d.y + 68, 14, 2, '#1c141e');
+        }
+        // Grand arched Kenilworth Castle Entrance Portal
+        px(ctx, d.x + 68, d.y + gh - 72, 60, 72, '#592924');
+        px(ctx, d.x + 76, d.y + gh - 64, 44, 64, '#1f151c');
+        px(ctx, d.x + 86, d.y + gh - 84, 24, 14, '#f2c85b'); // Leicester's gilded Bear crest!
+        break;
+      }
       case 'mews': {
         // Tudor Half-Timbered Falconer's Mews Lodge
         const mw = d.w ?? 112;
@@ -1844,6 +1885,17 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
         px(ctx, h.x + 8, h.y - 4, 2, 24, '#9ca8ba');
         px(ctx, h.x + 18, h.y - 4, 2, 24, '#9ca8ba');
       }
+    } else if (h.id === 'kenilworth_lookout') {
+      // Brass Spyglass Stand on the Kenilworth Causeway Lookout!
+      px(ctx, h.x + 10, h.y + 12, 4, 16, '#5e3a1f');
+      px(ctx, h.x + 4, h.y + 6 + bob * 0.5, 16, 6, '#1a1118');
+      px(ctx, h.x + 5, h.y + 7 + bob * 0.5, 14, 4, '#f5c851');
+    } else if (h.id === 'kenilworth_signal') {
+      // Royal Falcon Signal Perch for Aurora!
+      px(ctx, h.x + 10, h.y + 12, 4, 28, '#5e3a1f');
+      px(ctx, h.x + 4, h.y + 10, 16, 4, '#8a5934');
+      px(ctx, h.x + 8, h.y + 2 + bob, 8, 8, '#f5c851');
+      px(ctx, h.x + 10, h.y + 4 + bob, 4, 4, '#a82234');
     }
   }
 }
@@ -2291,7 +2343,8 @@ function drawRoomFacades(
       room.id === 'woods' ||
       room.id === 'island' ||
       room.id === 'market' ||
-      room.id === 'guys_cliffe'
+      room.id === 'guys_cliffe' ||
+      room.id === 'kenilworth'
     ) {
       continue;
     }
