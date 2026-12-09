@@ -18,7 +18,7 @@ import {
 } from './world';
 import { drawCharacter } from './sprites';
 import { HISTORY_CARDS } from './story';
-import { Firework, GameFlags, NPC, PebbleProjectile, PlayerState, PushCrate, RoomDef, RoomId, Staircase, WildlifeAnimal } from './types';
+import { Firework, GameFlags, InteriorId, NPC, PebbleProjectile, PlayerState, PushCrate, RoomDef, RoomId, Staircase, WildlifeAnimal } from './types';
 
 const HI_SCALE = 2; // 2x pixel density (1680x1000 crisp pixel art)
 
@@ -67,6 +67,7 @@ export interface RenderState {
   companion: { x: number; y: number; facing: 1 | -1 } | null;
   onForecourt: boolean;
   ridingPony: boolean;
+  activeInterior: InteriorId | null;
 }
 
 function getStaticCastleCanvas(): HTMLCanvasElement {
@@ -101,6 +102,44 @@ export function renderWorld(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
+  // Dedicated Enterable Interior Scene (Guy's Cliffe Cave, Mill House, Barn, Kenilworth Hall)
+  if (state.activeInterior) {
+    ctx.fillStyle = '#120d16';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    ctx.save();
+    ctx.translate(Math.round(canvasWidth / 2), Math.round(canvasHeight / 2));
+    ctx.scale(state.zoom, state.zoom);
+    ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
+
+    drawInteriorScene(ctx, state.activeInterior, state.time, state.flags, state.player);
+
+    // Draw Pip inside the interior!
+    drawCharacter(ctx, 'pip', {
+      x: state.player.x + state.player.w / 2,
+      y: state.player.y + state.player.h,
+      facing: state.player.facing,
+      animTime: state.player.animTime,
+      moving: Math.abs(state.player.vx) > 6,
+      jumping: !state.player.onGround,
+      onStairs: false,
+      crouching: state.player.crouching,
+      outfit: state.flags.equippedOutfit,
+      ridingPony: false,
+    });
+
+    if (state.nearbyTarget) {
+      drawPromptBubble(
+        ctx,
+        state.nearbyTarget.x,
+        state.nearbyTarget.y,
+        state.nearbyTarget.label,
+        state.time
+      );
+    }
+    ctx.restore();
+    return;
+  }
+
   // Sky backdrop: Starlit Twilight (Day 1 & Ball Night) vs Golden Elizabethan Morning (Day 2)
   const isDaylight = state.flags.isMorning && !state.flags.isBallNight;
   const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
@@ -130,6 +169,7 @@ export function renderWorld(
 
   // Animated sky elements (stars/moon on Day 1 & Ball Night, golden sun & white clouds on Day 2)
   drawAnimatedSky(ctx, state.time, isDaylight);
+  drawAmbientBirds(ctx, state.time, isDaylight);
 
   // Blit pre-baked 2x high-res cutaway castle architecture & staircases
   const castleBg = getStaticCastleCanvas();
@@ -388,6 +428,28 @@ export function renderWorld(
   ctx.restore();
 }
 
+function drawAmbientBirds(ctx: CanvasRenderingContext2D, time: number, isDaylight: boolean): void {
+  // Graceful flocks of swallows & woodland birds soaring across the Warwickshire sky!
+  const span = WORLD_WIDTH - WORLD_MIN_X + 200;
+  const col = isDaylight ? '#2a2230' : '#8b82a8';
+  for (let i = 0; i < 16; i++) {
+    const speed = 18 + (i % 4) * 7;
+    const dir = i % 3 === 0 ? -1 : 1;
+    const rawX = (i * 340 + time * speed * dir) % span;
+    const bx = WORLD_MIN_X - 100 + (rawX < 0 ? rawX + span : rawX);
+    const by = 42 + (i % 5) * 24 + Math.sin(time * 2.2 + i * 1.3) * 8;
+    const flap = Math.sin(time * 10 + i * 2.1) > 0;
+    px(ctx, bx, by, 2, 1.5, col);
+    if (flap) {
+      px(ctx, bx - 3, by - 2, 3, 1.5, col);
+      px(ctx, bx + 2, by - 2, 3, 1.5, col);
+    } else {
+      px(ctx, bx - 3, by + 1, 3, 1.5, col);
+      px(ctx, bx + 2, by + 1, 3, 1.5, col);
+    }
+  }
+}
+
 function drawAnimatedSky(ctx: CanvasRenderingContext2D, time: number, isMorning: boolean): void {
   if (isMorning) {
     // Radiant golden morning sun & halo
@@ -483,15 +545,15 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
     px(ctx, tx - 1, 406, 11, 8, '#264532');
   }
 
-  // Deep bedrock & subterranean earth cross-section under castle & around Caesar's Tower Dungeon
+  // Deep bedrock & subterranean earth cross-section under Castle, Dungeon & Kingmaker's Vault (x=56..766)
   px(ctx, WORLD_MIN_X, 452, WORLD_WIDTH - WORLD_MIN_X, 158, '#1a1621');
-  drawAshlarBlockArea(ctx, 56, 452, 380, 128, '#2c2733', '#383242', '#211d26', '#15121a', 18, 9);
+  drawAshlarBlockArea(ctx, 56, 452, 710, 128, '#2c2733', '#383242', '#211d26', '#15121a', 18, 9);
 
-  // River Avon base water on East & far West bends
+  // River Avon base water on East (past Vault bedrock at x=766) & far West bends
   px(ctx, WORLD_MIN_X, 454, 56 - WORLD_MIN_X, 156, '#162638');
   px(ctx, WORLD_MIN_X, 454, 56 - WORLD_MIN_X, 4, '#213952');
-  px(ctx, 434, 454, WORLD_WIDTH - 434, 156, '#162638');
-  px(ctx, 434, 454, WORLD_WIDTH - 434, 4, '#213952');
+  px(ctx, 766, 454, WORLD_WIDTH - 766, 156, '#162638');
+  px(ctx, 766, 454, WORLD_WIDTH - 766, 4, '#213952');
 
   // Open shimmering River Avon water channel between Avon Mill Wharf (1740) and Willow Island (1800)!
   px(ctx, 1740, 436, 62, 24, '#162638');
@@ -518,14 +580,14 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
 
 function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number, isMorning: boolean): void {
   if (isMorning) {
-    // Bright sunlit turquoise tint over the River Avon (West bend, East river & Island channel)
+    // Bright sunlit turquoise tint over the River Avon (kept clear of Dungeon & Kingmaker's Vault!)
     px(ctx, WORLD_MIN_X, 454, 56 - WORLD_MIN_X, 156, 'rgba(42, 130, 178, 0.48)');
-    px(ctx, 434, 454, WORLD_WIDTH - 434, 156, 'rgba(42, 130, 178, 0.48)');
+    px(ctx, 766, 454, WORLD_WIDTH - 766, 156, 'rgba(42, 130, 178, 0.48)');
     px(ctx, 1740, 436, 62, 24, 'rgba(42, 130, 178, 0.56)');
   }
   for (let i = 0; i < 46; i++) {
     const rx = WORLD_MIN_X + 12 + ((i * 54 + Math.floor(time * (8 + (i % 3) * 2))) % (WORLD_WIDTH - WORLD_MIN_X - 24));
-    if (rx > 54 && rx < 434) continue; // Under Caesar's Tower bedrock
+    if (rx > 54 && rx < 766) continue; // Under Caesar's Tower & Kingmaker's Vault bedrock
     const ry = 464 + (i % 6) * 14;
     const w = 10 + (i % 3) * 6;
     const col = isMorning
@@ -1903,6 +1965,14 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 4, h.y + 10, 16, 4, '#8a5934');
       px(ctx, h.x + 8, h.y + 2 + bob, 8, 8, '#f5c851');
       px(ctx, h.x + 10, h.y + 4 + bob, 4, 4, '#a82234');
+    } else if (h.id === 'enter_guys_cave') {
+      // Inviting arched Sandstone Cave Entrance Mouth!
+      px(ctx, h.x - 2, h.y - 4, 40, 48, '#6e4c36');
+      px(ctx, h.x + 3, h.y + 2, 30, 42, '#171014');
+      px(ctx, h.x + 7, h.y + 6, 22, 38, '#0c080a');
+      const flick = Math.sin(time * 10) > 0 ? 0 : 1;
+      px(ctx, h.x - 6, h.y + 14, 4, 10, '#5e3a1f');
+      px(ctx, h.x - 6, h.y + 10 + flick, 4, 4, '#ffcf54');
     }
   }
 }
@@ -2386,6 +2456,136 @@ function drawRoomFacades(
       ctx.fillRect(x + 40, y + 20, w - 80, h - 40);
     }
     ctx.restore();
+  }
+}
+
+function drawInteriorScene(
+  ctx: CanvasRenderingContext2D,
+  id: InteriorId,
+  time: number,
+  flags: GameFlags,
+  player: PlayerState
+): void {
+  const bob = Math.round(Math.sin(time * 4.5) * 1.5);
+
+  if (id === 'guys_cave') {
+    px(ctx, 0, 180, 380, 278, '#2b1d18');
+    px(ctx, 16, 194, 348, 246, '#3d2921');
+    for (let sy = 212; sy < 436; sy += 28) {
+      px(ctx, 16, sy, 348, 4, '#2e1f19');
+    }
+    for (let sx = 44; sx < 340; sx += 38) {
+      px(ctx, sx, 194, 8, 18, '#593d30');
+      px(ctx, sx + 2, 210, 4, 10, '#4a3227');
+    }
+    px(ctx, 24, 392, 32, 48, '#7cb8e0');
+    px(ctx, 24, 424, 32, 16, '#487a44');
+    px(ctx, 0, 440, 380, 18, '#5c4234');
+    px(ctx, 112, 408, 66, 6, '#7a5946');
+    px(ctx, 194, 374, 68, 6, '#7a5946');
+    px(ctx, 272, 340, 84, 6, '#8c6650');
+
+    if (!flags.foundGuysShield) {
+      const hx = 306;
+      const hy = 322;
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.32)';
+      ctx.beginPath();
+      ctx.arc(hx + 9, hy + 9 + bob, 14, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, hx + 2, hy + 1 + bob, 14, 16, '#1a1118');
+      px(ctx, hx + 3, hy + 2 + bob, 12, 11, '#b5c4d8');
+      px(ctx, hx + 5, hy + 13 + bob, 8, 3, '#b5c4d8');
+      px(ctx, hx + 4, hy + 3 + bob, 10, 9, '#a82234');
+      px(ctx, hx + 8, hy + 3 + bob, 2, 11, '#f5c851');
+      px(ctx, hx + 4, hy + 7 + bob, 10, 2, '#f5c851');
+    }
+
+    if (!flags.hasLantern) {
+      px(ctx, 170, 194, 194, 246, 'rgba(10, 7, 14, 0.78)');
+    } else {
+      const lx = player.x + player.w / 2;
+      const ly = player.y + player.h / 2 - 4;
+      const halo = ctx.createRadialGradient(lx, ly, 6, lx, ly, 76);
+      halo.addColorStop(0, 'rgba(255, 224, 128, 0.34)');
+      halo.addColorStop(1, 'rgba(255, 190, 80, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 76, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (id === 'mill_house') {
+    px(ctx, 0, 180, 380, 278, '#3b2b20');
+    px(ctx, 16, 194, 348, 246, '#594433');
+    for (let tx = 60; tx < 340; tx += 70) {
+      px(ctx, tx, 194, 8, 246, '#422f22');
+    }
+    px(ctx, 24, 392, 32, 48, '#87c4eb');
+    px(ctx, 24, 392, 32, 4, '#422f22');
+    ctx.save();
+    ctx.translate(184, 344);
+    ctx.rotate(time * 0.9);
+    px(ctx, -26, -5, 52, 10, '#8a5934');
+    px(ctx, -5, -26, 10, 52, '#8a5934');
+    px(ctx, -18, -18, 36, 36, '#7a7570');
+    px(ctx, -6, -6, 12, 12, '#422f22');
+    ctx.restore();
+    px(ctx, 0, 440, 380, 18, '#6e4d32');
+    px(ctx, 148, 408, 64, 6, '#8a5934');
+    px(ctx, 236, 376, 102, 6, '#8a5934');
+    px(ctx, 94, 416, 22, 24, '#e8dec8');
+    px(ctx, 118, 422, 20, 18, '#ded2b8');
+    if (!flags.foundMillStash) {
+      px(ctx, 288, 360 + bob, 16, 14, '#e3ad3b');
+      px(ctx, 291, 363 + bob, 10, 8, '#fff4b8');
+    }
+    return;
+  }
+
+  if (id === 'farm_barn') {
+    px(ctx, 0, 180, 380, 278, '#422d1e');
+    px(ctx, 16, 194, 348, 246, '#61432b');
+    for (let tx = 56; tx < 340; tx += 64) {
+      px(ctx, tx, 194, 8, 246, '#4a311e');
+    }
+    px(ctx, 24, 392, 32, 48, '#87c4eb');
+    px(ctx, 24, 428, 32, 12, '#4b7a44');
+    px(ctx, 0, 440, 380, 18, '#7a5432');
+    px(ctx, 140, 408, 62, 6, '#cfa64c');
+    px(ctx, 226, 374, 112, 6, '#8a5934');
+    px(ctx, 142, 414, 42, 26, '#cfa64c');
+    px(ctx, 284, 362, 24, 12, '#b88838');
+    px(ctx, 288, 358, 5, 5, '#ffffff');
+    px(ctx, 296, 358, 5, 5, '#f5ebd6');
+    drawCharacter(ctx, 'chicken', { x: 274, y: 374, facing: 1, animTime: time, moving: false });
+    drawCharacter(ctx, 'pig', { x: 210, y: 440, facing: -1, animTime: time, moving: false });
+    return;
+  }
+
+  // Kenilworth Castle Grand Red-Sandstone State Hall!
+  px(ctx, 0, 180, 380, 278, '#4a2424');
+  px(ctx, 16, 194, 348, 246, '#633232');
+  for (const wx of [100, 184, 268]) {
+    px(ctx, wx, 222, 28, 62, '#241a26');
+    px(ctx, wx + 3, 225, 22, 56, '#4a70ab');
+    px(ctx, wx + 10, 238, 8, 16, '#f5c851');
+  }
+  px(ctx, 64, 232, 18, 54, '#a82234');
+  px(ctx, 69, 244, 8, 26, '#f5c851');
+  px(ctx, 314, 232, 18, 54, '#2b4d82');
+  px(ctx, 319, 244, 8, 26, '#f5c851');
+  px(ctx, 24, 392, 32, 48, '#87c4eb');
+  px(ctx, 0, 440, 380, 18, '#544642');
+  px(ctx, 144, 398, 116, 6, '#7a4b29');
+  px(ctx, 152, 404, 10, 36, '#5c3920');
+  px(ctx, 242, 404, 10, 36, '#5c3920');
+  px(ctx, 294, 420, 6, 20, '#5c3920');
+  px(ctx, 286, 414, 22, 8, '#a82234');
+  px(ctx, 289, 412 + bob * 0.3, 16, 6, '#f5ebd6');
+  if (flags.kenilworthComplete) {
+    drawCharacter(ctx, 'queen', { x: 204, y: 440, facing: -1, animTime: time, moving: false });
   }
 }
 

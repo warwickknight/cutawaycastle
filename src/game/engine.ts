@@ -18,6 +18,7 @@ import {
   GameFlags,
   HistoryCard,
   Hotspot,
+  InteriorId,
   InventoryItem,
   NPC,
   PebbleProjectile,
@@ -34,6 +35,7 @@ import {
   getRoomAt,
   getRoomById,
   HOTSPOTS,
+  INTERIORS,
   INITIAL_CRATES,
   INITIAL_NPCS,
   INITIAL_WILDLIFE,
@@ -140,6 +142,7 @@ export class GameEngine {
   public showFullCutaway = false;
   public onForecourt = false;
   public ridingPony = false;
+  public activeInterior: InteriorId | null = null;
   public discoveredRooms = new Set<RoomId>(['great_hall']);
   private roomFacadeAlpha: Record<RoomId, number> = {
     battlements: 1,
@@ -266,6 +269,7 @@ export class GameEngine {
     this.showFullCutaway = false;
     this.onForecourt = false;
     this.ridingPony = false;
+    this.activeInterior = null;
     this.discoveredRooms = new Set<RoomId>(['great_hall']);
     this.roomFacadeAlpha = {
       battlements: 1,
@@ -445,6 +449,29 @@ export class GameEngine {
 
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h / 2;
+
+    if (this.activeInterior) {
+      const def = INTERIORS[this.activeInterior];
+      for (const h of def.hotspots) {
+        if (h.removedWhenFlag && this.flags[h.removedWhenFlag as keyof GameFlags]) continue;
+        const hx = h.x + h.w / 2;
+        const hy = h.y + h.h / 2;
+        const tapDist = Math.hypot(worldX - hx, worldY - hy);
+        const playerDist = Math.hypot(px - hx, py - hy);
+        if (tapDist <= 24 && playerDist <= 56) {
+          this.interactWith({ x: hx, y: h.y + h.h, label: h.label, type: 'hotspot', id: h.id });
+          return;
+        }
+      }
+      if (this.activeInterior === 'kenilworth_hall' && this.flags.kenilworthComplete) {
+        const tapDist = Math.hypot(worldX - 204, worldY - 428);
+        const playerDist = Math.hypot(px - 204, py - 430);
+        if (tapDist <= 24 && playerDist <= 56) {
+          this.interactWith({ x: 204, y: 440, label: 'Queen Elizabeth I', type: 'npc', id: 'queen' });
+        }
+      }
+      return;
+    }
 
     if (this.onForecourt) {
       for (const npc of FORECOURT_NPCS) {
@@ -632,30 +659,37 @@ export class GameEngine {
       }
     }
 
-    const room = this.onForecourt
-      ? { id: 'forecourt' as RoomId, name: 'Castle Forecourt · Stables & Jousting' }
-      : getRoomAt(this.player.x + this.player.w / 2, this.player.y + this.player.h / 2);
-    if (!this.discoveredRooms.has(room.id)) {
+    const room = this.activeInterior
+      ? { id: 'great_hall' as RoomId, name: INTERIORS[this.activeInterior].name }
+      : this.onForecourt
+        ? { id: 'forecourt' as RoomId, name: 'Castle Forecourt · Stables & Jousting' }
+        : getRoomAt(this.player.x + this.player.w / 2, this.player.y + this.player.h / 2);
+    if (!this.activeInterior && !this.discoveredRooms.has(room.id)) {
       this.discoveredRooms.add(room.id);
     }
     if (room.name !== this.currentRoomName) {
       this.currentRoomName = room.name;
       this.cb.onRoomChange(room.name);
-      this.updateMusicMood(room.id);
+      if (this.activeInterior) {
+        sfx.setMood(INTERIORS[this.activeInterior].mood);
+      } else {
+        this.updateMusicMood(room.id);
+      }
       this.saveGame();
     }
     const isOutdoorNow =
-      this.onForecourt ||
-      room.id === 'bailey' ||
-      room.id === 'mill' ||
-      room.id === 'west_grounds' ||
-      room.id === 'hill_fort' ||
-      room.id === 'farm' ||
-      room.id === 'woods' ||
-      room.id === 'island' ||
-      room.id === 'market' ||
-      room.id === 'guys_cliffe' ||
-      room.id === 'kenilworth';
+      !this.activeInterior &&
+      (this.onForecourt ||
+        room.id === 'bailey' ||
+        room.id === 'mill' ||
+        room.id === 'west_grounds' ||
+        room.id === 'hill_fort' ||
+        room.id === 'farm' ||
+        room.id === 'woods' ||
+        room.id === 'island' ||
+        room.id === 'market' ||
+        room.id === 'guys_cliffe' ||
+        room.id === 'kenilworth');
     if (!isOutdoorNow && this.ridingPony) {
       this.ridingPony = false;
     }
@@ -756,8 +790,8 @@ export class GameEngine {
       this.dropThroughTimer -= dt;
     }
 
-    // Enter staircase first if Up or Down is pressed at a stair entry (only inside Castle, never on Forecourt!)
-    if (!this.onForecourt && !p.onStairs && (up || down)) {
+    // Enter staircase first if Up or Down is pressed at a stair entry (only inside Castle, never on Forecourt or Interior!)
+    if (!this.activeInterior && !this.onForecourt && !p.onStairs && (up || down)) {
       const entry = this.findStaircaseToEnter(up, down);
       if (entry) {
         p.onStairs = true;
@@ -890,10 +924,14 @@ export class GameEngine {
     // Gravity
     p.vy = Math.min(p.vy + GRAVITY * dt, 380);
 
-    // Move & collide X (Forecourt vs Castle/Grounds)
+    // Move & collide X (Interior vs Forecourt vs Castle/Grounds)
     const prevX = p.x;
     p.x += p.vx * dt;
-    const activePlatforms = this.onForecourt ? FORECOURT_PLATFORMS : PLATFORMS;
+    const activePlatforms = this.activeInterior
+      ? INTERIORS[this.activeInterior].platforms
+      : this.onForecourt
+        ? FORECOURT_PLATFORMS
+        : PLATFORMS;
     for (const plat of activePlatforms) {
       if (plat.oneWay || !this.isPlatformSolid(plat.solidFlag)) continue;
       if (this.aabbOverlap(p.x, p.y, p.w, p.h, plat.x, plat.y, plat.w, plat.h)) {
@@ -909,7 +947,10 @@ export class GameEngine {
     }
 
     // Seamless East <-> West connection when walking off the edges of the Castle Forecourt!
-    if (this.onForecourt) {
+    if (this.activeInterior) {
+      if (p.x < 18) p.x = 18;
+      if (p.x > 362 - p.w) p.x = 362 - p.w;
+    } else if (this.onForecourt) {
       if (p.x < 76) {
         this.onForecourt = false;
         p.x = 64;
@@ -943,7 +984,7 @@ export class GameEngine {
       }
     }
 
-    if (!this.onForecourt) {
+    if (!this.onForecourt && !this.activeInterior) {
       for (const crate of this.crates) {
         // Once a crate's pressure plate is locked in place, let Pip walk right past it!
         const isLocked = PRESSURE_PLATES.some(
@@ -971,7 +1012,7 @@ export class GameEngine {
     p.y += p.vy * dt;
     p.onGround = false;
 
-    if (!this.onForecourt) {
+    if (!this.onForecourt && !this.activeInterior) {
       for (const crate of this.crates) {
         if (
           p.vy >= 0 &&
@@ -1409,6 +1450,30 @@ export class GameEngine {
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h / 2;
 
+    if (this.activeInterior) {
+      let best: typeof this.nearbyTarget = null;
+      let bestDist = 32;
+      const def = INTERIORS[this.activeInterior];
+      for (const h of def.hotspots) {
+        if (h.removedWhenFlag && this.flags[h.removedWhenFlag as keyof GameFlags]) continue;
+        const hx = h.x + h.w / 2;
+        const hy = h.y + h.h / 2;
+        const d = Math.hypot(hx - px, hy - py);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { x: hx, y: h.y + h.h, label: h.label, type: 'hotspot', id: h.id };
+        }
+      }
+      if (this.activeInterior === 'kenilworth_hall' && this.flags.kenilworthComplete) {
+        const d = Math.hypot(204 - px, 430 - py);
+        if (d < bestDist) {
+          best = { x: 204, y: 440, label: 'Queen Elizabeth I', type: 'npc', id: 'queen' };
+        }
+      }
+      this.nearbyTarget = best;
+      return;
+    }
+
     if (this.onForecourt) {
       let best: typeof this.nearbyTarget = null;
       let bestDist = 30;
@@ -1595,7 +1660,13 @@ export class GameEngine {
     }
 
     // Hotspot interactions
-    const h = (this.onForecourt ? FORECOURT_HOTSPOTS : HOTSPOTS).find((item) => item.id === target.id);
+    const h = (
+      this.activeInterior
+        ? INTERIORS[this.activeInterior].hotspots
+        : this.onForecourt
+          ? FORECOURT_HOTSPOTS
+          : HOTSPOTS
+    ).find((item) => item.id === target.id);
     if (!h) return;
     this.handleHotspot(h, storyCtx);
   }
@@ -2164,6 +2235,60 @@ export class GameEngine {
         break;
       }
 
+      case 'enter_guys_cave':
+        this.enterInterior('guys_cave');
+        break;
+      case 'enter_mill_house':
+        this.enterInterior('mill_house');
+        break;
+      case 'enter_farm_barn':
+        this.enterInterior('farm_barn');
+        break;
+      case 'enter_kenilworth_hall':
+        this.enterInterior('kenilworth_hall');
+        break;
+      case 'exit_interior':
+        this.exitInterior();
+        break;
+
+      case 'mill_stash': {
+        this.flags.foundMillStash = true;
+        this.groats += 3;
+        this.cb.onGroatsChange(this.groats);
+        sfx.pickup();
+        ctx.toast('Found the Miller’s hidden Silver Coin Pouch (+3 Silver Groats 🪙)! 🏠');
+        this.saveGame();
+        break;
+      }
+
+      case 'barn_eggs': {
+        if (this.flags.farmEggs >= 6) {
+          sfx.error();
+          ctx.toast('Your basket already holds 6 Fresh Farm Eggs! Sell them at Warwick Market! 🥚');
+        } else {
+          this.flags.farmEggs = Math.min(6, this.flags.farmEggs + 2);
+          sfx.pickup();
+          ctx.toast(`Gathered Warm Barn Eggs (${this.flags.farmEggs} in satchel)! 🥚`);
+          this.saveGame();
+        }
+        break;
+      }
+
+      case 'kenilworth_guestbook': {
+        if (!this.flags.signedKenilworthBook) {
+          this.flags.signedKenilworthBook = true;
+          this.groats += 4;
+          this.cb.onGroatsChange(this.groats);
+          sfx.fanfare();
+          ctx.toast('Signed Pip’s name in the Royal 1572 Kenilworth Guestbook (+4 Silver Groats 🪙)! 📖👑');
+          this.saveGame();
+        } else {
+          sfx.talk();
+          ctx.toast('“Pip, Royal Page of Warwick · August 1572” gleams in gold ink! 📖');
+        }
+        break;
+      }
+
       case 'joust_arena': {
         if (!this.flags.hasPony) {
           sfx.error();
@@ -2177,7 +2302,36 @@ export class GameEngine {
     }
   }
 
+  public enterInterior(id: InteriorId): void {
+    this.activeInterior = id;
+    this.onForecourt = false;
+    this.ridingPony = false;
+    this.showFullCutaway = false;
+    this.cb.onZoomChange(false);
+    this.player.x = 44;
+    this.player.y = 418;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onStairs = false;
+    this.player.facing = 1;
+    sfx.pickup();
+    this.cb.onToast(`Entered ${INTERIORS[id].name}!`);
+  }
+
+  public exitInterior(): void {
+    if (!this.activeInterior) return;
+    const def = INTERIORS[this.activeInterior];
+    this.activeInterior = null;
+    this.player.x = def.returnX;
+    this.player.y = def.returnY;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    sfx.pickup();
+    this.saveGame();
+  }
+
   public rescuePlayer(): void {
+    this.activeInterior = null;
     this.onForecourt = false;
     this.ridingPony = false;
     this.boatCrossing = null;
@@ -2336,6 +2490,7 @@ export class GameEngine {
     };
 
     const dest = spots[roomId];
+    this.activeInterior = null;
     this.onForecourt = roomId === 'forecourt';
     this.player.x = dest.x;
     this.player.y = dest.y;
@@ -2593,7 +2748,12 @@ export class GameEngine {
     let targetX: number;
     let targetY: number;
 
-    if (this.showFullCutaway) {
+    if (this.activeInterior) {
+      const fitZoom = Math.min((vw - 24) / 380, (vh - 110) / 280);
+      targetZoom = Math.max(1.4, Math.min(fitZoom, 3.2));
+      targetX = 190;
+      targetY = 322;
+    } else if (this.showFullCutaway) {
       // Show a comfortable regional slice (~1080px wide) centered near Pip so the map stays readable as it grows!
       const totalW = WORLD_WIDTH - WORLD_MIN_X;
       const sliceW = 1080;
@@ -2764,6 +2924,7 @@ export class GameEngine {
         : null,
       onForecourt: this.onForecourt,
       ridingPony: this.ridingPony,
+      activeInterior: this.activeInterior,
     });
   }
 }

@@ -1,5 +1,7 @@
 export type PipOutfit = 'default' | 'masquerade' | 'ranger' | 'knight';
 
+export type InteriorId = 'guys_cave' | 'mill_house' | 'farm_barn' | 'kenilworth_hall';
+
 export type RoomId =
   | 'battlements'
   | 'solar'
@@ -429,6 +431,8 @@ export interface GameFlags {
   droppedKenilworthBridge: boolean;
   sentAuroraSignal: boolean;
   kenilworthComplete: boolean;
+  foundMillStash: boolean;
+  signedKenilworthBook: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

@@ -632,6 +632,8 @@ export function createInitialFlags(): GameFlags {
     droppedKenilworthBridge: false,
     sentAuroraSignal: false,
     kenilworthComplete: false,
+    foundMillStash: false,
+    signedKenilworthBook: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,

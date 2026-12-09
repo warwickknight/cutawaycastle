@@ -1,4 +1,4 @@
-import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
+import { Hotspot, InteriorId, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
 export const WORLD_MIN_X = -1600;
 export const WORLD_WIDTH = 3620;
@@ -1607,17 +1607,52 @@ export const HOTSPOTS: Hotspot[] = [
     hiddenUntilFlag: 'isDay3',
   },
   {
-    id: 'guys_shield',
-    label: "Guy of Warwick's Shield Relic",
-    x: 2980,
-    y: 298,
-    w: 18,
-    h: 18,
+    id: 'enter_guys_cave',
+    label: "Enter Guy's Cliffe Cave 🕳️",
+    x: 2914,
+    y: 396,
+    w: 36,
+    h: 44,
     roomId: 'guys_cliffe',
-    kind: 'item',
-    icon: '🛡️',
+    kind: 'lever',
+    icon: '🕳️',
     hiddenUntilFlag: 'isMorning',
-    removedWhenFlag: 'foundGuysShield',
+  },
+  {
+    id: 'enter_mill_house',
+    label: 'Enter Avon Castle Mill House 🏠',
+    x: 1498,
+    y: 396,
+    w: 32,
+    h: 44,
+    roomId: 'mill',
+    kind: 'lever',
+    icon: '🏠',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'enter_farm_barn',
+    label: 'Enter Tudor Castle Barn 🏚️',
+    x: -1042,
+    y: 396,
+    w: 36,
+    h: 44,
+    roomId: 'farm',
+    kind: 'lever',
+    icon: '🏚️',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'enter_kenilworth_hall',
+    label: 'Enter Kenilworth Castle Hall 🏰',
+    x: 3470,
+    y: 396,
+    w: 40,
+    h: 44,
+    roomId: 'kenilworth',
+    kind: 'lever',
+    icon: '🏰',
+    hiddenUntilFlag: 'droppedKenilworthBridge',
   },
   // ---- Front-of-Castle Forecourt Entry Portals (connects East & West sides in front of Castle!) ----
   {
@@ -1866,6 +1901,178 @@ export const FORECOURT_HOTSPOTS: Hotspot[] = [
     icon: '⚔️',
   },
 ];
+
+// ---- Enterable Building & Cave Interiors (x = 0..380, y = 180..440) ----
+export interface InteriorDef {
+  id: InteriorId;
+  name: string;
+  returnX: number;
+  returnY: number;
+  mood: 'dungeon' | 'court' | 'grounds';
+  platforms: Platform[];
+  hotspots: Hotspot[];
+}
+
+export const INTERIORS: Record<InteriorId, InteriorDef> = {
+  guys_cave: {
+    id: 'guys_cave',
+    name: "Inside Guy's Cliffe Sandstone Cave",
+    returnX: 2922,
+    returnY: 418,
+    mood: 'dungeon',
+    platforms: [
+      { x: 0, y: 440, w: 380, h: 18, style: 'stone' },
+      { x: 0, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 364, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 0, y: 180, w: 380, h: 14, style: 'stone' },
+      { x: 112, y: 408, w: 66, h: 6, oneWay: true, style: 'stone' },
+      { x: 194, y: 374, w: 68, h: 6, oneWay: true, style: 'stone' },
+      { x: 272, y: 340, w: 84, h: 6, oneWay: true, style: 'stone' },
+    ],
+    hotspots: [
+      {
+        id: 'exit_interior',
+        label: "Exit to Guy's Cliffe ☀️",
+        x: 24,
+        y: 396,
+        w: 32,
+        h: 44,
+        roomId: 'guys_cliffe',
+        kind: 'lever',
+        icon: '🚪',
+      },
+      {
+        id: 'guys_shield',
+        label: "Guy of Warwick's Shield Relic",
+        x: 306,
+        y: 322,
+        w: 18,
+        h: 18,
+        roomId: 'guys_cliffe',
+        kind: 'item',
+        icon: '🛡️',
+        removedWhenFlag: 'foundGuysShield',
+      },
+    ],
+  },
+  mill_house: {
+    id: 'mill_house',
+    name: 'Inside Avon Castle Mill House',
+    returnX: 1506,
+    returnY: 418,
+    mood: 'court',
+    platforms: [
+      { x: 0, y: 440, w: 380, h: 18, style: 'wood' },
+      { x: 0, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 364, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 0, y: 180, w: 380, h: 14, style: 'wood' },
+      { x: 148, y: 408, w: 64, h: 6, oneWay: true, style: 'wood' },
+      { x: 236, y: 376, w: 102, h: 6, oneWay: true, style: 'rafter' },
+    ],
+    hotspots: [
+      {
+        id: 'exit_interior',
+        label: 'Exit to Avon Mill Wharf ☀️',
+        x: 24,
+        y: 396,
+        w: 32,
+        h: 44,
+        roomId: 'mill',
+        kind: 'lever',
+        icon: '🚪',
+      },
+      {
+        id: 'mill_stash',
+        label: "Miller's Silver Coin Pouch",
+        x: 288,
+        y: 358,
+        w: 18,
+        h: 18,
+        roomId: 'mill',
+        kind: 'item',
+        icon: '🪙',
+        removedWhenFlag: 'foundMillStash',
+      },
+    ],
+  },
+  farm_barn: {
+    id: 'farm_barn',
+    name: "Inside Farmer Wat's Tudor Barn",
+    returnX: -1032,
+    returnY: 418,
+    mood: 'grounds',
+    platforms: [
+      { x: 0, y: 440, w: 380, h: 18, style: 'wood' },
+      { x: 0, y: 180, w: 16, h: 278, style: 'wood' },
+      { x: 364, y: 180, w: 16, h: 278, style: 'wood' },
+      { x: 0, y: 180, w: 380, h: 14, style: 'wood' },
+      { x: 140, y: 408, w: 62, h: 6, oneWay: true, style: 'wood' },
+      { x: 226, y: 374, w: 112, h: 6, oneWay: true, style: 'rafter' },
+    ],
+    hotspots: [
+      {
+        id: 'exit_interior',
+        label: 'Exit to Tudor Castle Farm ☀️',
+        x: 24,
+        y: 396,
+        w: 32,
+        h: 44,
+        roomId: 'farm',
+        kind: 'lever',
+        icon: '🚪',
+      },
+      {
+        id: 'barn_eggs',
+        label: 'Warm Hen Nest (Gather Eggs)',
+        x: 284,
+        y: 356,
+        w: 22,
+        h: 18,
+        roomId: 'farm',
+        kind: 'item',
+        icon: '🥚',
+      },
+    ],
+  },
+  kenilworth_hall: {
+    id: 'kenilworth_hall',
+    name: 'Inside Kenilworth Castle Great Hall',
+    returnX: 3482,
+    returnY: 418,
+    mood: 'court',
+    platforms: [
+      { x: 0, y: 440, w: 380, h: 18, style: 'stone' },
+      { x: 0, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 364, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 0, y: 180, w: 380, h: 14, style: 'stone' },
+      { x: 144, y: 398, w: 116, h: 6, oneWay: true, style: 'table' },
+    ],
+    hotspots: [
+      {
+        id: 'exit_interior',
+        label: 'Exit to Kenilworth Gatehouse ☀️',
+        x: 24,
+        y: 396,
+        w: 32,
+        h: 44,
+        roomId: 'kenilworth',
+        kind: 'lever',
+        icon: '🚪',
+      },
+      {
+        id: 'kenilworth_guestbook',
+        label: 'Royal 1572 Kenilworth Guestbook',
+        x: 286,
+        y: 416,
+        w: 24,
+        h: 24,
+        roomId: 'kenilworth',
+        kind: 'clue',
+        icon: '📖',
+      },
+    ],
+  },
+};
 
 export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_hall', x: 586, y: 248, roomId: 'great_hall' },
