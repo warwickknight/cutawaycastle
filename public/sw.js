@@ -1,4 +1,4 @@
-const CACHE_NAME = 'warwick-1572-v0.13.4';
+const CACHE_NAME = 'warwick-1572-v0.14.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

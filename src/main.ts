@@ -92,6 +92,16 @@ const danceFeedback = document.getElementById('dance-feedback')!;
 const danceRetryBtn = document.getElementById('dance-retry')!;
 const danceLaneBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.dance-btn'));
 
+const tiltingOverlay = document.getElementById('tilting-overlay')!;
+const tiltingClose = document.getElementById('tilting-close')!;
+const tiltingCanvas = document.getElementById('tilting-canvas') as HTMLCanvasElement;
+const tiltingLeftEl = document.getElementById('tilting-left')!;
+const tiltingScoreEl = document.getElementById('tilting-score')!;
+const tiltingBestEl = document.getElementById('tilting-best')!;
+const tiltingFeedback = document.getElementById('tilting-feedback')!;
+const tiltingThrustBtn = document.getElementById('tilting-thrust')!;
+const tiltingRetryBtn = document.getElementById('tilting-retry')!;
+
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const bagList = document.getElementById('bag-list')!;
@@ -199,10 +209,12 @@ function closeAllModals(): void {
   shopOverlay.classList.add('hidden');
   marketOverlay.classList.add('hidden');
   danceOverlay.classList.add('hidden');
+  tiltingOverlay.classList.add('hidden');
   falconOverlay.classList.add('hidden');
   stopArcheryLoop();
   stopFalconLoop();
   stopDanceLoop();
+  stopTiltingLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
@@ -620,6 +632,221 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'ArrowUp' || e.code === 'KeyW') triggerDanceLane(1);
   else if (e.code === 'ArrowDown' || e.code === 'KeyS') triggerDanceLane(2);
   else if (e.code === 'ArrowRight' || e.code === 'KeyD') triggerDanceLane(3);
+});
+
+// ---- Day 3 Royal Ring-Tilting Joust Mini-Game ----
+let tiltingRafId = 0;
+let tiltingPassesLeft = 6;
+let tiltingScore = 0;
+let tiltingRiderX = 18;
+let tiltingLastTs = 0;
+let tiltingThrustTimer = 0;
+let tiltingRingCaught = false;
+let tiltingPassResolved = false;
+let tiltingFinished = false;
+const TILTING_POST_X = 176;
+
+function stopTiltingLoop(): void {
+  if (tiltingRafId) {
+    cancelAnimationFrame(tiltingRafId);
+    tiltingRafId = 0;
+  }
+}
+
+function renderTiltingCanvas(): void {
+  const ctx = tiltingCanvas.getContext('2d');
+  if (!ctx) return;
+  const w = tiltingCanvas.width;
+  const h = tiltingCanvas.height;
+  ctx.imageSmoothingEnabled = false;
+
+  // Sunlit Tudor tournament sky & Warwick Castle silhouette
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#4c8fd1');
+  sky.addColorStop(0.62, '#a3d4f5');
+  sky.addColorStop(0.62, '#3d6e3a');
+  sky.addColorStop(1, '#2d522b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // Festive red/gold tournament pavilion flags along the horizon
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#a82234' : '#f2c85b';
+    ctx.fillRect(14 + i * 42, 86, 20, 14);
+    ctx.fillStyle = '#5c3920';
+    ctx.fillRect(12 + i * 42, 82, 2, 22);
+  }
+
+  // Tilting sandy track & wooden barrier rail
+  ctx.fillStyle = '#b8945a';
+  ctx.fillRect(0, 118, w, 34);
+  ctx.fillStyle = '#7a4d2c';
+  ctx.fillRect(0, 112, w, 5);
+
+  // Wooden Ring-Tilting Post & hanging golden ring!
+  ctx.fillStyle = '#5c3920';
+  ctx.fillRect(TILTING_POST_X + 10, 48, 8, 70);
+  ctx.fillRect(TILTING_POST_X - 10, 50, 28, 5);
+
+  if (!tiltingRingCaught) {
+    ctx.strokeStyle = '#d9c5a0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(TILTING_POST_X, 55);
+    ctx.lineTo(TILTING_POST_X, 74);
+    ctx.stroke();
+
+    // Glowing golden target ring
+    ctx.strokeStyle = '#f5c851';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(TILTING_POST_X, 82, 9, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Pip galloping on chestnut Tudor pony!
+  const gallopBob = Math.round(Math.sin(tiltingRiderX * 0.25) * 2.5);
+  const rx = Math.round(tiltingRiderX);
+  const ry = 104 + gallopBob;
+
+  // Pony body & legs
+  ctx.fillStyle = '#6e3c1f';
+  ctx.fillRect(rx - 14, ry, 28, 13);
+  ctx.fillRect(rx + 10, ry - 9, 9, 12); // neck & head
+  ctx.fillStyle = '#3b2010';
+  ctx.fillRect(rx - 12, ry + 13, 4, 9);
+  ctx.fillRect(rx + 8, ry + 13, 4, 9);
+  // Crimson saddlecloth
+  ctx.fillStyle = '#a82234';
+  ctx.fillRect(rx - 7, ry, 14, 7);
+  // Pip in forest tunic & golden plume
+  ctx.fillStyle = '#2b6b4c';
+  ctx.fillRect(rx - 4, ry - 14, 9, 14);
+  ctx.fillStyle = '#f4c79e';
+  ctx.fillRect(rx - 3, ry - 22, 7, 8);
+  ctx.fillStyle = '#f5c851';
+  ctx.fillRect(rx - 5, ry - 26, 9, 4);
+
+  // Striped tournament lance!
+  const thrustExt = tiltingThrustTimer > 0 ? 18 : 0;
+  const lanceY = ry - 21 + (tiltingThrustTimer > 0 ? -1 : 2);
+  ctx.fillStyle = '#f2e6cf';
+  ctx.fillRect(rx + 4, lanceY, 34 + thrustExt, 3);
+  ctx.fillStyle = '#a82234';
+  ctx.fillRect(rx + 12, lanceY, 6, 3);
+  ctx.fillRect(rx + 24, lanceY, 6, 3);
+  // Lance tip glint
+  ctx.fillStyle = '#f5c851';
+  ctx.fillRect(rx + 36 + thrustExt, lanceY - 1, 5, 5);
+}
+
+function finishTiltingIfDone(): void {
+  if (tiltingFinished || tiltingPassesLeft > 0) return;
+  tiltingFinished = true;
+  const won = engine.completeTiltingRound(tiltingScore);
+  tiltingBestEl.textContent = String(engine.flags.tiltingBestScore);
+  tiltingFeedback.textContent = won
+    ? `HUZZAH! (${tiltingScore}/6) Champion of the Tilting Lists! 🐴🪶`
+    : `Speared ${tiltingScore}/6 rings — spear 4+ to win the Squire’s Plume!`;
+  tiltingThrustBtn.classList.add('hidden');
+  tiltingRetryBtn.classList.remove('hidden');
+}
+
+function nextTiltingPass(): void {
+  tiltingPassesLeft -= 1;
+  tiltingLeftEl.textContent = String(Math.max(0, tiltingPassesLeft));
+  if (tiltingPassesLeft <= 0) {
+    finishTiltingIfDone();
+    return;
+  }
+  tiltingRiderX = 16;
+  tiltingRingCaught = false;
+  tiltingPassResolved = false;
+  tiltingThrustTimer = 0;
+}
+
+function tickTilting(ts: number): void {
+  const dt = tiltingLastTs ? Math.min(0.05, (ts - tiltingLastTs) / 1000) : 0.016;
+  tiltingLastTs = ts;
+
+  const passIndex = 6 - tiltingPassesLeft;
+  const gallopSpeed = 108 + passIndex * 14;
+  tiltingRiderX += gallopSpeed * dt;
+  if (tiltingThrustTimer > 0) {
+    tiltingThrustTimer = Math.max(0, tiltingThrustTimer - dt);
+  }
+
+  if (tiltingRiderX > tiltingCanvas.width + 24) {
+    if (!tiltingPassResolved) {
+      tiltingFeedback.textContent = 'Rode right past the ring!';
+      sfx.error();
+    }
+    nextTiltingPass();
+  }
+
+  renderTiltingCanvas();
+  if (!tiltingFinished) {
+    tiltingRafId = requestAnimationFrame(tickTilting);
+  }
+}
+
+function thrustLance(): void {
+  if (tiltingOverlay.classList.contains('hidden') || tiltingFinished || tiltingPassResolved) return;
+  tiltingThrustTimer = 0.25;
+  tiltingPassResolved = true;
+  const lanceTipX = tiltingRiderX + 56;
+  const dist = Math.abs(lanceTipX - TILTING_POST_X);
+  if (dist <= 20) {
+    tiltingRingCaught = true;
+    tiltingScore += 1;
+    tiltingScoreEl.textContent = String(tiltingScore);
+    tiltingFeedback.textContent = dist <= 8 ? 'PERFECT RING SPEAR! ✨🐴' : 'CLEAN CATCH! 💍🐴';
+    sfx.secret();
+  } else {
+    tiltingFeedback.textContent = lanceTipX < TILTING_POST_X ? 'A hair too early!' : 'A hair too late!';
+    sfx.error();
+  }
+}
+
+function startTiltingRound(): void {
+  stopTiltingLoop();
+  tiltingPassesLeft = 6;
+  tiltingScore = 0;
+  tiltingRiderX = 16;
+  tiltingLastTs = 0;
+  tiltingThrustTimer = 0;
+  tiltingRingCaught = false;
+  tiltingPassResolved = false;
+  tiltingFinished = false;
+  tiltingLeftEl.textContent = '6';
+  tiltingScoreEl.textContent = '0';
+  tiltingBestEl.textContent = String(engine.flags.tiltingBestScore);
+  tiltingFeedback.textContent = 'Tap Thrust Lance (or Space) right as the lance meets the golden ring!';
+  tiltingThrustBtn.classList.remove('hidden');
+  tiltingRetryBtn.classList.add('hidden');
+  renderTiltingCanvas();
+  tiltingRafId = requestAnimationFrame(tickTilting);
+}
+
+function openTiltingModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  tiltingOverlay.classList.remove('hidden');
+  startTiltingRound();
+}
+
+tiltingClose.addEventListener('click', closeAllModals);
+tiltingThrustBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  thrustLance();
+});
+tiltingRetryBtn.addEventListener('click', startTiltingRound);
+window.addEventListener('keydown', (e) => {
+  if (tiltingOverlay.classList.contains('hidden')) return;
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
+    e.preventDefault();
+    thrustLance();
+  }
 });
 
 // ---- Royal Falcon Training ("Swoop & Lure") Mini-Game ----
@@ -1162,10 +1389,17 @@ const engine = new GameEngine(canvas, {
   onOpenShop: openShopModal,
   onOpenMarket: openMarketModal,
   onOpenDance: openDanceModal,
+  onOpenTilting: openTiltingModal,
   onOpenFalconTraining: openFalconTrainingModal,
   onOpenDawn: () => {
     engine.setPaused(true);
-    if (engine.flags.ballFinaleComplete) {
+    if (engine.flags.day3Complete) {
+      victoryTitle.textContent = 'GRAND CHAMPION OF WARWICK!';
+      victorySubtitle.textContent = 'Royal Progress Finale · August 14, 1572';
+      victoryBlurb.textContent =
+        'You won Sir Reginald’s Royal Ring-Tilting Lists, launched the blazing 1572 River Avon Floating Dragon Barge Pageant, and received Queen Elizabeth I’s Royal Progress Keepsake before her departure to Kenilworth Castle!';
+      btnKeepExploring.textContent = 'Celebrate & Explore Warwick! 🐉👑';
+    } else if (engine.flags.ballFinaleComplete) {
       dawnTitle.textContent = 'MORNING AFTER THE BALL';
       dawnSubtitle.textContent = 'Day 3 · August 14, 1572';
       dawnBlurb.textContent =
@@ -1184,7 +1418,13 @@ const engine = new GameEngine(canvas, {
   onVictory: () => {
     dialogueOverlay.classList.add('hidden');
     engine.setPaused(true);
-    if (engine.flags.ballFinaleComplete) {
+    if (engine.flags.day3Complete) {
+      victoryTitle.textContent = 'GRAND CHAMPION OF WARWICK!';
+      victorySubtitle.textContent = 'Royal Progress Finale · August 14, 1572';
+      victoryBlurb.textContent =
+        'You won Sir Reginald’s Royal Ring-Tilting Lists, launched the blazing 1572 River Avon Floating Dragon Barge Pageant, and received Queen Elizabeth I’s Royal Progress Keepsake before her departure to Kenilworth Castle!';
+      btnKeepExploring.textContent = 'Celebrate & Explore Warwick! 🐉👑';
+    } else if (engine.flags.ballFinaleComplete) {
       victoryTitle.textContent = 'ROYAL PAGE OF WARWICK!';
       victorySubtitle.textContent = '1572 Masquerade Ball Finale · Queen Elizabeth I';
       victoryBlurb.textContent =

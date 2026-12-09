@@ -211,6 +211,9 @@ export function drawCharacter(
     case 'mask_violet':
       drawMaskedGuest(ctx, bob, '#4e276e', '#c9a6e8', '#8a42c4');
       break;
+    case 'knight':
+      drawKnight(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -1203,6 +1206,31 @@ function drawMaskedGuest(
   px(ctx, -9, -49 + bob, 18, 5, OUT);
   px(ctx, -8, -48 + bob, 16, 3, robeColor);
   px(ctx, -9, -54 + bob, 3, 6, trimColor);
+}
+
+function drawKnight(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Polished steel sabatons & greaves
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#8d99ab');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#a6b3c7');
+  // Steel breastplate & crimson-gold Warwick tilting tabard
+  px(ctx, -11, -32 + bob, 22, 21, OUT);
+  px(ctx, -10, -31 + bob, 20, 19, '#9ba8bd');
+  px(ctx, -6, -31 + bob, 12, 19, '#a82234');
+  px(ctx, -2, -29 + bob, 4, 15, '#f2c85b');
+  // Striped tournament lance held upright!
+  px(ctx, 10, -56 + bob, 3, 54, '#f2e6cf');
+  for (let y = -52; y < -8; y += 8) {
+    px(ctx, 10, y + bob, 3, 4, '#a82234');
+  }
+  px(ctx, 8, -22 + bob, 7, 4, '#f2c85b'); // vamplate handguard
+  // Visored knight's helm & scarlet plume
+  px(ctx, -7, -45 + bob, 14, 13, OUT);
+  px(ctx, -6, -44 + bob, 12, 11, '#b5c2d6');
+  px(ctx, -4, -40 + bob, 10, 2, '#18101a'); // visor slit
+  px(ctx, -10, -52 + bob, 6, 8, '#d93848'); // red feather plume
+  px(ctx, -8, -54 + bob, 4, 4, '#f2c85b');
 }
 
 /**

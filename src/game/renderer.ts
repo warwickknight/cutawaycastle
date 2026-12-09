@@ -142,6 +142,11 @@ export function renderWorld(
   // Dynamic Royal River Avon Boat (glides between Mill Wharf & Avon Willow Island!)
   drawRiverBoat(ctx, state.boatX, state.time, state.sailing);
 
+  // Day 3 Royal Tilting Ring Post (Bailey) & 1572 Floating Dragon Barge (River Avon)!
+  if (state.flags.isDay3) {
+    drawDay3PageantProps(ctx, state.time, state.flags);
+  }
+
   // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
   for (const room of ROOMS) {
     drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
@@ -189,6 +194,7 @@ export function renderWorld(
     if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
     if (npc.id === 'owen' && !state.flags.isMorning) continue;
     if (npc.id === 'farmer' && !state.flags.isMorning) continue;
+    if (npc.id === 'knight' && !state.flags.isDay3) continue;
     if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
     if (
       (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -2077,6 +2083,66 @@ function drawRoomFacades(
       ctx.fillRect(x + 40, y + 20, w - 80, h - 40);
     }
     ctx.restore();
+  }
+}
+
+function drawDay3PageantProps(
+  ctx: CanvasRenderingContext2D,
+  time: number,
+  flags: GameFlags
+): void {
+  // 1. Royal Ring-Tilting Post in the Outer Bailey (x=1384, y=396)
+  px(ctx, 1394, 396, 5, 44, '#5c3920');
+  px(ctx, 1384, 398, 22, 4, '#7a4d2c');
+  // Hanging golden tilting ring swinging gently
+  const swing = Math.round(Math.sin(time * 3.5) * 1.5);
+  px(ctx, 1388 + swing, 402, 1, 7, '#d9c5a0');
+  px(ctx, 1385 + swing, 409, 7, 7, '#f2c85b');
+  px(ctx, 1387 + swing, 411, 3, 3, '#2d4732');
+
+  // 2. 1572 Floating River Avon Dragon Barge!
+  const bob = Math.sin(time * 2.6) * 2;
+  const bx = flags.launchedRiverPageant
+    ? 1720 + Math.sin(time * 0.45) * 70
+    : 1626;
+  const by = 450 + bob;
+
+  // Timber barge hull & gilded dragon prow
+  px(ctx, bx, by, 48, 10, '#4a2b18');
+  px(ctx, bx + 4, by - 2, 40, 4, '#784828');
+  px(ctx, bx + 2, by + 2, 44, 3, '#a82234'); // royal crimson trim
+  // Carved golden dragon head prow!
+  px(ctx, bx + 46, by - 10, 7, 12, '#d9a441');
+  px(ctx, bx + 51, by - 12, 6, 6, '#f2c85b');
+  px(ctx, bx + 54, by - 11, 2, 2, '#d93848'); // ruby dragon eye
+  // Mast
+  px(ctx, bx + 23, by - 30, 3, 30, '#5c3920');
+
+  // Crimson Dragon Sail (shown once rigged/launched)
+  if (flags.foundSilkSail || flags.launchedRiverPageant) {
+    px(ctx, bx + 11, by - 26, 26, 18, '#a82234');
+    px(ctx, bx + 13, by - 24, 22, 14, '#c72c3f');
+    px(ctx, bx + 19, by - 21, 10, 8, '#f2c85b'); // golden Tudor crest
+  }
+
+  // Glowing Brass Dragon Lantern on the prow
+  if (flags.foundDragonLantern || flags.launchedRiverPageant) {
+    const glow = 0.25 + Math.sin(time * 8) * 0.1;
+    ctx.fillStyle = `rgba(255, 220, 110, ${glow})`;
+    ctx.beginPath();
+    ctx.arc(bx + 49, by - 14, 10, 0, Math.PI * 2);
+    ctx.fill();
+    px(ctx, bx + 47, by - 17, 5, 6, '#ffdf73');
+    px(ctx, bx + 48, by - 16, 3, 4, '#ffffff');
+  }
+
+  // Celebratory sparkling fountain once launched!
+  if (flags.launchedRiverPageant) {
+    for (let s = 0; s < 4; s++) {
+      const spX = bx + 24 + Math.cos(time * 5 + s * 1.6) * 14;
+      const spY = by - 32 - ((time * 24 + s * 9) % 18);
+      px(ctx, spX, spY, 2, 2, s % 2 === 0 ? '#ffdf73' : '#ff7b54');
+    }
   }
 }
 

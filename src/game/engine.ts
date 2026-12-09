@@ -80,6 +80,7 @@ export interface EngineCallbacks {
   onOpenShop: () => void;
   onOpenMarket: () => void;
   onOpenDance: () => void;
+  onOpenTilting: () => void;
   onOpenFalconTraining: () => void;
   onOpenDawn: () => void;
   onToast: (msg: string) => void;
@@ -324,6 +325,9 @@ export class GameEngine {
       if (this.flags.mysterySolved) {
         this.flags.act1Complete = true;
       }
+      if (this.flags.ballFinaleComplete && !this.flags.isBallNight) {
+        this.flags.isDay3 = true;
+      }
       this.player.x = typeof data.playerX === 'number' ? data.playerX : 560;
       this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
       // Rescue Pip if an earlier save got stuck past the castle walls / river!
@@ -420,6 +424,7 @@ export class GameEngine {
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
+      if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -1307,6 +1312,7 @@ export class GameEngine {
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
+      if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -1411,6 +1417,9 @@ export class GameEngine {
       },
       openDance: () => {
         this.cb.onOpenDance();
+      },
+      openTilting: () => {
+        this.cb.onOpenTilting();
       },
       startBallNight: () => {
         this.startBallNight();
@@ -1595,6 +1604,7 @@ export class GameEngine {
         if (this.flags.ballFinaleComplete) {
           if (this.flags.isBallNight) {
             this.flags.isBallNight = false;
+            this.flags.isDay3 = true;
             sfx.secret();
             this.syncHud();
             this.saveGame();
@@ -1779,6 +1789,63 @@ export class GameEngine {
         this.cb.onOpenDance();
         break;
       }
+
+      case 'tilting_post': {
+        sfx.talk();
+        this.cb.onOpenTilting();
+        break;
+      }
+
+      case 'dragon_sail': {
+        this.flags.foundSilkSail = true;
+        ctx.addItem(ITEMS.dragon_sail);
+        sfx.pickup();
+        ctx.toast('Found the Crimson Dragon Sail! Bring it to the River Avon Dragon Barge! 🚩');
+        this.syncHud();
+        this.saveGame();
+        break;
+      }
+
+      case 'dragon_lantern': {
+        this.flags.foundDragonLantern = true;
+        ctx.addItem(ITEMS.dragon_lantern);
+        sfx.pickup();
+        ctx.toast('Found the Brass Dragon Lantern! Bring it to the River Avon Dragon Barge! 🏮');
+        this.syncHud();
+        this.saveGame();
+        break;
+      }
+
+      case 'dragon_barge': {
+        if (this.flags.launchedRiverPageant) {
+          sfx.fanfare();
+          this.spawnFireworkBurst();
+          ctx.toast('The 1572 Floating Dragon Barge glides proudly across the River Avon! 🐉🎆');
+        } else if (this.flags.foundSilkSail && this.flags.foundDragonLantern) {
+          ctx.removeItem('dragon_sail');
+          ctx.removeItem('dragon_lantern');
+          this.flags.launchedRiverPageant = true;
+          this.groats += 4;
+          this.cb.onGroatsChange(this.groats);
+          sfx.fanfare();
+          this.spawnFireworkBurst();
+          ctx.addClue({
+            id: 'clue_river_pageant',
+            title: 'The 1572 River Avon Dragon Pageant',
+            text: 'You rigged the Floating Dragon Barge with the Crimson Silk Sail and Brass Lantern and launched the dazzling water pageant across the River Avon (+4 Silver Groats)!',
+          });
+          ctx.toast('HUZZAH! The 1572 Floating Dragon Barge sets sail across the River Avon! (+4 🪙) 🐉🎆');
+          this.syncHud();
+          this.saveGame();
+        } else {
+          sfx.error();
+          const missing = !this.flags.foundSilkSail
+            ? 'Crimson Dragon Sail (Avon Mill rafters)'
+            : 'Brass Dragon Lantern (Warwick Market Cross roof)';
+          ctx.toast(`To launch the Dragon Barge, first fetch the ${missing}! 🐉`);
+        }
+        break;
+      }
     }
   }
 
@@ -1949,6 +2016,34 @@ export class GameEngine {
     } else if (won) {
       sfx.fanfare();
       ctx.toast(`Graceful Pavane! Score: ${score}/10 (Best: ${this.flags.danceBestScore}/10) 💃`);
+    }
+    this.syncHud();
+    this.saveGame();
+    return won;
+  }
+
+  public completeTiltingRound(score: number): boolean {
+    const ctx = this.makeStoryContext();
+    if (score > this.flags.tiltingBestScore) {
+      this.flags.tiltingBestScore = score;
+    }
+    const won = score >= 4;
+    if (won && !this.flags.wonTilting) {
+      this.flags.wonTilting = true;
+      this.groats += 4;
+      this.cb.onGroatsChange(this.groats);
+      ctx.addItem(ITEMS.squire_plume);
+      ctx.addClue({
+        id: 'clue_tilting_champ',
+        title: 'Champion of the Tilting Lists',
+        text: `You speared ${score}/6 golden rings in Sir Reginald’s Royal Ring-Tilting Tournament and won the Squire’s Golden Plume (+4 Silver Groats)!`,
+      });
+      sfx.fanfare();
+      this.spawnFireworkBurst();
+      ctx.toast(`CHAMPION LANCER (${score}/6)! Won the Squire’s Golden Plume (+4 🪙)! 🐴🪶`);
+    } else if (won) {
+      sfx.fanfare();
+      ctx.toast(`Splendid tilting! Score: ${score}/6 (Best: ${this.flags.tiltingBestScore}/6) 🐴`);
     }
     this.syncHud();
     this.saveGame();

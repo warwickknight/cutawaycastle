@@ -145,6 +145,24 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 248,
     roomId: 'great_hall',
   },
+  {
+    id: 'hist_tilting',
+    title: 'Tudor Ring-Tilting & Lists',
+    year: 'Elizabethan Sport · 1572',
+    fact: 'Running at the ring was a favourite Elizabethan tournament skill: riders galloped past a wooden post and speared a suspended brass ring with a slender lance — prized for precision and horsemanship!',
+    x: 1368,
+    y: 342,
+    roomId: 'bailey',
+  },
+  {
+    id: 'hist_kenilworth_road',
+    title: 'The Royal Progress to Kenilworth',
+    year: 'August 14, 1572',
+    fact: 'After her unforgettable stay at Warwick Castle and the River Avon pageant, Queen Elizabeth I rode five miles north to Kenilworth Castle — hosted by Earl Ambrose’s brother, Robert Dudley, Earl of Leicester!',
+    x: 1584,
+    y: 342,
+    roomId: 'mill',
+  },
 ];
 
 export interface StoryContext {
@@ -159,6 +177,7 @@ export interface StoryContext {
   openShop?: () => void;
   openMarket?: () => void;
   openDance?: () => void;
+  openTilting?: () => void;
   startBallNight?: () => void;
   openFalconTraining?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
@@ -327,6 +346,30 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '👑',
     description: 'Awarded personally by Queen Elizabeth I at the 1572 Masquerade Ball!',
   },
+  dragon_sail: {
+    id: 'dragon_sail',
+    name: 'Crimson Dragon Sail',
+    icon: '🚩',
+    description: 'Embroidered scarlet silk sail for the 1572 River Avon Floating Dragon Barge.',
+  },
+  dragon_lantern: {
+    id: 'dragon_lantern',
+    name: 'Brass Dragon Lantern',
+    icon: '🏮',
+    description: 'Master Ignis’s gilded prow lantern for the River Avon Water Pageant!',
+  },
+  squire_plume: {
+    id: 'squire_plume',
+    name: "Squire's Golden Plume",
+    icon: '🪶',
+    description: 'Won by spearing 4+ golden rings in Sir Reginald’s Royal Tilting Tournament!',
+  },
+  kenilworth_keepsake: {
+    id: 'kenilworth_keepsake',
+    name: 'Royal Progress Keepsake',
+    icon: '💎',
+    description: 'Queen Elizabeth I’s parting gift after the 1572 River Avon Pageant & Tilting Tournament!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -410,6 +453,13 @@ export function createInitialFlags(): GameFlags {
     inspectedMaskViolet: false,
     unmaskedSaboteur: false,
     ballFinaleComplete: false,
+    isDay3: false,
+    wonTilting: false,
+    tiltingBestScore: 0,
+    foundSilkSail: false,
+    foundDragonLantern: false,
+    launchedRiverPageant: false,
+    day3Complete: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -417,8 +467,26 @@ export function createInitialFlags(): GameFlags {
 }
 
 export function getCurrentObjective(flags: GameFlags): string {
+  if (flags.day3Complete) {
+    return 'Grand Champion of Warwick 1572! Explore freely across all 19 areas & 18 History Scrolls!';
+  }
+  if (flags.isDay3) {
+    if (!flags.wonTilting) {
+      return 'Day 3: Speak to Sir Reginald in the Outer Bailey to compete in the Royal Ring-Tilting Tournament!';
+    }
+    if (!flags.launchedRiverPageant) {
+      if (!flags.foundSilkSail) {
+        return 'Day 3: Find the Crimson Dragon Sail on the Avon Mill rafters for the River Pageant!';
+      }
+      if (!flags.foundDragonLantern) {
+        return 'Day 3: Collect the Brass Dragon Lantern atop the Market Cross in Warwick Market Square!';
+      }
+      return 'Day 3: Rig and launch the 1572 River Avon Dragon Barge at the Avon Mill Wharf!';
+    }
+    return 'Day 3: Speak to Queen Elizabeth I beside her Royal Carriage in the Outer Bailey for the Royal Farewell!';
+  }
   if (flags.ballFinaleComplete) {
-    return 'Royal Page of Warwick! Enjoy the Masquerade Ball, Market & Castle Grounds (15 History Scrolls)!';
+    return "Rest in Pip's Page Bed (Great Hall) to wake up for Day 3: Tilting Tournament & River Pageant!";
   }
   if (flags.isBallNight) {
     if (!flags.wonDance) {
@@ -1092,6 +1160,50 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
 
     case 'queen': {
       flags.metQueen = true;
+      if (flags.isDay3) {
+        if (flags.day3Complete) {
+          return {
+            speaker: 'Queen Elizabeth I',
+            role: 'Queen of England & Ireland · August 14, 1572',
+            sprite: 'queen',
+            text: `Farewell for now, Grand Champion Pip! From the Royal Signet to the Masquerade Ball, Tilting Lists (${flags.tiltingBestScore}/6), and the glorious River Avon Dragon Pageant — Warwick Castle shall forever remember August 1572!`,
+            choices: [{ label: 'Safe journey to Kenilworth, Your Majesty! 👑🐴' }],
+          };
+        }
+        if (flags.wonTilting && flags.launchedRiverPageant) {
+          return {
+            speaker: 'Queen Elizabeth I',
+            role: 'Queen of England & Ireland · August 14, 1572',
+            sprite: 'queen',
+            text: `Splendid! You speared ${flags.tiltingBestScore}/6 golden rings in Sir Reginald’s Tilting Lists AND launched the blazing River Avon Dragon Barge Pageant! Before our carriage departs for Kenilworth Castle, accept this Royal Progress Keepsake, young hero!`,
+            choices: [
+              {
+                label: 'Accept the Royal Progress Keepsake! 💎👑',
+                action: () => {
+                  flags.day3Complete = true;
+                  ctx.addItem(ITEMS.kenilworth_keepsake);
+                  ctx.playSound('secret');
+                  ctx.addClue({
+                    id: 'clue_day3_farewell',
+                    title: 'The 1572 Royal Progress Finale',
+                    text: 'You won Sir Reginald’s Ring-Tilting Tournament, launched the 1572 River Avon Dragon Barge Pageant, and received Queen Elizabeth I’s Royal Progress Keepsake before her journey to Kenilworth!',
+                  });
+                  ctx.triggerVictory();
+                },
+              },
+            ],
+          };
+        }
+        return {
+          speaker: 'Queen Elizabeth I',
+          role: 'Queen of England & Ireland · August 14, 1572',
+          sprite: 'queen',
+          text: !flags.wonTilting
+            ? 'What a crisp Day 3 morning, Royal Page Pip! Before we depart for Kenilworth Castle, step over to Sir Reginald’s Tilting Post in the Bailey and show us your lance skill — and help rig the River Avon Dragon Barge at the Mill Wharf!'
+            : 'Bravo on the Tilting Lists, Pip! Now head to the Avon Mill Wharf and launch the 1572 Floating Dragon Barge Pageant (with the Crimson Sail from the Mill and Brass Lantern from Warwick Market Cross)!',
+          choices: [{ label: 'At once, Your Majesty! 🐴🐉' }],
+        };
+      }
       if (flags.isBallNight) {
         if (flags.ballFinaleComplete) {
           return {
@@ -1479,6 +1591,24 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'mask_violet',
         text: 'Hmph! A mere castle page questioning a noble envoy? Begone — unless you have proof from the other guests (or a Spyglass to spot what I’m hiding)!',
         choices: [{ label: "I'll question Lord Crimson & Lady Emerald!" }],
+      };
+    }
+
+    case 'knight': {
+      return {
+        speaker: 'Sir Reginald',
+        role: 'Master of the Tilting Lists',
+        sprite: 'knight',
+        text: flags.wonTilting
+          ? `Hail, Squire Pip! Your lance arm is true as steel (Best: ${flags.tiltingBestScore}/6 golden rings)! Care for another gallop down the Tilting Lists?`
+          : 'Well met, Royal Page Pip! Her Majesty wishes to see a Tudor Ring-Tilting display before riding to Kenilworth! Mount your pony and spear 4 or more hanging golden rings to win the Squire’s Golden Plume (+4 🪙)!',
+        choices: [
+          {
+            label: 'Enter the Ring-Tilting Lists! 🐴✨',
+            action: () => ctx.openTilting?.(),
+          },
+          { label: "I'll saddle up shortly, Sir Reginald!" },
+        ],
       };
     }
 

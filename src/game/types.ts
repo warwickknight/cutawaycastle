@@ -165,7 +165,8 @@ export type SpriteId =
   | 'minstrel'
   | 'mask_red'
   | 'mask_green'
-  | 'mask_violet';
+  | 'mask_violet'
+  | 'knight';
 
 export interface NPC {
   id: string;
@@ -382,6 +383,13 @@ export interface GameFlags {
   inspectedMaskViolet: boolean;
   unmaskedSaboteur: boolean;
   ballFinaleComplete: boolean;
+  isDay3: boolean;
+  wonTilting: boolean;
+  tiltingBestScore: number;
+  foundSilkSail: boolean;
+  foundDragonLantern: boolean;
+  launchedRiverPageant: boolean;
+  day3Complete: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;
