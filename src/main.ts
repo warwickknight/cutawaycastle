@@ -28,8 +28,11 @@ const btnNewGame = document.getElementById('btn-new-game')!;
 const btnBag = document.getElementById('btn-bag')!;
 const btnJournal = document.getElementById('btn-journal')!;
 const btnZoom = document.getElementById('btn-zoom')!;
+const btnSettings = document.getElementById('btn-settings')!;
+const settingsOverlay = document.getElementById('settings-overlay')!;
+const settingsClose = document.getElementById('settings-close')!;
+const btnRescue = document.getElementById('btn-rescue')!;
 const btnSound = document.getElementById('btn-sound')!;
-const soundIcon = document.getElementById('sound-icon')!;
 const btnRefresh = document.getElementById('btn-refresh')!;
 const versionTagBtn = document.getElementById('version-tag')!;
 
@@ -259,6 +262,7 @@ function closeAllModals(): void {
   danceOverlay.classList.add('hidden');
   tiltingOverlay.classList.add('hidden');
   joustOverlay.classList.add('hidden');
+  settingsOverlay.classList.add('hidden');
   falconOverlay.classList.add('hidden');
   stopArcheryLoop();
   stopFalconLoop();
@@ -2044,9 +2048,33 @@ btnJournal.addEventListener('click', () => {
   }
 });
 
+btnSettings.addEventListener('click', () => {
+  sfx.unlock();
+  const isOpen = !settingsOverlay.classList.contains('hidden');
+  if (isOpen) {
+    closeAllModals();
+  } else {
+    closeAllModals();
+    engine.setPaused(true);
+    settingsOverlay.classList.remove('hidden');
+  }
+});
+
+settingsClose.addEventListener('click', closeAllModals);
+
+btnRescue.addEventListener('click', () => {
+  sfx.unlock();
+  closeAllModals();
+  engine.rescuePlayer();
+});
+
 btnSound.addEventListener('click', () => {
   sfx.enabled = !sfx.enabled;
-  soundIcon.textContent = sfx.enabled ? '🔊' : '🔇';
+  btnSound.innerHTML = `<span id="sound-icon">${sfx.enabled ? '🔊' : '🔇'}</span> Sound &amp; Music: ${sfx.enabled ? 'ON' : 'OFF'}`;
+  if (sfx.enabled) {
+    sfx.unlock();
+    sfx.pickup();
+  }
 });
 
 dialogueClose.addEventListener('click', closeAllModals);

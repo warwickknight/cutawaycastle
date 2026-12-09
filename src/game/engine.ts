@@ -344,12 +344,18 @@ export class GameEngine {
       }
       this.player.x = typeof data.playerX === 'number' ? data.playerX : 560;
       this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
-      // Rescue Pip if an earlier save got stuck past the castle walls / river!
+      // Rescue Pip if an earlier save got stuck past the castle walls / river or fell off the map!
       const minValidX = this.flags.isMorning ? WORLD_MIN_X + 12 : 92;
       const maxValidX = this.flags.isMorning ? WORLD_WIDTH - 24 - this.player.w : 1086 - this.player.w;
-      if (this.player.x > maxValidX || this.player.x < minValidX) {
-        this.player.x = 890;
-        this.player.y = 420;
+      const inDungeon = this.player.x >= 90 && this.player.x <= 406 && this.player.y >= 450 && this.player.y <= 548;
+      if (
+        this.player.x > maxValidX ||
+        this.player.x < minValidX ||
+        this.player.y < 60 ||
+        (this.player.y > 432 && !inDungeon)
+      ) {
+        this.player.x = 560;
+        this.player.y = 298;
       }
       this.boatX = this.player.x >= 1790 ? 1798 : 1680;
       this.boatCrossing = null;
@@ -2052,6 +2058,26 @@ export class GameEngine {
         break;
       }
     }
+  }
+
+  public rescuePlayer(): void {
+    this.onForecourt = false;
+    this.ridingPony = false;
+    this.boatCrossing = null;
+    this.boatX = 1680;
+    this.showFullCutaway = false;
+    this.cb.onZoomChange(false);
+    this.player.x = 560;
+    this.player.y = 298;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onStairs = false;
+    this.player.activeStairId = null;
+    this.player.crouching = false;
+    this.player.onGround = true;
+    sfx.pickup();
+    this.cb.onToast('Rescued Pip safely back to the Great Hall! 🛟🏰');
+    this.saveGame();
   }
 
   public togglePonyRide(): void {

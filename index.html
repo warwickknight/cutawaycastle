@@ -58,11 +58,8 @@
             <span class="btn-icon">🏰</span>
             <span class="btn-label">Cutaway</span>
           </button>
-          <button id="btn-sound" class="hud-btn" title="Toggle Sound">
-            <span class="btn-icon" id="sound-icon">🔊</span>
-          </button>
-          <button id="btn-refresh" class="hud-btn" title="Hard Refresh (Clear Cache & Reload Latest)">
-            <span class="btn-icon">🔄</span>
+          <button id="btn-settings" class="hud-btn" title="Settings, Audio & Rescue Pip">
+            <span class="btn-icon">⚙️</span>
           </button>
         </div>
       </header>
@@ -364,6 +361,27 @@
         </div>
       </div>
 
+      <!-- Settings, Audio & Rescue Modal -->
+      <div id="settings-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel settings-box">
+          <div class="modal-title-row">
+            <h2>⚙️ Settings &amp; Help</h2>
+            <button id="settings-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <div class="settings-actions">
+            <button id="btn-rescue" class="pixel-action-btn primary">
+              🛟 Rescue / Unstick Pip (Return to Great Hall)
+            </button>
+            <button id="btn-sound" class="pixel-action-btn">
+              <span id="sound-icon">🔊</span> Sound &amp; Music: ON
+            </button>
+            <button id="btn-refresh" class="pixel-action-btn">
+              🔄 Hard Refresh (Load Latest Version)
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Title / Welcome Overlay -->
       <div id="title-overlay">
         <div class="title-card pixel-panel">
@@ -454,7 +472,7 @@
       </div>
 
       <!-- Subtle Build Version Tag (tap to hard-refresh latest build) -->
-      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.18.1 · ↻</button>
+      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.18.2 · ↻</button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

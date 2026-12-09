@@ -353,6 +353,7 @@ body {
 #dance-overlay,
 #tilting-overlay,
 #joust-overlay,
+#settings-overlay,
 #falcon-overlay,
 #journal-overlay,
 #title-overlay,
@@ -1124,4 +1125,21 @@ body {
   background: var(--gold);
   color: #18101a;
   border-color: #fff2b2;
+}
+
+.settings-box {
+  max-width: 340px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.settings-actions .pixel-action-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
 }
