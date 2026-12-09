@@ -2877,6 +2877,17 @@ function drawForecourtScene(
   px(ctx, 70, 438, 1040, 4, '#528f4d');
   px(ctx, 580, 438, 470, 8, '#c9a66b');
 
+  // 2b. 100% Opaque River Avon flowing in front of the Castle (hides underground Dungeon & Vault!)
+  const isDaylight = _flags.isMorning && !_flags.isBallNight;
+  px(ctx, 50, 452, 1080, 158, isDaylight ? '#286f99' : '#162638');
+  px(ctx, 50, 452, 1080, 5, isDaylight ? '#4298c4' : '#213952');
+  for (let i = 0; i < 28; i++) {
+    const rx = 60 + ((i * 42 + Math.floor(time * (10 + (i % 3) * 3))) % 1040);
+    const ry = 464 + (i % 6) * 18;
+    const col = isDaylight ? (i % 3 === 0 ? '#c4f0ff' : '#5cb6db') : '#2a4866';
+    px(ctx, rx, ry, 14, 2, col);
+  }
+
   // 3. The Royal Castle Stables (West side of Forecourt, x=144..394)
   px(ctx, 156, 356, 214, 84, '#d9c8aa');
   px(ctx, 156, 356, 7, 84, '#54351e');

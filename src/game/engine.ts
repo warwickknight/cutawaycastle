@@ -2811,10 +2811,22 @@ export class GameEngine {
     let targetY: number;
 
     if (this.activeInterior) {
-      const fitZoom = Math.min((vw - 24) / 380, (vh - 110) / 280);
-      targetZoom = Math.max(1.4, Math.min(fitZoom, 3.2));
-      targetX = 190;
-      targetY = 322;
+      // Match the exact same punchy gameplay zoom as outdoor/castle play and follow Pip smoothly!
+      const isMobilePortrait = vw < 640 && vh > vw;
+      const isMobileLandscape = vh < 500;
+      if (isMobilePortrait) {
+        targetZoom = Math.max(2.05, Math.min(vw / 175, 2.85));
+      } else if (isMobileLandscape) {
+        targetZoom = Math.max(2.15, Math.min(vh / 150, 2.85));
+      } else {
+        targetZoom = Math.max(2.2, Math.min(Math.min(vw / 300, vh / 200), 3.2));
+      }
+      targetX = this.player.x + this.player.w / 2;
+      targetY = this.player.y + this.player.h / 2 + (isMobilePortrait ? 18 : -8);
+      const halfW = vw / (2 * targetZoom);
+      const halfH = vh / (2 * targetZoom);
+      targetX = halfW >= 190 ? 190 : Math.max(halfW, Math.min(380 - halfW, targetX));
+      targetY = halfH >= 140 ? 320 : Math.max(180 + halfH, Math.min(458 - halfH, targetY));
     } else if (this.showFullCutaway) {
       // Show a comfortable regional slice (~1080px wide) centered near Pip so the map stays readable as it grows!
       const totalW = WORLD_WIDTH - WORLD_MIN_X;
