@@ -1,3 +1,5 @@
+export type PipOutfit = 'default' | 'masquerade' | 'ranger' | 'knight';
+
 export type RoomId =
   | 'battlements'
   | 'solar'
@@ -398,6 +400,9 @@ export interface GameFlags {
   hasLantern: boolean;
   solvedHermitRiddle: boolean;
   foundGuysShield: boolean;
+  hasRangerOutfit: boolean;
+  hasKnightOutfit: boolean;
+  equippedOutfit: PipOutfit;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

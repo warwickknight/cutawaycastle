@@ -1023,3 +1023,39 @@ body {
   pointer-events: auto;
   cursor: pointer;
 }
+
+.wardrobe-bar {
+  background: rgba(24, 15, 28, 0.9);
+  border: 2px solid var(--panel-border);
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+.wardrobe-title {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.wardrobe-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wardrobe-btn {
+  background: #352430;
+  color: var(--text-light);
+  border: 2px solid var(--panel-border);
+  padding: 6px 8px;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.wardrobe-btn.active {
+  background: var(--gold);
+  color: #18101a;
+  border-color: #fff2b2;
+}

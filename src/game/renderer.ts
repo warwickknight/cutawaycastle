@@ -282,7 +282,7 @@ export function renderWorld(
     jumping: !state.player.onGround && !state.player.onStairs,
     onStairs: state.player.onStairs,
     crouching: state.player.crouching,
-    masquerade: state.flags.hasMasqueradeAttire && state.flags.isBallNight,
+    outfit: state.flags.equippedOutfit,
   });
 
   // Trained Royal Gyrfalcon companion (Aurora) soaring beside Pip outdoors!

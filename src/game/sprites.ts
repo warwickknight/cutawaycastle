@@ -1,4 +1,4 @@
-import { SpriteId } from './types';
+import { PipOutfit, SpriteId } from './types';
 
 function px(
   ctx: CanvasRenderingContext2D,
@@ -23,6 +23,7 @@ export interface DrawCharacterOpts {
   crouching?: boolean;
   holdingKey?: boolean;
   masquerade?: boolean;
+  outfit?: PipOutfit;
 }
 
 const OUT = '#18101a'; // Crisp warm-dark pixel outline
@@ -134,7 +135,18 @@ export function drawCharacter(
 
   switch (sprite) {
     case 'pip':
-      drawPip(ctx, bob, stride, liftL, liftR, jumping, onStairs, crouching, animTime, Boolean(opts.masquerade));
+      drawPip(
+        ctx,
+        bob,
+        stride,
+        liftL,
+        liftR,
+        jumping,
+        onStairs,
+        crouching,
+        animTime,
+        opts.outfit ?? (opts.masquerade ? 'masquerade' : 'default')
+      );
       break;
     case 'earl':
       drawEarl(ctx, bob, stride);
@@ -232,7 +244,7 @@ function drawPip(
   onStairs: boolean,
   crouching: boolean,
   time: number,
-  masquerade = false
+  outfit: PipOutfit = 'default'
 ): void {
   const jOff = jumping ? -2 : crouching ? 7 : 0;
   const legL = jumping ? -3 : crouching ? Math.round(stride * 0.4) : stride;
@@ -258,14 +270,50 @@ function drawPip(
   px(ctx, -9, -23 + bob + jOff - Math.round(armSwing * 0.4), 3, 7, '#22543c');
   px(ctx, -9, -16 + bob + jOff - Math.round(armSwing * 0.4), 3, 2, '#efc29b'); // hand
 
-  // Forest-green Tudor tunic with gold belt & cream undershirt
+  // Tunic / Tabard / Cloak based on Pip's equipped outfit!
+  const tunicDark =
+    outfit === 'knight'
+      ? '#7c1724'
+      : outfit === 'masquerade'
+        ? '#5c172c'
+        : outfit === 'ranger'
+          ? '#163826'
+          : '#1f4f38';
+  const tunicBase =
+    outfit === 'knight'
+      ? '#a82234'
+      : outfit === 'masquerade'
+        ? '#8c2240'
+        : outfit === 'ranger'
+          ? '#205237'
+          : '#2b6b4c';
+  const tunicLit =
+    outfit === 'knight'
+      ? '#c93448'
+      : outfit === 'masquerade'
+        ? '#b03055'
+        : outfit === 'ranger'
+          ? '#2e704c'
+          : '#3a8761';
+  const sleeveCol = outfit === 'knight' ? '#9aa7bd' : tunicLit;
+
+  // Forest-green Tudor tunic / outfit with gold belt
   px(ctx, -8, -26 + bob + jOff, 16, 17, OUT);
-  px(ctx, -7, -25 + bob + jOff, 14, 15, '#2b6b4c'); // tunic base
-  px(ctx, -7, -25 + bob + jOff, 4, 15, '#1f4f38'); // shaded side
-  px(ctx, 2, -25 + bob + jOff, 4, 14, '#3a8761'); // lit side
-  // Cream linen shirt V-neck & lacing
-  px(ctx, -2, -25 + bob + jOff, 5, 7, '#f2e3c6');
-  px(ctx, 0, -24 + bob + jOff, 1, 5, '#c7b08b');
+  px(ctx, -7, -25 + bob + jOff, 14, 15, tunicBase); // tunic base
+  px(ctx, -7, -25 + bob + jOff, 4, 15, tunicDark); // shaded side
+  px(ctx, 2, -25 + bob + jOff, 4, 14, tunicLit); // lit side
+  if (outfit === 'ranger') {
+    // Flowing woodland ranger cape behind Pip
+    px(ctx, -11, -24 + bob + jOff, 5, 16, '#1a422c');
+  }
+  // Cream linen shirt V-neck & lacing (or golden knight's cross)
+  if (outfit === 'knight') {
+    px(ctx, -1, -24 + bob + jOff, 3, 13, '#f7d265');
+    px(ctx, -4, -21 + bob + jOff, 9, 3, '#f7d265');
+  } else {
+    px(ctx, -2, -25 + bob + jOff, 5, 7, '#f2e3c6');
+    px(ctx, 0, -24 + bob + jOff, 1, 5, '#c7b08b');
+  }
   // Embroidered gold Tudor belt & pouch
   px(ctx, -7, -16 + bob + jOff, 14, 3, '#c78d2e');
   px(ctx, -7, -16 + bob + jOff, 14, 1, '#f7d265');
@@ -278,18 +326,29 @@ function drawPip(
   // Front arm
   const fArmY = onStairs ? -2 : Math.round(armSwing * 0.4);
   px(ctx, 5, -24 + bob + jOff + fArmY, 5, 11, OUT);
-  px(ctx, 6, -23 + bob + jOff + fArmY, 3, 7, '#3a8761');
+  px(ctx, 6, -23 + bob + jOff + fArmY, 3, 7, sleeveCol);
   px(ctx, 6, -16 + bob + jOff + fArmY, 3, 2, '#f5cca6');
 
   // Head & expressive face
   px(ctx, -7, -37 + bob + jOff, 14, 12, OUT);
   px(ctx, -6, -36 + bob + jOff, 12, 10, '#f4c79e'); // face
   px(ctx, -6, -36 + bob + jOff, 3, 10, '#dba479'); // cheek shadow
-  if (masquerade) {
+  if (outfit === 'masquerade') {
     // Festive golden Tudor masquerade mask & white ruff!
     px(ctx, -7, -27 + bob + jOff, 14, 3, '#ffffff');
     px(ctx, -5, -34 + bob + jOff, 11, 4, '#f2c85b');
     px(ctx, 2, -33 + bob + jOff, 2, 2, '#1c121c');
+  } else if (outfit === 'knight') {
+    // Polished steel knight visor & red tournament plume
+    px(ctx, -7, -38 + bob + jOff, 14, 7, '#a8b5c9');
+    px(ctx, -3, -34 + bob + jOff, 9, 2, '#18101a');
+    px(ctx, -9, -43 + bob + jOff, 5, 6, '#d93848');
+  } else if (outfit === 'ranger') {
+    // Deep forest-green ranger hood over head
+    px(ctx, -8, -39 + bob + jOff, 15, 5, '#1e4d33');
+    px(ctx, -8, -35 + bob + jOff, 4, 8, '#163826');
+    px(ctx, 2, -32 + bob + jOff, 2, 2, '#1c121c');
+    px(ctx, 2, -32 + bob + jOff, 1, 1, '#ffffff');
   } else {
     px(ctx, 2, -32 + bob + jOff, 2, 2, '#1c121c'); // eye
     px(ctx, 2, -32 + bob + jOff, 1, 1, '#ffffff'); // eye glint

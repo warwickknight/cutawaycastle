@@ -4,7 +4,7 @@ import { sfx } from './game/audio';
 import { GameEngine } from './game/engine';
 import { drawPortrait } from './game/sprites';
 import { CIPHER_SYMBOLS, HISTORY_CARDS } from './game/story';
-import { Clue, DialogueNode, HistoryCard, InventoryItem } from './game/types';
+import { Clue, DialogueNode, HistoryCard, InventoryItem, PipOutfit } from './game/types';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const roomBadgeEl = document.getElementById('room-badge')!;
@@ -140,6 +140,38 @@ function renderInventory(items: InventoryItem[]): void {
   bagCountEl.textContent = String(items.length);
   bagTabCountEl.textContent = String(items.length);
   bagList.innerHTML = '';
+
+  // Pip's Wardrobe Switcher (only shown once at least one extra outfit is unlocked)
+  if (typeof engine !== 'undefined') {
+    const f = engine.flags;
+    const unlocked: Array<{ id: PipOutfit; label: string }> = [
+      { id: 'default', label: '🧥 Page' },
+    ];
+    if (f.hasMasqueradeAttire) unlocked.push({ id: 'masquerade', label: '🎭 Mask' });
+    if (f.hasRangerOutfit) unlocked.push({ id: 'ranger', label: '🏹 Ranger' });
+    if (f.hasKnightOutfit) unlocked.push({ id: 'knight', label: '⚔️ Knight' });
+
+    if (unlocked.length > 1) {
+      const wrap = document.createElement('div');
+      wrap.className = 'wardrobe-bar';
+      const title = document.createElement('div');
+      title.className = 'wardrobe-title';
+      title.textContent = "PIP'S WARDROBE (TAP TO WEAR)";
+      wrap.appendChild(title);
+      const row = document.createElement('div');
+      row.className = 'wardrobe-btns';
+      for (const o of unlocked) {
+        const b = document.createElement('button');
+        b.className = `wardrobe-btn${f.equippedOutfit === o.id ? ' active' : ''}`;
+        b.textContent = o.label;
+        b.addEventListener('click', () => engine.equipOutfit(o.id));
+        row.appendChild(b);
+      }
+      wrap.appendChild(row);
+      bagList.appendChild(wrap);
+    }
+  }
+
   if (items.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'journal-empty';
@@ -372,7 +404,15 @@ function renderMarketModal(): void {
   marketListEl.appendChild(buyHeader);
 
   const buyItems: Array<{
-    id: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds' | 'lantern';
+    id:
+      | 'sugarplate'
+      | 'mead'
+      | 'lute_strings'
+      | 'masquerade_attire'
+      | 'sweet_seeds'
+      | 'lantern'
+      | 'ranger_outfit'
+      | 'knight_outfit';
     title: string;
     desc: string;
     cost: number;
@@ -402,7 +442,7 @@ function renderMarketModal(): void {
     {
       id: 'masquerade_attire',
       title: '🎭 Court Doublet & Mask (Mistress Clara)',
-      desc: 'Required Ball attire — Pip wears a golden mask at the Ball!',
+      desc: 'Required Ball attire — switchable anytime in Pip’s Bag!',
       cost: 3,
       owned: f.hasMasqueradeAttire,
     },
@@ -419,6 +459,20 @@ function renderMarketModal(): void {
       desc: "Illuminates the dark sandstone caves of Guy's Cliffe east of the Market!",
       cost: 3,
       owned: f.hasLantern,
+    },
+    {
+      id: 'ranger_outfit',
+      title: '🏹 Arden Ranger Hood & Cloak (Wardrobe)',
+      desc: 'Woodland emerald hooded cloak — equip anytime from Pip’s Bag!',
+      cost: 3,
+      owned: f.hasRangerOutfit,
+    },
+    {
+      id: 'knight_outfit',
+      title: "⚔️ Warwick Knight's Tabard (Wardrobe)",
+      desc: 'Mail sleeves, crimson tabard & plumed visor — equip anytime from Pip’s Bag!',
+      cost: 4,
+      owned: f.hasKnightOutfit,
     },
   ];
 

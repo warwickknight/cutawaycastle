@@ -21,6 +21,7 @@ import {
   InventoryItem,
   NPC,
   PebbleProjectile,
+  PipOutfit,
   PlayerState,
   PushCrate,
   RoomId,
@@ -1982,7 +1983,15 @@ export class GameEngine {
   }
 
   public buyMarketItem(
-    itemId: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds' | 'lantern'
+    itemId:
+      | 'sugarplate'
+      | 'mead'
+      | 'lute_strings'
+      | 'masquerade_attire'
+      | 'sweet_seeds'
+      | 'lantern'
+      | 'ranger_outfit'
+      | 'knight_outfit'
   ): boolean {
     const ctx = this.makeStoryContext();
     const catalog = {
@@ -1992,6 +2001,8 @@ export class GameEngine {
       masquerade_attire: { cost: 3, flag: 'hasMasqueradeAttire' as const, item: ITEMS.masquerade_attire },
       sweet_seeds: { cost: 2, flag: 'hasSweetSeeds' as const, item: ITEMS.sweet_seeds },
       lantern: { cost: 3, flag: 'hasLantern' as const, item: ITEMS.tudor_lantern },
+      ranger_outfit: { cost: 3, flag: 'hasRangerOutfit' as const, item: ITEMS.ranger_outfit },
+      knight_outfit: { cost: 4, flag: 'hasKnightOutfit' as const, item: ITEMS.knight_outfit },
     }[itemId];
 
     if (this.flags[catalog.flag]) return false;
@@ -2003,6 +2014,8 @@ export class GameEngine {
     this.groats -= catalog.cost;
     this.cb.onGroatsChange(this.groats);
     this.flags[catalog.flag] = true;
+    if (itemId === 'ranger_outfit') this.flags.equippedOutfit = 'ranger';
+    if (itemId === 'knight_outfit') this.flags.equippedOutfit = 'knight';
     ctx.addItem(catalog.item);
     sfx.secret();
     ctx.toast(`Bought ${catalog.item.name}! ${catalog.item.icon}`);
@@ -2011,9 +2024,26 @@ export class GameEngine {
     return true;
   }
 
+  public equipOutfit(outfit: PipOutfit): void {
+    this.flags.equippedOutfit = outfit;
+    sfx.pickup();
+    const names: Record<PipOutfit, string> = {
+      default: 'Castle Page Tunic 🧥',
+      masquerade: 'Royal Masquerade Attire 🎭',
+      ranger: 'Arden Ranger Hood & Cloak 🏹',
+      knight: "Warwick Knight's Tabard ⚔️",
+    };
+    this.cb.onToast(`Pip equipped: ${names[outfit]}`);
+    this.cb.onInventoryChange([...this.inventory]);
+    this.saveGame();
+  }
+
   public startBallNight(): void {
     this.flags.isBallNight = true;
     this.flags.deliveredBallSupplies = true;
+    if (this.flags.hasMasqueradeAttire) {
+      this.flags.equippedOutfit = 'masquerade';
+    }
     this.player.x = 560;
     this.player.y = 298;
     this.player.vx = 0;

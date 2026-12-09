@@ -400,6 +400,18 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🛡️',
     description: "A legendary medieval miniature shield discovered in the upper grotto of Guy's Cliffe!",
   },
+  ranger_outfit: {
+    id: 'ranger_outfit',
+    name: 'Arden Ranger Hood & Cloak',
+    icon: '🏹',
+    description: 'Deep woodland hooded cloak stitched by Mistress Clara — equip anytime from Pip’s Bag!',
+  },
+  knight_outfit: {
+    id: 'knight_outfit',
+    name: "Warwick Knight's Tabard",
+    icon: '⚔️',
+    description: 'Polished mail sleeves, crimson Warwick tabard & plumed helm — equip anytime from Pip’s Bag!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -493,6 +505,9 @@ export function createInitialFlags(): GameFlags {
     hasLantern: false,
     solvedHermitRiddle: false,
     foundGuysShield: false,
+    hasRangerOutfit: false,
+    hasKnightOutfit: false,
+    equippedOutfit: 'default',
     mysterySolved: false,
     rangBell: false,
     petCat: false,
