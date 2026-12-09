@@ -195,6 +195,7 @@ export function renderWorld(
     if (npc.id === 'owen' && !state.flags.isMorning) continue;
     if (npc.id === 'farmer' && !state.flags.isMorning) continue;
     if (npc.id === 'knight' && !state.flags.isDay3) continue;
+    if (npc.id === 'hermit' && !state.flags.isMorning) continue;
     if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
     if (
       (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -302,6 +303,23 @@ export function renderWorld(
 
   // Warm flickering torchlight & stained glass shafts + drifting dust motes
   drawAtmosphereAndLighting(ctx, state.time);
+
+  // Guy's Cliffe Cave darkness veil (lifted by Pip's Tudor Brass Lantern!)
+  if (state.flags.isMorning) {
+    if (!state.flags.hasLantern) {
+      px(ctx, 2876, 276, 174, 82, 'rgba(14, 10, 18, 0.72)');
+    } else if (state.player.x > 2620) {
+      const lx = state.player.x + state.player.w / 2;
+      const ly = state.player.y + state.player.h / 2 - 4;
+      const halo = ctx.createRadialGradient(lx, ly, 4, lx, ly, 52);
+      halo.addColorStop(0, 'rgba(255, 224, 128, 0.36)');
+      halo.addColorStop(1, 'rgba(255, 190, 80, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 52, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
   // Exterior Warwick Castle stone facades covering undiscovered rooms/floors!
   drawRoomFacades(ctx, state.roomFacadeAlpha, state.time);
@@ -1189,6 +1207,54 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x + 11, d.y + 16, 3, 3, '#b82534');
         break;
       }
+      case 'sandstone_cliff': {
+        // Towering Warwickshire red-ochre sandstone cliff face!
+        const sw = d.w ?? 432;
+        const sh = d.h ?? 234;
+        px(ctx, d.x + 18, d.y + 24, sw - 26, sh - 24, '#7d563c');
+        px(ctx, d.x + 40, d.y + 10, sw - 54, 24, '#8f6346');
+        // Mossy grass & ivy cap atop the sandstone bluff
+        px(ctx, d.x + 32, d.y + 4, sw - 40, 10, '#366b38');
+        px(ctx, d.x + 14, d.y + 18, 30, 8, '#3d7840');
+        // Horizontal sedimentary sandstone striations
+        for (let sy = d.y + 34; sy < d.y + sh - 12; sy += 22) {
+          px(ctx, d.x + 22, sy, sw - 34, 4, '#694630');
+          px(ctx, d.x + 30, sy + 9, sw - 50, 3, '#9c6e4e');
+        }
+        break;
+      }
+      case 'hermit_chapel': {
+        // Carved Gothic sandstone chapel arch of Guy's Cliffe (c. 1423)
+        const cw = d.w ?? 108;
+        const ch = d.h ?? 84;
+        px(ctx, d.x, d.y + 10, cw, ch - 10, '#5e4332');
+        px(ctx, d.x + 8, d.y + 18, cw - 16, ch - 18, '#2b1e1b'); // recessed chapel nave
+        // Stone archway ribs & leaded lancet window
+        px(ctx, d.x + 4, d.y + 10, 8, ch - 10, '#9c785c');
+        px(ctx, d.x + cw - 12, d.y + 10, 8, ch - 10, '#9c785c');
+        px(ctx, d.x + cw / 2 - 8, d.y + 26, 16, 26, '#3a4d78');
+        px(ctx, d.x + cw / 2 - 6, d.y + 28, 12, 22, '#698cd4'); // stained chapel lancet
+        // Carved altar & twin glowing candles
+        px(ctx, d.x + 34, d.y + ch - 18, 40, 18, '#876952');
+        px(ctx, d.x + 40, d.y + ch - 24, 3, 6, '#fff6db');
+        px(ctx, d.x + 65, d.y + ch - 24, 3, 6, '#fff6db');
+        px(ctx, d.x + 40, d.y + ch - 27, 3, 3, '#ffcf54');
+        px(ctx, d.x + 65, d.y + ch - 27, 3, 3, '#ffcf54');
+        break;
+      }
+      case 'cave_grotto': {
+        // Deep cutaway sandstone cavern & upper relic grotto
+        const gw = d.w ?? 176;
+        const gh = d.h ?? 160;
+        px(ctx, d.x, d.y + 14, gw, gh - 14, '#241815');
+        px(ctx, d.x + 12, d.y, gw - 24, 18, '#2e201c');
+        // Hanging sandstone stalactites
+        for (let gx = d.x + 18; gx < d.x + gw - 18; gx += 26) {
+          px(ctx, gx, d.y + 4, 6, 14, '#6e4c36');
+          px(ctx, gx + 1, d.y + 16, 4, 7, '#593c2a');
+        }
+        break;
+      }
       case 'mews': {
         // Tudor Half-Timbered Falconer's Mews Lodge
         const mw = d.w ?? 112;
@@ -2063,7 +2129,8 @@ function drawRoomFacades(
       room.id === 'farm' ||
       room.id === 'woods' ||
       room.id === 'island' ||
-      room.id === 'market'
+      room.id === 'market' ||
+      room.id === 'guys_cliffe'
     ) {
       continue;
     }

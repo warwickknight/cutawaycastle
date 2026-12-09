@@ -372,7 +372,7 @@ function renderMarketModal(): void {
   marketListEl.appendChild(buyHeader);
 
   const buyItems: Array<{
-    id: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds';
+    id: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds' | 'lantern';
     title: string;
     desc: string;
     cost: number;
@@ -412,6 +412,13 @@ function renderMarketModal(): void {
       desc: 'Keeps flushed Forest of Arden wildlife dazed longer for Aurora!',
       cost: 2,
       owned: f.hasSweetSeeds,
+    },
+    {
+      id: 'lantern',
+      title: "🔦 Tudor Brass Lantern (Guy's Cliffe Gear)",
+      desc: "Illuminates the dark sandstone caves of Guy's Cliffe east of the Market!",
+      cost: 3,
+      owned: f.hasLantern,
     },
   ];
 

@@ -1,7 +1,7 @@
 import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
 export const WORLD_MIN_X = -1600;
-export const WORLD_WIDTH = 2640;
+export const WORLD_WIDTH = 3100;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -355,6 +355,26 @@ export const ROOMS: RoomDef[] = [
       { kind: 'banner', x: 2398, y: 316, color: '#a82834' },
     ],
   },
+  // ---- Guy's Cliffe Hermitage & Sandstone Caves (East of Warwick Market Square!) ----
+  {
+    id: 'guys_cliffe',
+    name: "Guy's Cliffe Hermitage & Caves",
+    subtitle: 'Sandstone Cliff Chapel & Cavern of Guy of Warwick',
+    bounds: { x: 2620, y: 180, w: 460, h: 260 },
+    wallColor: '#4f3a2c',
+    wallAccent: '#694d3a',
+    floorColor: '#5c4637',
+    ambientLight: 'rgba(255, 200, 120, 0.08)',
+    torches: [
+      { x: 2746, y: 404 },
+      { x: 2896, y: 344 },
+    ],
+    decor: [
+      { kind: 'sandstone_cliff', x: 2636, y: 206, w: 432, h: 234 },
+      { kind: 'hermit_chapel', x: 2700, y: 356, w: 108, h: 84 },
+      { kind: 'cave_grotto', x: 2864, y: 280, w: 176, h: 160 },
+    ],
+  },
 ];
 
 export const PLATFORMS: Platform[] = [
@@ -369,8 +389,8 @@ export const PLATFORMS: Platform[] = [
   { x: -1588, y: 440, w: 1680, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
-  // Avon Willow Island -> Stone Avon Bridge -> Warwick Town Market Square ground slab
-  { x: 1800, y: 440, w: 824, h: 12, style: 'stone' },
+  // Avon Willow Island -> Stone Avon Bridge -> Warwick Town Market Square -> Guy's Cliffe Caves ground slab
+  { x: 1800, y: 440, w: 1284, h: 12, style: 'stone' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -498,6 +518,12 @@ export const PLATFORMS: Platform[] = [
   { x: 2214, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
   { x: 2368, y: 364, w: 60, h: 6, oneWay: true, style: 'stone' },
   { x: 2456, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
+
+  // Guy's Cliffe Hermitage & Sandstone Caves: carved sandstone terraces & upper grotto ledge!
+  { x: 2714, y: 410, w: 68, h: 6, oneWay: true, style: 'stone' },
+  { x: 2808, y: 380, w: 74, h: 6, oneWay: true, style: 'stone' },
+  { x: 2894, y: 348, w: 126, h: 6, oneWay: true, style: 'stone' },
+  { x: 2948, y: 316, w: 86, h: 6, oneWay: true, style: 'wood' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -936,6 +962,17 @@ export const INITIAL_NPCS: NPC[] = [
     y: 440,
     facing: -1,
     roomId: 'bailey',
+  },
+  // ---- Guy's Cliffe Hermitage NPC ----
+  {
+    id: 'hermit',
+    name: 'Brother Cedric',
+    role: "Hermit of Guy's Cliffe",
+    sprite: 'hermit',
+    x: 2758,
+    y: 440,
+    facing: -1,
+    roomId: 'guys_cliffe',
   },
 ];
 
@@ -1494,6 +1531,19 @@ export const HOTSPOTS: Hotspot[] = [
     icon: '🐉',
     hiddenUntilFlag: 'isDay3',
   },
+  {
+    id: 'guys_shield',
+    label: "Guy of Warwick's Shield Relic",
+    x: 2980,
+    y: 298,
+    w: 18,
+    h: 18,
+    roomId: 'guys_cliffe',
+    kind: 'item',
+    icon: '🛡️',
+    hiddenUntilFlag: 'isMorning',
+    removedWhenFlag: 'foundGuysShield',
+  },
 ];
 
 export const SILVER_GROATS: SilverGroat[] = [
@@ -1515,6 +1565,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
   { id: 'groat_market_1', x: 2242, y: 374, roomId: 'market' },
   { id: 'groat_market_2', x: 2484, y: 374, roomId: 'market' },
+  { id: 'groat_cliffe_1', x: 2834, y: 364, roomId: 'guys_cliffe' },
+  { id: 'groat_cliffe_2', x: 2924, y: 332, roomId: 'guys_cliffe' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [

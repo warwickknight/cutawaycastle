@@ -163,6 +163,24 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 342,
     roomId: 'mill',
   },
+  {
+    id: 'hist_guys_cliffe',
+    title: "Guy's Cliffe Chapel & Caves",
+    year: 'Founded c. 1423',
+    fact: "Carved into the red sandstone cliffs beside the River Avon just outside Warwick, Guy's Cliffe was home to medieval hermits and a chantry chapel built by Richard Beauchamp, Earl of Warwick, with caves tunneled deep into the rock!",
+    x: 2746,
+    y: 394,
+    roomId: 'guys_cliffe',
+  },
+  {
+    id: 'hist_dun_cow',
+    title: 'Legend of Guy of Warwick & the Dun Cow',
+    year: 'Warwickshire Folklore',
+    fact: "Medieval legends tell of Guy of Warwick, a valiant knight who defeated the giant Dun Cow on Dunsmore Heath before retiring to live humbly as a hermit in the sandstone caves of Guy's Cliffe!",
+    x: 2948,
+    y: 332,
+    roomId: 'guys_cliffe',
+  },
 ];
 
 export interface StoryContext {
@@ -370,6 +388,18 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '💎',
     description: 'Queen Elizabeth I’s parting gift after the 1572 River Avon Pageant & Tilting Tournament!',
   },
+  tudor_lantern: {
+    id: 'tudor_lantern',
+    name: 'Tudor Brass Lantern',
+    icon: '🔦',
+    description: "Illuminates the dark sandstone caves of Guy's Cliffe Hermitage east of Warwick Market!",
+  },
+  guys_shield: {
+    id: 'guys_shield',
+    name: "Guy of Warwick's Shield Relic",
+    icon: '🛡️',
+    description: "A legendary medieval miniature shield discovered in the upper grotto of Guy's Cliffe!",
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -460,6 +490,9 @@ export function createInitialFlags(): GameFlags {
     foundDragonLantern: false,
     launchedRiverPageant: false,
     day3Complete: false,
+    hasLantern: false,
+    solvedHermitRiddle: false,
+    foundGuysShield: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -1608,6 +1641,64 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
             action: () => ctx.openTilting?.(),
           },
           { label: "I'll saddle up shortly, Sir Reginald!" },
+        ],
+      };
+    }
+
+    case 'hermit': {
+      if (flags.foundGuysShield) {
+        return {
+          speaker: 'Brother Cedric',
+          role: "Hermit of Guy's Cliffe",
+          sprite: 'hermit',
+          text: "Peace be with you, brave Pip! You answered the Dun Cow riddle and uncovered Guy of Warwick’s Shield Relic in our sandstone grotto. May Guy’s courage guide you always!",
+          choices: [{ label: 'Thank you, Brother Cedric! 🛡️' }],
+        };
+      }
+      if (flags.solvedHermitRiddle) {
+        return {
+          speaker: 'Brother Cedric',
+          role: "Hermit of Guy's Cliffe",
+          sprite: 'hermit',
+          text: flags.hasLantern
+            ? "Your Tudor Brass Lantern shines bright! Climb the carved sandstone ledges into the upper grotto to claim Guy of Warwick’s Shield Relic!"
+            : "Well answered, Pip! Guy of Warwick’s Shield Relic rests in the dark upper sandstone grotto — buy a Tudor Brass Lantern back in Warwick Market Square to light the cavern!",
+          choices: [{ label: "I'll explore the upper grotto! 🔦" }],
+        };
+      }
+      return {
+        speaker: 'Brother Cedric',
+        role: "Hermit of Guy's Cliffe",
+        sprite: 'hermit',
+        text: "Welcome to Guy’s Cliffe Hermitage, young traveler! Answer my Warwickshire legend riddle for +3 Silver Groats and the secret of the upper cave: Which legendary beast did Guy of Warwick vanquish on Dunsmore Heath?",
+        choices: [
+          {
+            label: 'The Giant Dun Cow! 🐄',
+            action: () => {
+              flags.solvedHermitRiddle = true;
+              ctx.playSound('secret');
+              ctx.addClue({
+                id: 'clue_hermit_riddle',
+                title: "Brother Cedric's Blessing",
+                text: "You answered the Hermit of Guy's Cliffe's riddle about Guy of Warwick and the Giant Dun Cow! Bring a Tudor Brass Lantern from Warwick Market to illuminate the upper cave grotto.",
+              });
+              ctx.toast("Correct! The Giant Dun Cow! Bring a Tudor Lantern to light the upper grotto! 🔦");
+            },
+          },
+          {
+            label: 'A Fire-Breathing Phoenix',
+            action: () => {
+              ctx.playSound('error');
+              ctx.toast('Not quite! Hint: Think of a giant creature from Dunsmore Heath...');
+            },
+          },
+          {
+            label: 'A Sea Serpent of the Avon',
+            action: () => {
+              ctx.playSound('error');
+              ctx.toast('Not quite! Try again — Brother Cedric smiles patiently.');
+            },
+          },
         ],
       };
     }

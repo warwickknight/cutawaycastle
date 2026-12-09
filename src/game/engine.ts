@@ -152,6 +152,7 @@ export class GameEngine {
     woods: 0,
     island: 0,
     market: 0,
+    guys_cliffe: 0,
   };
   private cameraX = 560;
   private cameraY = 285;
@@ -272,6 +273,7 @@ export class GameEngine {
       woods: 0,
       island: 0,
       market: 0,
+      guys_cliffe: 0,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -361,6 +363,7 @@ export class GameEngine {
         this.discoveredRooms.add('woods');
         this.discoveredRooms.add('island');
         this.discoveredRooms.add('market');
+        this.discoveredRooms.add('guys_cliffe');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
 
@@ -425,6 +428,7 @@ export class GameEngine {
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
+      if (npc.id === 'hermit' && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -1153,6 +1157,7 @@ export class GameEngine {
       room.id === 'mill' ||
       room.id === 'island' ||
       room.id === 'market' ||
+      room.id === 'guys_cliffe' ||
       room.id === 'battlements' ||
       room.id === 'ramparts' ||
       room.id === 'courtyard';
@@ -1313,6 +1318,7 @@ export class GameEngine {
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
+      if (npc.id === 'hermit' && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
         (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
@@ -1632,6 +1638,7 @@ export class GameEngine {
           this.discoveredRooms.add('woods');
           this.discoveredRooms.add('island');
           this.discoveredRooms.add('market');
+          this.discoveredRooms.add('guys_cliffe');
           sfx.secret();
           this.saveGame();
           this.cb.onOpenDawn();
@@ -1846,11 +1853,33 @@ export class GameEngine {
         }
         break;
       }
+
+      case 'guys_shield': {
+        if (!this.flags.hasLantern) {
+          sfx.error();
+          ctx.toast('Too dark in the upper grotto! Buy a Tudor Brass Lantern (3 🪙) in Warwick Market Square! 🔦');
+        } else {
+          this.flags.foundGuysShield = true;
+          this.groats += 4;
+          this.cb.onGroatsChange(this.groats);
+          ctx.addItem(ITEMS.guys_shield);
+          sfx.fanfare();
+          ctx.addClue({
+            id: 'clue_guys_shield',
+            title: "Relic of Guy's Cliffe",
+            text: "With your Tudor Brass Lantern lighting the sandstone caves, you discovered Guy of Warwick's legendary Shield Relic (+4 Silver Groats)!",
+          });
+          ctx.toast("Discovered Guy of Warwick's Shield Relic in the sandstone grotto! (+4 🪙) 🛡️✨");
+          this.syncHud();
+          this.saveGame();
+        }
+        break;
+      }
     }
   }
 
   public fastTravelToRoom(roomId: RoomId): boolean {
-    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market'];
+    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe'];
     if (outdoorRooms.includes(roomId) && !this.flags.isMorning) {
       sfx.error();
       this.cb.onToast('Castle grounds open on Day 2 Morning!');
@@ -1887,6 +1916,7 @@ export class GameEngine {
       woods: { x: -1320, y: 418 },
       island: { x: 1890, y: 418 },
       market: { x: 2340, y: 418 },
+      guys_cliffe: { x: 2720, y: 418 },
     };
 
     const dest = spots[roomId];
@@ -1952,7 +1982,7 @@ export class GameEngine {
   }
 
   public buyMarketItem(
-    itemId: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds'
+    itemId: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds' | 'lantern'
   ): boolean {
     const ctx = this.makeStoryContext();
     const catalog = {
@@ -1961,6 +1991,7 @@ export class GameEngine {
       lute_strings: { cost: 2, flag: 'hasLuteStrings' as const, item: ITEMS.lute_strings },
       masquerade_attire: { cost: 3, flag: 'hasMasqueradeAttire' as const, item: ITEMS.masquerade_attire },
       sweet_seeds: { cost: 2, flag: 'hasSweetSeeds' as const, item: ITEMS.sweet_seeds },
+      lantern: { cost: 3, flag: 'hasLantern' as const, item: ITEMS.tudor_lantern },
     }[itemId];
 
     if (this.flags[catalog.flag]) return false;

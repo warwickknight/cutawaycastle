@@ -214,6 +214,9 @@ export function drawCharacter(
     case 'knight':
       drawKnight(ctx, bob);
       break;
+    case 'hermit':
+      drawHermit(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -1231,6 +1234,26 @@ function drawKnight(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, -4, -40 + bob, 10, 2, '#18101a'); // visor slit
   px(ctx, -10, -52 + bob, 6, 8, '#d93848'); // red feather plume
   px(ctx, -8, -54 + bob, 4, 4, '#f2c85b');
+}
+
+function drawHermit(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Humble hooded brown Franciscan robe & knotted rope belt
+  px(ctx, -10, -32 + bob, 20, 32, OUT);
+  px(ctx, -9, -31 + bob, 18, 30, '#5e4332');
+  px(ctx, -6, -31 + bob, 12, 30, '#73533e');
+  px(ctx, -9, -18 + bob, 18, 2, '#d4c29a'); // rope cord
+  px(ctx, 2, -16 + bob, 2, 10, '#d4c29a');
+  // Wooden pilgrim's staff with glowing lantern hook
+  px(ctx, 10, -48 + bob, 3, 48, '#4a2f1d');
+  px(ctx, 12, -46 + bob, 5, 2, '#4a2f1d');
+  px(ctx, 14, -44 + bob, 4, 5, '#ffdf73');
+  // Wise bearded face & cowl
+  px(ctx, -6, -44 + bob, 12, 12, OUT);
+  px(ctx, -5, -43 + bob, 10, 10, '#e8be96');
+  px(ctx, -5, -37 + bob, 10, 7, '#e3e0d8'); // long silver-white beard
+  px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
+  px(ctx, -8, -47 + bob, 16, 6, OUT);
+  px(ctx, -7, -46 + bob, 14, 4, '#5e4332');
 }
 
 /**

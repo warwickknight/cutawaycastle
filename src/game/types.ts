@@ -17,7 +17,8 @@ export type RoomId =
   | 'farm'
   | 'woods'
   | 'island'
-  | 'market';
+  | 'market'
+  | 'guys_cliffe';
 
 export interface Rect {
   x: number;
@@ -119,7 +120,10 @@ export interface RoomDef {
       | 'market_cross'
       | 'bakery_stall'
       | 'tailor_stall'
-      | 'order_board';
+      | 'order_board'
+      | 'sandstone_cliff'
+      | 'hermit_chapel'
+      | 'cave_grotto';
     x: number;
     y: number;
     w?: number;
@@ -166,7 +170,8 @@ export type SpriteId =
   | 'mask_red'
   | 'mask_green'
   | 'mask_violet'
-  | 'knight';
+  | 'knight'
+  | 'hermit';
 
 export interface NPC {
   id: string;
@@ -390,6 +395,9 @@ export interface GameFlags {
   foundDragonLantern: boolean;
   launchedRiverPageant: boolean;
   day3Complete: boolean;
+  hasLantern: boolean;
+  solvedHermitRiddle: boolean;
+  foundGuysShield: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;
