@@ -1,7 +1,7 @@
 import { Hotspot, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
 export const WORLD_MIN_X = -1600;
-export const WORLD_WIDTH = 2140;
+export const WORLD_WIDTH = 2640;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -332,6 +332,27 @@ export const ROOMS: RoomDef[] = [
     decor: [
       { kind: 'ruin_arch', x: 1938, y: 386, w: 72, h: 54 },
       { kind: 'willow', x: 1998, y: 326, w: 96, h: 114 },
+      { kind: 'stone_bridge', x: 2116, y: 416, w: 68, h: 36 },
+    ],
+  },
+  // ---- Day 2 Warwick Town Market Square (East across the Stone Avon Bridge!) ----
+  {
+    id: 'market',
+    name: 'Warwick Town Market Square',
+    subtitle: 'Tudor Guild Stalls, Market Cross & Royal Order Board',
+    bounds: { x: 2180, y: 180, w: 440, h: 260 },
+    wallColor: '#3d332c',
+    wallAccent: '#52443a',
+    floorColor: '#665b52',
+    ambientLight: 'rgba(255, 225, 160, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'bakery_stall', x: 2214, y: 390, w: 58, h: 50 },
+      { kind: 'order_board', x: 2306, y: 400, w: 34, h: 40 },
+      { kind: 'market_cross', x: 2370, y: 348, w: 56, h: 92 },
+      { kind: 'tailor_stall', x: 2456, y: 390, w: 58, h: 50 },
+      { kind: 'merchant_stall', x: 2544, y: 392, w: 50, h: 48 },
+      { kind: 'banner', x: 2398, y: 316, color: '#a82834' },
     ],
   },
 ];
@@ -348,8 +369,8 @@ export const PLATFORMS: Platform[] = [
   { x: -1588, y: 440, w: 1680, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
-  // Avon Willow Island ground slab (no artificial tall stone walls on the island!)
-  { x: 1800, y: 440, w: 320, h: 12, style: 'stone' },
+  // Avon Willow Island -> Stone Avon Bridge -> Warwick Town Market Square ground slab
+  { x: 1800, y: 440, w: 824, h: 12, style: 'stone' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -472,6 +493,11 @@ export const PLATFORMS: Platform[] = [
   { x: 1882, y: 414, w: 54, h: 6, oneWay: true, style: 'stone' },
   { x: 1948, y: 386, w: 64, h: 6, oneWay: true, style: 'stone' },
   { x: 1998, y: 358, w: 74, h: 6, oneWay: true, style: 'wood' },
+
+  // Day 2 Warwick Town Market Square: stall awnings & Market Cross roof
+  { x: 2214, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
+  { x: 2368, y: 364, w: 60, h: 6, oneWay: true, style: 'stone' },
+  { x: 2456, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -827,6 +853,78 @@ export const INITIAL_NPCS: NPC[] = [
     y: 440,
     facing: 1,
     roomId: 'farm',
+  },
+  // ---- Day 2 Warwick Town Market Square NPCs ----
+  {
+    id: 'baker',
+    name: 'Baker Cecily',
+    role: 'Spice & Sugarplate Baker',
+    sprite: 'baker',
+    x: 2242,
+    y: 440,
+    facing: 1,
+    roomId: 'market',
+  },
+  {
+    id: 'tailor',
+    name: 'Mistress Clara',
+    role: 'Royal Haberdasher & Tailor',
+    sprite: 'tailor',
+    x: 2484,
+    y: 440,
+    facing: -1,
+    roomId: 'market',
+  },
+  {
+    id: 'butcher',
+    name: 'Master Geoffrey',
+    role: 'Warwick Game & Provisioner',
+    sprite: 'merchant',
+    x: 2566,
+    y: 440,
+    facing: -1,
+    roomId: 'market',
+  },
+  // ---- Day 2 Evening Queen's Masquerade Ball NPCs (Great Hall) ----
+  {
+    id: 'minstrel',
+    name: 'Master Lute',
+    role: 'Royal Court Minstrel',
+    sprite: 'minstrel',
+    x: 498,
+    y: 320,
+    facing: 1,
+    roomId: 'great_hall',
+  },
+  {
+    id: 'mask_red',
+    name: 'Lord Crimson',
+    role: 'Masked Nobleman',
+    sprite: 'mask_red',
+    x: 546,
+    y: 320,
+    facing: 1,
+    roomId: 'great_hall',
+  },
+  {
+    id: 'mask_green',
+    name: 'Lady Emerald',
+    role: 'Masked Countess',
+    sprite: 'mask_green',
+    x: 616,
+    y: 320,
+    facing: -1,
+    roomId: 'great_hall',
+  },
+  {
+    id: 'mask_violet',
+    name: 'The Violet Envoy',
+    role: 'Mysterious Masked Guest',
+    sprite: 'mask_violet',
+    x: 676,
+    y: 320,
+    facing: -1,
+    roomId: 'great_hall',
   },
 ];
 
@@ -1298,6 +1396,42 @@ export const HOTSPOTS: Hotspot[] = [
     icon: '📯',
     hiddenUntilFlag: 'isMorning',
   },
+  {
+    id: 'farm_eggs',
+    label: 'Fresh Farm Eggs Basket',
+    x: -984,
+    y: 422,
+    w: 20,
+    h: 18,
+    roomId: 'farm',
+    kind: 'item',
+    icon: '🥚',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'market_order_board',
+    label: 'Royal Ball Order Board',
+    x: 2306,
+    y: 400,
+    w: 34,
+    h: 40,
+    roomId: 'market',
+    kind: 'chest',
+    icon: '📜',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'dance_floor',
+    label: 'Royal Masquerade Dance Floor',
+    x: 572,
+    y: 296,
+    w: 32,
+    h: 24,
+    roomId: 'great_hall',
+    kind: 'bell',
+    icon: '💃',
+    hiddenUntilFlag: 'isBallNight',
+  },
 ];
 
 export const SILVER_GROATS: SilverGroat[] = [
@@ -1317,6 +1451,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_bailey', x: 1210, y: 398, roomId: 'bailey' },
   { id: 'groat_mill', x: 1554, y: 370, roomId: 'mill' },
   { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
+  { id: 'groat_market_1', x: 2242, y: 374, roomId: 'market' },
+  { id: 'groat_market_2', x: 2484, y: 374, roomId: 'market' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [

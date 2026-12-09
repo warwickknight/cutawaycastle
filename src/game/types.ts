@@ -16,7 +16,8 @@ export type RoomId =
   | 'hill_fort'
   | 'farm'
   | 'woods'
-  | 'island';
+  | 'island'
+  | 'market';
 
 export interface Rect {
   x: number;
@@ -113,7 +114,12 @@ export interface RoomDef {
       | 'palisade'
       | 'barn'
       | 'haystack'
-      | 'oak_tree';
+      | 'oak_tree'
+      | 'stone_bridge'
+      | 'market_cross'
+      | 'bakery_stall'
+      | 'tailor_stall'
+      | 'order_board';
     x: number;
     y: number;
     w?: number;
@@ -152,7 +158,14 @@ export type SpriteId =
   | 'squirrel'
   | 'rabbit'
   | 'deer'
-  | 'boar';
+  | 'boar'
+  | 'merchant'
+  | 'baker'
+  | 'tailor'
+  | 'minstrel'
+  | 'mask_red'
+  | 'mask_green'
+  | 'mask_violet';
 
 export interface NPC {
   id: string;
@@ -353,6 +366,22 @@ export interface GameFlags {
   caughtSquirrels: number;
   caughtRabbits: number;
   foundAvonMedallion: boolean;
+  farmEggs: number;
+  soldGameTotal: number;
+  hasSugarplate: boolean;
+  hasHoneyedMead: boolean;
+  hasLuteStrings: boolean;
+  hasMasqueradeAttire: boolean;
+  hasSweetSeeds: boolean;
+  deliveredBallSupplies: boolean;
+  isBallNight: boolean;
+  wonDance: boolean;
+  danceBestScore: number;
+  inspectedMaskRed: boolean;
+  inspectedMaskGreen: boolean;
+  inspectedMaskViolet: boolean;
+  unmaskedSaboteur: boolean;
+  ballFinaleComplete: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

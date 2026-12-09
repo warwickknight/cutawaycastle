@@ -22,6 +22,7 @@ export interface DrawCharacterOpts {
   onStairs?: boolean;
   crouching?: boolean;
   holdingKey?: boolean;
+  masquerade?: boolean;
 }
 
 const OUT = '#18101a'; // Crisp warm-dark pixel outline
@@ -133,7 +134,7 @@ export function drawCharacter(
 
   switch (sprite) {
     case 'pip':
-      drawPip(ctx, bob, stride, liftL, liftR, jumping, onStairs, crouching, animTime);
+      drawPip(ctx, bob, stride, liftL, liftR, jumping, onStairs, crouching, animTime, Boolean(opts.masquerade));
       break;
     case 'earl':
       drawEarl(ctx, bob, stride);
@@ -189,6 +190,27 @@ export function drawCharacter(
     case 'farmer':
       drawFarmer(ctx, bob);
       break;
+    case 'merchant':
+      drawMerchant(ctx, bob);
+      break;
+    case 'baker':
+      drawBaker(ctx, bob);
+      break;
+    case 'tailor':
+      drawTailor(ctx, bob);
+      break;
+    case 'minstrel':
+      drawMinstrel(ctx, bob, animTime);
+      break;
+    case 'mask_red':
+      drawMaskedGuest(ctx, bob, '#a82234', '#f2c85b', '#d93848');
+      break;
+    case 'mask_green':
+      drawMaskedGuest(ctx, bob, '#246b4b', '#f2e09b', '#3cb371');
+      break;
+    case 'mask_violet':
+      drawMaskedGuest(ctx, bob, '#4e276e', '#c9a6e8', '#8a42c4');
+      break;
   }
 
   ctx.restore();
@@ -203,7 +225,8 @@ function drawPip(
   jumping: boolean,
   onStairs: boolean,
   crouching: boolean,
-  time: number
+  time: number,
+  masquerade = false
 ): void {
   const jOff = jumping ? -2 : crouching ? 7 : 0;
   const legL = jumping ? -3 : crouching ? Math.round(stride * 0.4) : stride;
@@ -256,8 +279,15 @@ function drawPip(
   px(ctx, -7, -37 + bob + jOff, 14, 12, OUT);
   px(ctx, -6, -36 + bob + jOff, 12, 10, '#f4c79e'); // face
   px(ctx, -6, -36 + bob + jOff, 3, 10, '#dba479'); // cheek shadow
-  px(ctx, 2, -32 + bob + jOff, 2, 2, '#1c121c'); // eye
-  px(ctx, 2, -32 + bob + jOff, 1, 1, '#ffffff'); // eye glint
+  if (masquerade) {
+    // Festive golden Tudor masquerade mask & white ruff!
+    px(ctx, -7, -27 + bob + jOff, 14, 3, '#ffffff');
+    px(ctx, -5, -34 + bob + jOff, 11, 4, '#f2c85b');
+    px(ctx, 2, -33 + bob + jOff, 2, 2, '#1c121c');
+  } else {
+    px(ctx, 2, -32 + bob + jOff, 2, 2, '#1c121c'); // eye
+    px(ctx, 2, -32 + bob + jOff, 1, 1, '#ffffff'); // eye glint
+  }
   px(ctx, 4, -30 + bob + jOff, 2, 1, '#e08b7e'); // rosy cheek
   px(ctx, 1, -28 + bob + jOff, 3, 1, '#b8725b'); // smile
 
@@ -1072,6 +1102,107 @@ function drawBoar(ctx: CanvasRenderingContext2D, time: number, moving: boolean):
   px(ctx, 10, -14, 2, 2, '#d93848'); // fierce eye
   px(ctx, 16, -13, 3, 5, '#f7f4ec'); // curved white tusk!
   px(ctx, 18, -15, 2, 3, '#ffffff');
+}
+
+function drawMerchant(ctx: CanvasRenderingContext2D, bob: number): void {
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#3e291d');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#4d3325');
+  // Rich russet Tudor merchant apron & leather belt
+  px(ctx, -11, -32 + bob, 22, 21, OUT);
+  px(ctx, -10, -31 + bob, 20, 19, '#7a3529');
+  px(ctx, -6, -31 + bob, 12, 19, '#e8dec8'); // clean provisioner apron
+  px(ctx, -10, -20 + bob, 20, 3, '#4a2c1b');
+  px(ctx, -2, -20 + bob, 4, 3, '#f2c85b'); // brass buckle
+  // Head & Tudor flat cap
+  px(ctx, -6, -44 + bob, 12, 11, OUT);
+  px(ctx, -5, -43 + bob, 10, 9, '#ebb890');
+  px(ctx, -4, -37 + bob, 8, 4, '#5e3c24');
+  px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
+  px(ctx, -9, -48 + bob, 18, 5, OUT);
+  px(ctx, -8, -47 + bob, 16, 3, '#3b5734');
+}
+
+function drawBaker(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Warm Tudor dress & flour-dusted apron
+  px(ctx, -11, -30 + bob, 22, 30, OUT);
+  px(ctx, -10, -29 + bob, 20, 28, '#9e3b3b');
+  px(ctx, -6, -27 + bob, 12, 26, '#f7f1e3');
+  px(ctx, -10, -21 + bob, 20, 2, '#d9a441');
+  // Head & white Tudor coif
+  px(ctx, -6, -42 + bob, 12, 11, OUT);
+  px(ctx, -5, -41 + bob, 10, 9, '#f0c4a0');
+  px(ctx, 2, -38 + bob, 2, 2, '#1c121c');
+  px(ctx, -8, -46 + bob, 16, 6, OUT);
+  px(ctx, -7, -45 + bob, 14, 4, '#ffffff');
+}
+
+function drawTailor(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Royal sapphire velvet gown & gold trim
+  px(ctx, -11, -30 + bob, 22, 30, OUT);
+  px(ctx, -10, -29 + bob, 20, 28, '#284578');
+  px(ctx, -5, -29 + bob, 10, 28, '#d9b259');
+  px(ctx, -3, -29 + bob, 6, 28, '#385c9c');
+  // White Elizabethan ruff
+  px(ctx, -8, -33 + bob, 16, 4, '#ffffff');
+  // Head & velvet French hood
+  px(ctx, -6, -44 + bob, 12, 11, OUT);
+  px(ctx, -5, -43 + bob, 10, 9, '#f0c4a0');
+  px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
+  px(ctx, -8, -48 + bob, 16, 5, OUT);
+  px(ctx, -7, -47 + bob, 14, 3, '#1e325c');
+  px(ctx, -6, -47 + bob, 12, 1, '#f2c85b');
+}
+
+function drawMinstrel(ctx: CanvasRenderingContext2D, bob: number, time: number): void {
+  const strum = Math.round(Math.sin(time * 10) * 1.5);
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#6e283b');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#2b4d82');
+  // Festive striped doublet
+  px(ctx, -10, -31 + bob, 20, 20, OUT);
+  px(ctx, -9, -30 + bob, 18, 18, '#b53445');
+  px(ctx, -3, -30 + bob, 6, 18, '#f2c85b');
+  // Tudor Lute held across chest!
+  px(ctx, -5, -23 + bob + strum, 12, 9, OUT);
+  px(ctx, -4, -22 + bob + strum, 10, 7, '#c7813c');
+  px(ctx, 0, -20 + bob + strum, 3, 3, '#3b2010');
+  px(ctx, 6, -26 + bob + strum, 9, 3, '#8a5222');
+  // Head & feathered cap
+  px(ctx, -6, -43 + bob, 12, 11, OUT);
+  px(ctx, -5, -42 + bob, 10, 9, '#f0c4a0');
+  px(ctx, 2, -39 + bob, 2, 2, '#1c121c');
+  px(ctx, -8, -47 + bob, 16, 5, OUT);
+  px(ctx, -7, -46 + bob, 14, 3, '#b53445');
+  px(ctx, -10, -52 + bob, 4, 6, '#f5e195'); // jaunty plume
+}
+
+function drawMaskedGuest(
+  ctx: CanvasRenderingContext2D,
+  bob: number,
+  robeColor: string,
+  trimColor: string,
+  maskColor: string
+): void {
+  px(ctx, -11, -31 + bob, 22, 31, OUT);
+  px(ctx, -10, -30 + bob, 20, 29, robeColor);
+  px(ctx, -4, -30 + bob, 8, 29, trimColor);
+  px(ctx, -2, -30 + bob, 4, 29, robeColor);
+  // Crisp white ruff
+  px(ctx, -9, -34 + bob, 18, 4, '#ffffff');
+  // Head
+  px(ctx, -6, -45 + bob, 12, 11, OUT);
+  px(ctx, -5, -44 + bob, 10, 9, '#f0c4a0');
+  // Venetian-style Tudor Masquerade Mask!
+  px(ctx, -5, -42 + bob, 10, 4, maskColor);
+  px(ctx, -3, -41 + bob, 2, 2, '#18101a');
+  px(ctx, 2, -41 + bob, 2, 2, '#18101a');
+  // Velvet hat with gold plume
+  px(ctx, -9, -49 + bob, 18, 5, OUT);
+  px(ctx, -8, -48 + bob, 16, 3, robeColor);
+  px(ctx, -9, -54 + bob, 3, 6, trimColor);
 }
 
 /**

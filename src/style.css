@@ -349,6 +349,8 @@ body {
 #fuse-overlay,
 #archery-overlay,
 #shop-overlay,
+#market-overlay,
+#dance-overlay,
 #falcon-overlay,
 #journal-overlay,
 #title-overlay,
@@ -986,4 +988,32 @@ body {
     height: 58px;
     font-size: 9px;
   }
+}
+
+.market-section-title {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 0.5px;
+  margin: 8px 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(184, 132, 70, 0.45);
+}
+
+.dance-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+
+.dance-btn {
+  padding: 12px 6px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.dance-btn.flash {
+  background: var(--gold);
+  color: #18101a;
 }

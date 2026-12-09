@@ -228,6 +228,54 @@
         </div>
       </div>
 
+      <!-- Warwick Town Market Square Modal (Buy & Sell) -->
+      <div id="market-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel shop-box">
+          <div class="modal-title-row">
+            <h2>🏪 Warwick Town Market Square</h2>
+            <button id="market-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <div class="shop-balance-bar">
+            <span>Purse: <strong id="market-groats">0</strong> 🪙</span>
+            <span id="market-order-status" class="shop-hint">Royal Ball Supplies: 0/4</span>
+          </div>
+          <div id="market-list" class="shop-list"></div>
+        </div>
+      </div>
+
+      <!-- Queen's Masquerade Ball: Royal Pavane Dance Mini-Game -->
+      <div id="dance-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel archery-box">
+          <div class="modal-title-row">
+            <h2>💃 Royal Pavane · Masquerade Ball</h2>
+            <button id="dance-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <p class="modal-hint">
+            Tap the matching step when each golden lute note crosses the bar! Score 6+ to win Queen Elizabeth I’s applause!
+          </p>
+          <div class="archery-stats">
+            <span>Beats: <strong id="dance-beats">10</strong></span>
+            <span>Score: <strong id="dance-score">0</strong>/10</span>
+            <span>Best: <strong id="dance-best">0</strong></span>
+          </div>
+          <div class="archery-canvas-wrap">
+            <canvas id="dance-canvas" width="260" height="190"></canvas>
+          </div>
+          <div id="dance-feedback" class="cipher-feedback"></div>
+          <div class="dance-pad">
+            <button class="pixel-action-btn dance-btn" data-lane="0" aria-label="Left Step">◀</button>
+            <button class="pixel-action-btn dance-btn" data-lane="1" aria-label="Up Step">▲</button>
+            <button class="pixel-action-btn dance-btn" data-lane="2" aria-label="Down Step">▼</button>
+            <button class="pixel-action-btn dance-btn" data-lane="3" aria-label="Right Step">▶</button>
+          </div>
+          <div class="modal-actions">
+            <button id="dance-retry" class="pixel-action-btn primary hidden">
+              Dance Encore! 💃
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Clue & History Journal Modal -->
       <div id="journal-overlay" class="hidden" role="dialog" aria-modal="true">
         <div class="modal-box pixel-panel journal-box">
@@ -238,7 +286,7 @@
           <div class="journal-tabs">
             <button id="tab-bag" class="journal-tab">🎒 Bag <span id="bag-tab-count">0</span></button>
             <button id="tab-clues" class="journal-tab active">🔍 Clues</button>
-            <button id="tab-history" class="journal-tab">🏛️ History <span id="history-count">0/14</span></button>
+            <button id="tab-history" class="journal-tab">🏛️ History <span id="history-count">0/16</span></button>
           </div>
           <div id="bag-list" class="journal-list hidden"></div>
           <div id="journal-list" class="journal-list"></div>
@@ -336,7 +384,7 @@
       </div>
 
       <!-- Subtle Build Version Tag (tap to hard-refresh latest build) -->
-      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.11.1 · ↻</button>
+      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.13.0 · ↻</button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

@@ -127,6 +127,24 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 342,
     roomId: 'woods',
   },
+  {
+    id: 'hist_warwick_market',
+    title: 'Warwick Market Charter',
+    year: 'Chartered 1545',
+    fact: 'King Henry VIII granted Warwick its Royal Borough & Market Charter in 1545. Every Saturday, bakers, haberdashers, and Warwickshire farmers crowded around the stone Market Cross to trade honey, spices, wool, and game!',
+    x: 2398,
+    y: 348,
+    roomId: 'market',
+  },
+  {
+    id: 'hist_tudor_ball',
+    title: 'Elizabethan Masquerades & Pavanes',
+    year: 'Royal Court · 1572',
+    fact: 'Queen Elizabeth I was famous for her love of court dancing — especially the stately Pavane and lively Galliard. Candlelit masquerade balls with lute music, velvet masks, and spiced sugarplate confections capped royal progresses!',
+    x: 576,
+    y: 248,
+    roomId: 'great_hall',
+  },
 ];
 
 export interface StoryContext {
@@ -139,6 +157,9 @@ export interface StoryContext {
   triggerVictory: () => void;
   openArchery?: () => void;
   openShop?: () => void;
+  openMarket?: () => void;
+  openDance?: () => void;
+  startBallNight?: () => void;
   openFalconTraining?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
 }
@@ -270,6 +291,42 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🧤',
     description: 'Aurora flies alongside Pip outdoors and swoops to fetch nearby Silver Groats!',
   },
+  spiced_sugarplate: {
+    id: 'spiced_sugarplate',
+    name: 'Spiced Sugarplate',
+    icon: '🍬',
+    description: 'Gilded Tudor marzipan & cinnamon sweets from Baker Cecily for the Queen’s Ball banquet.',
+  },
+  honeyed_mead: {
+    id: 'honeyed_mead',
+    name: 'Warwickshire Honeyed Mead',
+    icon: '🍯',
+    description: 'Warm spiced honey mead brewed in Warwick Market for the royal toast.',
+  },
+  lute_strings: {
+    id: 'lute_strings',
+    name: 'Gilded Lute Strings',
+    icon: '🪕',
+    description: 'Fine gut & silk strings for Master Lute so the minstrels can play the Royal Pavane!',
+  },
+  masquerade_attire: {
+    id: 'masquerade_attire',
+    name: 'Court Doublet & Mask',
+    icon: '🎭',
+    description: 'A festive golden Venetian mask and velvet collar stitched by Mistress Clara for the Ball!',
+  },
+  sweet_seeds: {
+    id: 'sweet_seeds',
+    name: 'Sweet-Seed Pouch',
+    icon: '🌾',
+    description: 'Lures Forest of Arden squirrels & rabbits and keeps them dazed longer for Aurora to catch!',
+  },
+  royal_commendation: {
+    id: 'royal_commendation',
+    name: 'Royal Page of Warwick Medal',
+    icon: '👑',
+    description: 'Awarded personally by Queen Elizabeth I at the 1572 Masquerade Ball!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -337,6 +394,22 @@ export function createInitialFlags(): GameFlags {
     caughtSquirrels: 0,
     caughtRabbits: 0,
     foundAvonMedallion: false,
+    farmEggs: 0,
+    soldGameTotal: 0,
+    hasSugarplate: false,
+    hasHoneyedMead: false,
+    hasLuteStrings: false,
+    hasMasqueradeAttire: false,
+    hasSweetSeeds: false,
+    deliveredBallSupplies: false,
+    isBallNight: false,
+    wonDance: false,
+    danceBestScore: 0,
+    inspectedMaskRed: false,
+    inspectedMaskGreen: false,
+    inspectedMaskViolet: false,
+    unmaskedSaboteur: false,
+    ballFinaleComplete: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -344,6 +417,18 @@ export function createInitialFlags(): GameFlags {
 }
 
 export function getCurrentObjective(flags: GameFlags): string {
+  if (flags.ballFinaleComplete) {
+    return 'Royal Page of Warwick! Enjoy the Masquerade Ball, Market & Castle Grounds (15 History Scrolls)!';
+  }
+  if (flags.isBallNight) {
+    if (!flags.wonDance) {
+      return "Day 2 Evening: Speak to Master Lute in the Great Hall to dance the Royal Pavane for the Queen!";
+    }
+    if (!flags.unmaskedSaboteur) {
+      return 'Day 2 Evening: Question the 3 masked guests in the Great Hall to unmask the forged-dispatch saboteur!';
+    }
+    return 'Day 2 Evening: Speak to Queen Elizabeth I in the Great Hall for the Royal Ball Finale!';
+  }
   if (flags.day2Complete) {
     if (!flags.metQueen) {
       return 'Meet Queen Elizabeth I beside her Royal Carriage in the Outer Bailey!';
@@ -356,7 +441,12 @@ export function getCurrentObjective(flags: GameFlags): string {
         ? "Visit the West Rose Gardens (left of Undercroft) & sail the Avon Boat to find Aldous's missing Falcon!"
         : "Sail back and return Aurora the Gyrfalcon to Falconer Aldous in the West Rose Gardens!";
     }
-    return 'Champion Page of Warwick! Explore the Castle, Grounds & Island (11 History Scrolls)!';
+    const ballReady =
+      flags.hasSugarplate && flags.hasHoneyedMead && flags.hasLuteStrings && flags.hasMasqueradeAttire;
+    if (!ballReady) {
+      return 'Cross the Stone Bridge east of Willow Island to Warwick Market Square — sell game/eggs & buy the 4 Royal Ball Supplies!';
+    }
+    return 'Deliver the 4 Royal Ball Supplies to Earl Ambrose Dudley in the Great Hall to start the Queen’s Masquerade Ball!';
   }
   if (flags.isMorning) {
     if (!flags.repairedOuterGate) {
@@ -412,13 +502,51 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
 
   switch (npcId) {
     case 'earl': {
+      const ballReady =
+        flags.hasSugarplate && flags.hasHoneyedMead && flags.hasLuteStrings && flags.hasMasqueradeAttire;
+      if (flags.ballFinaleComplete) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · Masquerade Ball',
+          sprite: 'earl',
+          text: 'What a glorious night, Pip! Her Majesty’s Masquerade Ball will be sung of in Warwickshire for a hundred years — and all thanks to our Royal Page!',
+          choices: [{ label: 'Long live Queen Elizabeth I! 👑🎭' }],
+        };
+      }
+      if (flags.isBallNight) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · Masquerade Ball',
+          sprite: 'earl',
+          text: 'The chandeliers blaze, Master Lute is tuned, and Queen Elizabeth I awaits the Royal Pavane! Keep your sharp eyes open too — whispers say a masked guest carries a forged Kenilworth dispatch!',
+          choices: [{ label: "I'll dance and keep watch, my Lord! 🎭" }],
+        };
+      }
+      if (flags.day2Complete && ballReady && !flags.isBallNight) {
+        return {
+          speaker: 'Earl Ambrose Dudley',
+          role: 'Earl of Warwick · Day 2 Afternoon',
+          sprite: 'earl',
+          text: 'Splendid! Spiced Sugarplate, Honeyed Mead, Gilded Lute Strings, and your very own Masquerade Mask from Warwick Market Square! Shall we light the chandeliers and begin Queen Elizabeth I’s Grand Masquerade Ball?',
+          choices: [
+            {
+              label: 'Begin the Queen’s Masquerade Ball! 🎭🕯️',
+              action: () => {
+                flags.deliveredBallSupplies = true;
+                ctx.startBallNight?.();
+              },
+            },
+            { label: 'Give me a moment longer in the sunlight' },
+          ],
+        };
+      }
       if (flags.day2Complete) {
         return {
           speaker: 'Earl Ambrose Dudley',
-          role: 'Earl of Warwick · Day 2 Morning',
+          role: 'Earl of Warwick · Day 2 Afternoon',
           sprite: 'earl',
-          text: 'The Outer Gate stands wide, the Royal Feast is set, and Queen Elizabeth I’s gilded coach is rolling into Warwick! Huzzah, Pip — finest page in all of England!',
-          choices: [{ label: 'Long live Queen Elizabeth I!' }],
+          text: 'Huzzah, Pip! Now we must prepare tonight’s Grand Masquerade Ball for Queen Elizabeth I! Cross the Stone Bridge east of Avon Willow Island into Warwick Market Square — sell woodland game or farm eggs for Silver Groats and bring back Spiced Sugarplate, Honeyed Mead, Gilded Lute Strings, and a Masquerade Mask!',
+          choices: [{ label: 'Off to Warwick Market Square! 🏪' }],
         };
       }
       if (flags.isMorning && flags.repairedOuterGate && flags.deliveredFeast) {
@@ -964,6 +1092,50 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
 
     case 'queen': {
       flags.metQueen = true;
+      if (flags.isBallNight) {
+        if (flags.ballFinaleComplete) {
+          return {
+            speaker: 'Queen Elizabeth I',
+            role: 'Queen of England & Ireland · Masquerade Ball',
+            sprite: 'queen',
+            text: `What an unforgettable royal progress, Royal Page Pip! With your Pavane score (${flags.danceBestScore}/10) and your clever unmasking of the Violet Envoy, Warwick Castle shines as the jewel of England!`,
+            choices: [{ label: 'God save Your Majesty! 👑🎭' }],
+          };
+        }
+        if (flags.wonDance && flags.unmaskedSaboteur) {
+          return {
+            speaker: 'Queen Elizabeth I',
+            role: 'Queen of England & Ireland · Masquerade Ball',
+            sprite: 'queen',
+            text: `Magnificent, Pip! You graced our Royal Pavane (${flags.danceBestScore}/10) AND unmasked Lord Vane’s Violet Envoy before he could slip a forged dispatch into our royal pouch! Kneel, young hero — we award you the Royal Page of Warwick Medal!`,
+            choices: [
+              {
+                label: 'Accept the Royal Page of Warwick Medal! 👑',
+                action: () => {
+                  flags.ballFinaleComplete = true;
+                  ctx.addItem(ITEMS.royal_commendation);
+                  ctx.playSound('secret');
+                  ctx.addClue({
+                    id: 'clue_ball_finale',
+                    title: 'Hero of the 1572 Masquerade Ball',
+                    text: 'You supplied Warwick’s Grand Masquerade Ball from Market Square, danced the Royal Pavane, unmasked the Violet Envoy, and received the Royal Page of Warwick Medal from Queen Elizabeth I!',
+                  });
+                  ctx.triggerVictory();
+                },
+              },
+            ],
+          };
+        }
+        return {
+          speaker: 'Queen Elizabeth I',
+          role: 'Queen of England & Ireland · Masquerade Ball',
+          sprite: 'queen',
+          text: !flags.wonDance
+            ? 'How splendid the Great Hall looks by candlelight, Pip! Step up to Master Lute and dance the Royal Pavane for us — and keep an eye on our masked guests!'
+            : 'Bravo on the Royal Pavane, Pip! Now whisper quietly — someone among the masked guests carries a forged Kenilworth seal. Question Lord Crimson, Lady Emerald, and the Violet Envoy to uncover the truth!',
+          choices: [{ label: 'At your service, Your Majesty! 👑' }],
+        };
+      }
       if (ctx.hasItem('rose_brooch') && !flags.presentedBrooch) {
         return {
           speaker: 'Queen Elizabeth I',
@@ -1171,8 +1343,140 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         speaker: 'Farmer Wat',
         role: 'Warwick Castle Steward',
         sprite: 'farmer',
-        text: 'Morning, Pip! Mind my Tamworth pigs, Cotswold sheep, and speckled hens here on the Castle Farm! West of here lies the Forest of Arden — if you have both a Slingshot and trained Falcon, flush a Squirrel or Rabbit with a pebble and Aurora will swoop in to catch it! Leave the Royal Deer and Wild Boar alone, mind!',
-        choices: [{ label: 'Off to the Forest of Arden! 🌲' }],
+        text: 'Morning, Pip! Mind my Tamworth pigs, Cotswold sheep, and speckled hens here on the Castle Farm! Gather fresh eggs from my coop basket to sell in Warwick Market Square, or venture west into the Forest of Arden with your Slingshot & Aurora to catch Squirrels and Rabbits!',
+        choices: [{ label: 'Off to gather & trade! 🥚🌲' }],
+      };
+    }
+
+    case 'baker': {
+      return {
+        speaker: 'Baker Cecily',
+        role: 'Spice & Sugarplate Baker',
+        sprite: 'baker',
+        text: 'Fresh cinnamon Sugarplate and warm Warwickshire Honeyed Mead, young Pip! Just the delicacies Earl Ambrose needs for Queen Elizabeth I’s Grand Masquerade Ball tonight!',
+        choices: [
+          {
+            label: 'Open Warwick Market Stalls 🏪',
+            action: () => ctx.openMarket?.(),
+          },
+          { label: 'Smells delicious, Cecily!' },
+        ],
+      };
+    }
+
+    case 'tailor': {
+      return {
+        speaker: 'Mistress Clara',
+        role: 'Royal Haberdasher & Tailor',
+        sprite: 'tailor',
+        text: 'Welcome to Warwick Market Square, Pip! I’ve stitched a golden Masquerade Mask & Court Doublet fit for the Queen’s Ball, strung fresh Gilded Lute Strings for Master Lute, and packed Sweet-Seed Pouches for forest hunting!',
+        choices: [
+          {
+            label: 'Open Warwick Market Stalls 🏪',
+            action: () => ctx.openMarket?.(),
+          },
+          { label: 'Fine craftsmanship, Mistress Clara!' },
+        ],
+      };
+    }
+
+    case 'butcher': {
+      const stock = flags.caughtRabbits + flags.caughtSquirrels + flags.farmEggs;
+      return {
+        speaker: 'Master Geoffrey',
+        role: 'Warwick Game & Provisioner',
+        sprite: 'merchant',
+        text:
+          stock > 0
+            ? `Aha, Pip! I see you’ve brought ${flags.caughtRabbits} rabbit(s), ${flags.caughtSquirrels} squirrel(s), and ${flags.farmEggs} farm egg(s)! I’ll pay crisp Silver Groats for every single one so you can buy the Royal Ball supplies!`
+            : 'Good day, Pip! Bring me Wild Rabbits or Red Squirrels from the Forest of Arden (or Fresh Eggs from Farmer Wat’s coop) and I’ll pay top Silver Groats at the Warwick Market!',
+        choices: [
+          {
+            label: 'Trade & Sell at Warwick Market 🪙',
+            action: () => ctx.openMarket?.(),
+          },
+          { label: "I'll bring more supplies soon!" },
+        ],
+      };
+    }
+
+    case 'minstrel': {
+      return {
+        speaker: 'Master Lute',
+        role: 'Royal Court Minstrel',
+        sprite: 'minstrel',
+        text: flags.wonDance
+          ? `Bravo, Pip! Your Royal Pavane (Best: ${flags.danceBestScore}/10) had the whole Great Hall cheering! Care for an encore dance?`
+          : 'Thank you for these gleaming Gilded Lute Strings, Pip! Ready to step onto the candlelit floor and dance the Tudor Pavane for Queen Elizabeth I? Match 6 or more beats to earn Her Majesty’s applause!',
+        choices: [
+          {
+            label: 'Dance the Royal Pavane! 💃🪕',
+            action: () => ctx.openDance?.(),
+          },
+          { label: 'In just a moment, Master Lute!' },
+        ],
+      };
+    }
+
+    case 'mask_red': {
+      flags.inspectedMaskRed = true;
+      return {
+        speaker: 'Lord Crimson',
+        role: 'Masked Nobleman',
+        sprite: 'mask_red',
+        text: 'A splendid masquerade, young page! Forged dispatch? Not I — my signet bears the golden Lion of Leicester. Though I did spot the guest in Violet nervously hiding a green Kenilworth wax seal beneath their cloak!',
+        choices: [{ label: 'Thank you, Lord Crimson — noted! 🔍' }],
+      };
+    }
+
+    case 'mask_green': {
+      flags.inspectedMaskGreen = true;
+      return {
+        speaker: 'Lady Emerald',
+        role: 'Masked Countess',
+        sprite: 'mask_green',
+        text: 'The spiced sugarplate is heavenly! If you’re hunting a mischief-maker, Pip, watch the Violet Envoy by the east arch — their boots are still caked with Kenilworth mud and they’ve been eyeing the Queen’s dispatch pouch!',
+        choices: [{ label: 'A crucial clue, Lady Emerald! 🔍' }],
+      };
+    }
+
+    case 'mask_violet': {
+      flags.inspectedMaskViolet = true;
+      const canUnmask =
+        (flags.inspectedMaskRed && flags.inspectedMaskGreen) || flags.hasSpyglass;
+      if (canUnmask) {
+        const spyNote = flags.hasSpyglass
+          ? 'Through your Royal Brass Spyglass, you spot the green Kenilworth wax seal peeking from their sleeve!'
+          : 'Just as Lord Crimson and Lady Emerald warned, a green Kenilworth wax seal glints beneath their violet cloak!';
+        return {
+          speaker: 'The Violet Envoy',
+          role: 'Mysterious Masked Guest',
+          sprite: 'mask_violet',
+          text: `Step aside, little page — I am merely admiring the tapestries... (${spyNote})`,
+          choices: [
+            {
+              label: 'Unmask the Kenilworth Saboteur! 🎭🔍',
+              action: () => {
+                flags.unmaskedSaboteur = true;
+                ctx.playSound('secret');
+                ctx.addClue({
+                  id: 'clue_violet_envoy',
+                  title: 'Unmasked the Violet Envoy',
+                  text: 'You exposed Lord Vane’s accomplice at the Masquerade Ball and confiscated the forged Kenilworth dispatch before it reached Queen Elizabeth I!',
+                });
+                ctx.toast('Saboteur unmasked! Report to Queen Elizabeth I in the Great Hall! 👑🎭');
+              },
+            },
+            { label: 'Wait — let me gather more proof first' },
+          ],
+        };
+      }
+      return {
+        speaker: 'The Violet Envoy',
+        role: 'Mysterious Masked Guest',
+        sprite: 'mask_violet',
+        text: 'Hmph! A mere castle page questioning a noble envoy? Begone — unless you have proof from the other guests (or a Spyglass to spot what I’m hiding)!',
+        choices: [{ label: "I'll question Lord Crimson & Lady Emerald!" }],
       };
     }
 

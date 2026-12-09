@@ -70,6 +70,22 @@ const falconFeedback = document.getElementById('falcon-feedback')!;
 const falconSwoopBtn = document.getElementById('falcon-swoop')!;
 const falconRetryBtn = document.getElementById('falcon-retry')!;
 
+const marketOverlay = document.getElementById('market-overlay')!;
+const marketClose = document.getElementById('market-close')!;
+const marketGroatsEl = document.getElementById('market-groats')!;
+const marketOrderStatusEl = document.getElementById('market-order-status')!;
+const marketListEl = document.getElementById('market-list')!;
+
+const danceOverlay = document.getElementById('dance-overlay')!;
+const danceClose = document.getElementById('dance-close')!;
+const danceCanvas = document.getElementById('dance-canvas') as HTMLCanvasElement;
+const danceBeatsEl = document.getElementById('dance-beats')!;
+const danceScoreEl = document.getElementById('dance-score')!;
+const danceBestEl = document.getElementById('dance-best')!;
+const danceFeedback = document.getElementById('dance-feedback')!;
+const danceRetryBtn = document.getElementById('dance-retry')!;
+const danceLaneBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.dance-btn'));
+
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const bagList = document.getElementById('bag-list')!;
@@ -172,9 +188,12 @@ function closeAllModals(): void {
   fuseOverlay.classList.add('hidden');
   archeryOverlay.classList.add('hidden');
   shopOverlay.classList.add('hidden');
+  marketOverlay.classList.add('hidden');
+  danceOverlay.classList.add('hidden');
   falconOverlay.classList.add('hidden');
   stopArcheryLoop();
   stopFalconLoop();
+  stopDanceLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
@@ -255,6 +274,344 @@ function openShopModal(): void {
   renderShopModal();
   shopOverlay.classList.remove('hidden');
 }
+
+// ---- Warwick Town Market Square (Buy & Sell Modal) ----
+function renderMarketModal(): void {
+  const f = engine.flags;
+  marketGroatsEl.textContent = String(engine.groats);
+  const readyCount =
+    (f.hasSugarplate ? 1 : 0) +
+    (f.hasHoneyedMead ? 1 : 0) +
+    (f.hasLuteStrings ? 1 : 0) +
+    (f.hasMasqueradeAttire ? 1 : 0);
+  marketOrderStatusEl.textContent =
+    readyCount === 4
+      ? 'Royal Ball Supplies: 4/4 READY! Report to Earl Ambrose!'
+      : `Royal Ball Supplies: ${readyCount}/4`;
+
+  marketListEl.innerHTML = '';
+
+  // Section 1: Sell Goods to Master Geoffrey
+  const sellHeader = document.createElement('div');
+  sellHeader.className = 'market-section-title';
+  sellHeader.textContent = 'SELL SUPPLIES (MASTER GEOFFREY)';
+  marketListEl.appendChild(sellHeader);
+
+  const sellItems: Array<{
+    kind: 'rabbit' | 'squirrel' | 'egg';
+    title: string;
+    desc: string;
+    count: number;
+    price: string;
+  }> = [
+    {
+      kind: 'rabbit',
+      title: `🐇 Forest Rabbit (In Bag: ${f.caughtRabbits})`,
+      desc: 'Caught in the Forest of Arden with Slingshot + Aurora.',
+      count: f.caughtRabbits,
+      price: 'Pays +2 🪙',
+    },
+    {
+      kind: 'squirrel',
+      title: `🐿️ Red Squirrel (In Bag: ${f.caughtSquirrels})`,
+      desc: 'Caught in the Forest of Arden oak boughs.',
+      count: f.caughtSquirrels,
+      price: 'Pays +1 🪙',
+    },
+    {
+      kind: 'egg',
+      title: `🥚 Fresh Farm Eggs (In Bag: ${f.farmEggs})`,
+      desc: "Gathered from Farmer Wat's coop at Tudor Castle Farm.",
+      count: f.farmEggs,
+      price: 'Pays +1 🪙',
+    },
+  ];
+
+  for (const s of sellItems) {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    const btn = document.createElement('button');
+    btn.className = 'shop-buy-btn';
+    btn.textContent = s.count > 0 ? 'SELL 1' : 'NONE';
+    btn.disabled = s.count <= 0;
+    btn.addEventListener('click', () => {
+      if (engine.sellMarketGoods(s.kind)) {
+        renderMarketModal();
+      }
+    });
+    row.innerHTML = `<div class="shop-item-info"><div class="shop-item-title">${s.title}</div><div class="shop-item-desc">${s.desc}</div><div class="shop-item-cost">${s.price}</div></div>`;
+    row.appendChild(btn);
+    marketListEl.appendChild(row);
+  }
+
+  // Section 2: Buy Royal Ball Supplies & Gear
+  const buyHeader = document.createElement('div');
+  buyHeader.className = 'market-section-title';
+  buyHeader.textContent = 'BUY ROYAL BALL SUPPLIES & GEAR';
+  marketListEl.appendChild(buyHeader);
+
+  const buyItems: Array<{
+    id: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds';
+    title: string;
+    desc: string;
+    cost: number;
+    owned: boolean;
+  }> = [
+    {
+      id: 'sugarplate',
+      title: '🍬 Spiced Sugarplate (Baker Cecily)',
+      desc: 'Required for the Queen’s Masquerade Ball banquet.',
+      cost: 2,
+      owned: f.hasSugarplate,
+    },
+    {
+      id: 'mead',
+      title: '🍯 Warwickshire Honeyed Mead (Baker Cecily)',
+      desc: 'Required for the Queen’s Masquerade Ball royal toast.',
+      cost: 2,
+      owned: f.hasHoneyedMead,
+    },
+    {
+      id: 'lute_strings',
+      title: '🪕 Gilded Lute Strings (Mistress Clara)',
+      desc: 'Required so Master Lute can play the Royal Pavane.',
+      cost: 2,
+      owned: f.hasLuteStrings,
+    },
+    {
+      id: 'masquerade_attire',
+      title: '🎭 Court Doublet & Mask (Mistress Clara)',
+      desc: 'Required Ball attire — Pip wears a golden mask at the Ball!',
+      cost: 3,
+      owned: f.hasMasqueradeAttire,
+    },
+    {
+      id: 'sweet_seeds',
+      title: '🌾 Sweet-Seed Pouch (Bonus Gear)',
+      desc: 'Keeps flushed Forest of Arden wildlife dazed longer for Aurora!',
+      cost: 2,
+      owned: f.hasSweetSeeds,
+    },
+  ];
+
+  for (const item of buyItems) {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    const btn = document.createElement('button');
+    btn.className = `shop-buy-btn${item.owned ? ' owned' : ''}`;
+    btn.textContent = item.owned ? 'OWNED ✓' : `BUY (${item.cost} 🪙)`;
+    btn.disabled = item.owned || engine.groats < item.cost;
+    btn.addEventListener('click', () => {
+      if (engine.buyMarketItem(item.id)) {
+        renderMarketModal();
+      }
+    });
+    row.innerHTML = `<div class="shop-item-info"><div class="shop-item-title">${item.title}</div><div class="shop-item-desc">${item.desc}</div><div class="shop-item-cost">Cost: 🪙 ${item.cost} Groats</div></div>`;
+    row.appendChild(btn);
+    marketListEl.appendChild(row);
+  }
+}
+
+function openMarketModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  renderMarketModal();
+  marketOverlay.classList.remove('hidden');
+}
+
+marketClose.addEventListener('click', closeAllModals);
+
+// ---- Queen's Masquerade Ball: Royal Pavane Rhythm Mini-Game ----
+interface DanceNote {
+  lane: number; // 0..3 (◀ ▲ ▼ ▶)
+  y: number;
+  hit: boolean;
+  missed: boolean;
+}
+let danceRafId = 0;
+let danceNotes: DanceNote[] = [];
+let danceScore = 0;
+let danceResolved = 0;
+let danceLastTs = 0;
+let danceFinished = false;
+const DANCE_HIT_Y = 148;
+const DANCE_LANES = ['◀', '▲', '▼', '▶'];
+const DANCE_COLORS = ['#f2c85b', '#e05a6d', '#5bc48a', '#6aa3f2'];
+
+function stopDanceLoop(): void {
+  if (danceRafId) {
+    cancelAnimationFrame(danceRafId);
+    danceRafId = 0;
+  }
+}
+
+function renderDanceCanvas(): void {
+  const ctx = danceCanvas.getContext('2d');
+  if (!ctx) return;
+  const w = danceCanvas.width;
+  const h = danceCanvas.height;
+  ctx.imageSmoothingEnabled = false;
+
+  // Candlelit Great Hall dance floor backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#1e1026');
+  bg.addColorStop(1, '#3b1c2c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const laneW = w / 4;
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = 'rgba(242, 200, 91, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(i * laneW + 2, 4, laneW - 4, h - 8);
+  }
+
+  // Target hit bar
+  ctx.fillStyle = 'rgba(242, 200, 91, 0.2)';
+  ctx.fillRect(4, DANCE_HIT_Y - 14, w - 8, 28);
+  ctx.strokeStyle = '#f2c85b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(4, DANCE_HIT_Y - 14, w - 8, 28);
+
+  // Target lane icons
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.5)';
+    ctx.fillText(DANCE_LANES[i], i * laneW + laneW / 2, DANCE_HIT_Y);
+  }
+
+  // Falling golden lute notes
+  for (const note of danceNotes) {
+    if (note.hit || note.y < -20 || note.y > h + 20) continue;
+    const cx = note.lane * laneW + laneW / 2;
+    ctx.fillStyle = note.missed ? '#6e525c' : DANCE_COLORS[note.lane];
+    ctx.beginPath();
+    ctx.arc(cx, note.y, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#18101a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#18101a';
+    ctx.fillText(DANCE_LANES[note.lane], cx, note.y + 1);
+  }
+}
+
+function finishDanceIfDone(): void {
+  if (danceFinished || danceResolved < danceNotes.length) return;
+  danceFinished = true;
+  const won = engine.completeDanceRound(danceScore);
+  danceBestEl.textContent = String(engine.flags.danceBestScore);
+  danceFeedback.textContent = won
+    ? `BRAVO! (${danceScore}/10) Her Majesty applauds your Royal Pavane!`
+    : `Score: ${danceScore}/10 — match 6+ steps to win the Queen’s applause!`;
+  danceRetryBtn.classList.remove('hidden');
+}
+
+function tickDance(ts: number): void {
+  const dt = danceLastTs ? Math.min(0.05, (ts - danceLastTs) / 1000) : 0.016;
+  danceLastTs = ts;
+
+  const speed = 78; // pixels per second (gentle Tudor Pavane tempo)
+  for (const note of danceNotes) {
+    if (note.hit || note.missed) continue;
+    note.y += speed * dt;
+    if (note.y > DANCE_HIT_Y + 24) {
+      note.missed = true;
+      danceResolved += 1;
+      danceBeatsEl.textContent = String(Math.max(0, danceNotes.length - danceResolved));
+      danceFeedback.textContent = 'Missed a step!';
+      sfx.error();
+      finishDanceIfDone();
+    }
+  }
+
+  renderDanceCanvas();
+  if (!danceFinished) {
+    danceRafId = requestAnimationFrame(tickDance);
+  }
+}
+
+function triggerDanceLane(lane: number): void {
+  if (danceOverlay.classList.contains('hidden') || danceFinished) return;
+  const btn = danceLaneBtns[lane];
+  if (btn) {
+    btn.classList.add('flash');
+    setTimeout(() => btn.classList.remove('flash'), 120);
+  }
+
+  // Find closest active note in this lane within hit window
+  let bestNote: DanceNote | null = null;
+  let bestDist = 30;
+  for (const note of danceNotes) {
+    if (note.hit || note.missed || note.lane !== lane) continue;
+    const d = Math.abs(note.y - DANCE_HIT_Y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestNote = note;
+    }
+  }
+
+  if (bestNote) {
+    bestNote.hit = true;
+    danceScore += 1;
+    danceResolved += 1;
+    danceScoreEl.textContent = String(danceScore);
+    danceBeatsEl.textContent = String(Math.max(0, danceNotes.length - danceResolved));
+    danceFeedback.textContent = bestDist < 12 ? 'PERFECT STEP! ✨' : 'GRACEFUL! 💃';
+    sfx.pickup();
+    finishDanceIfDone();
+  } else {
+    sfx.error();
+    danceFeedback.textContent = 'Wait for the note to reach the golden bar!';
+  }
+}
+
+function startDanceRound(): void {
+  stopDanceLoop();
+  const pattern = [0, 3, 1, 2, 0, 1, 3, 2, 1, 3];
+  danceNotes = pattern.map((lane, idx) => ({
+    lane,
+    y: -24 - idx * 66,
+    hit: false,
+    missed: false,
+  }));
+  danceScore = 0;
+  danceResolved = 0;
+  danceLastTs = 0;
+  danceFinished = false;
+  danceScoreEl.textContent = '0';
+  danceBeatsEl.textContent = String(danceNotes.length);
+  danceBestEl.textContent = String(engine.flags.danceBestScore);
+  danceFeedback.textContent = 'Match each golden note at the bar (◀ ▲ ▼ ▶ or Arrow/WASD)!';
+  danceRetryBtn.classList.add('hidden');
+  renderDanceCanvas();
+  danceRafId = requestAnimationFrame(tickDance);
+}
+
+function openDanceModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  danceOverlay.classList.remove('hidden');
+  startDanceRound();
+}
+
+danceClose.addEventListener('click', closeAllModals);
+danceRetryBtn.addEventListener('click', startDanceRound);
+for (const btn of danceLaneBtns) {
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    triggerDanceLane(Number(btn.dataset.lane ?? 0));
+  });
+}
+window.addEventListener('keydown', (e) => {
+  if (danceOverlay.classList.contains('hidden')) return;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') triggerDanceLane(0);
+  else if (e.code === 'ArrowUp' || e.code === 'KeyW') triggerDanceLane(1);
+  else if (e.code === 'ArrowDown' || e.code === 'KeyS') triggerDanceLane(2);
+  else if (e.code === 'ArrowRight' || e.code === 'KeyD') triggerDanceLane(3);
+});
 
 // ---- Royal Falcon Training ("Swoop & Lure") Mini-Game ----
 let falconRafId = 0;
@@ -794,6 +1151,8 @@ const engine = new GameEngine(canvas, {
   },
   onOpenArchery: openArcheryModal,
   onOpenShop: openShopModal,
+  onOpenMarket: openMarketModal,
+  onOpenDance: openDanceModal,
   onOpenFalconTraining: openFalconTrainingModal,
   onOpenDawn: () => {
     engine.setPaused(true);
@@ -803,7 +1162,13 @@ const engine = new GameEngine(canvas, {
   onVictory: () => {
     dialogueOverlay.classList.add('hidden');
     engine.setPaused(true);
-    if (engine.flags.day2Complete) {
+    if (engine.flags.ballFinaleComplete) {
+      victoryTitle.textContent = 'ROYAL PAGE OF WARWICK!';
+      victorySubtitle.textContent = '1572 Masquerade Ball Finale · Queen Elizabeth I';
+      victoryBlurb.textContent =
+        'From the Great Hall to the Forest of Arden and Warwick Market Square, you supplied the Royal Ball, danced the Pavane, unmasked Lord Vane’s Violet Envoy, and earned the Royal Page of Warwick Medal from Queen Elizabeth I!';
+      btnKeepExploring.textContent = 'Celebrate at the Ball! 🎭👑';
+    } else if (engine.flags.day2Complete) {
       victoryTitle.textContent = 'HER MAJESTY ARRIVES!';
       victorySubtitle.textContent = 'Queen Elizabeth I · August 13, 1572';
       victoryBlurb.textContent =
@@ -822,7 +1187,7 @@ const engine = new GameEngine(canvas, {
     btnZoom.classList.toggle('active', full);
     touchControls.classList.toggle('hidden', full);
     if (full) {
-      showToast('Cutaway Map: Pinch to zoom & drag to pan!');
+      showToast('Cutaway Map: Drag to pan · Pinch/scroll to zoom · Tap any zone to Fast Travel! ⚡');
     }
   },
 });
@@ -860,6 +1225,7 @@ btnNewGame.addEventListener('click', () => {
 // - Full Cutaway Map mode: 1-finger drag to pan, 2-finger pinch to zoom!
 const activePointers = new Map<number, { x: number; y: number }>();
 let lastPinchDist = 0;
+let mapTapStart: { x: number; y: number; moved: boolean } | null = null;
 
 canvas.addEventListener('pointerdown', (e: PointerEvent) => {
   if (!titleOverlay.classList.contains('hidden')) return;
@@ -873,6 +1239,11 @@ canvas.addEventListener('pointerdown', (e: PointerEvent) => {
       // Ignore
     }
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      mapTapStart = { x: e.clientX, y: e.clientY, moved: false };
+    } else {
+      mapTapStart = null;
+    }
     if (activePointers.size === 2) {
       const pts = Array.from(activePointers.values());
       lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -891,6 +1262,10 @@ canvas.addEventListener('pointermove', (e: PointerEvent) => {
   const dy = e.clientY - prev.y;
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
+  if (mapTapStart && Math.hypot(e.clientX - mapTapStart.x, e.clientY - mapTapStart.y) > 8) {
+    mapTapStart.moved = true;
+  }
+
   if (activePointers.size === 1) {
     engine.panMap(dx, dy);
   } else if (activePointers.size === 2) {
@@ -905,6 +1280,10 @@ canvas.addEventListener('pointermove', (e: PointerEvent) => {
 });
 
 const clearCanvasPointer = (e: PointerEvent) => {
+  if (engine.showFullCutaway && mapTapStart && !mapTapStart.moved && activePointers.size === 1) {
+    engine.handleCanvasTap(e.clientX, e.clientY);
+  }
+  mapTapStart = null;
   activePointers.delete(e.pointerId);
   if (activePointers.size < 2) lastPinchDist = 0;
 };

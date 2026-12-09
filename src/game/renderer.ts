@@ -97,13 +97,19 @@ export function renderWorld(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
-  // Sky backdrop: Starlit Twilight (Day 1) vs Golden Elizabethan Morning (Day 2!)
+  // Sky backdrop: Starlit Twilight (Day 1 & Ball Night) vs Golden Elizabethan Morning (Day 2)
+  const isDaylight = state.flags.isMorning && !state.flags.isBallNight;
   const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-  if (state.flags.isMorning) {
+  if (isDaylight) {
     grad.addColorStop(0, '#3a78bd');
     grad.addColorStop(0.55, '#78b8e8');
     grad.addColorStop(0.86, '#f2d9a2');
     grad.addColorStop(1, '#4b7048');
+  } else if (state.flags.isBallNight) {
+    grad.addColorStop(0, '#130c24');
+    grad.addColorStop(0.5, '#2b1940');
+    grad.addColorStop(0.84, '#592940');
+    grad.addColorStop(1, '#1b1322');
   } else {
     grad.addColorStop(0, '#0f0b1c');
     grad.addColorStop(0.5, '#201633');
@@ -118,15 +124,20 @@ export function renderWorld(
   ctx.scale(state.zoom, state.zoom);
   ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
 
-  // Animated sky elements (stars/moon on Day 1, golden sun & white clouds on Day 2!)
-  drawAnimatedSky(ctx, state.time, state.flags.isMorning);
+  // Animated sky elements (stars/moon on Day 1 & Ball Night, golden sun & white clouds on Day 2)
+  drawAnimatedSky(ctx, state.time, isDaylight);
 
   // Blit pre-baked 2x high-res cutaway castle architecture & staircases
   const castleBg = getStaticCastleCanvas();
   ctx.drawImage(castleBg, WORLD_MIN_X, 0, WORLD_WIDTH - WORLD_MIN_X, WORLD_HEIGHT);
 
   // Animated River Avon shimmer & reflections
-  drawAnimatedRiver(ctx, state.time, state.flags.isMorning);
+  drawAnimatedRiver(ctx, state.time, isDaylight);
+
+  // Festive candlelit chandeliers & golden bunting inside the Great Hall during the Queen's Ball!
+  if (state.flags.isBallNight) {
+    drawBallDecorations(ctx, state.time);
+  }
 
   // Dynamic Royal River Avon Boat (glides between Mill Wharf & Avon Willow Island!)
   drawRiverBoat(ctx, state.boatX, state.time, state.sailing);
@@ -178,6 +189,14 @@ export function renderWorld(
     if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
     if (npc.id === 'owen' && !state.flags.isMorning) continue;
     if (npc.id === 'farmer' && !state.flags.isMorning) continue;
+    if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
+    if (
+      (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
+      !state.flags.isBallNight
+    ) {
+      continue;
+    }
+    if (npc.id === 'mask_violet' && state.flags.unmaskedSaboteur) continue;
     if (
       npc.id === 'falcon' &&
       (!state.flags.isMorning ||
@@ -186,8 +205,18 @@ export function renderWorld(
     ) {
       continue;
     }
-    const drawX = npc.id === 'falcon' && state.flags.returnedFalcon ? -124 : npc.x;
-    const drawY = npc.id === 'falcon' && state.flags.returnedFalcon ? 416 : npc.y;
+    const drawX =
+      npc.id === 'falcon' && state.flags.returnedFalcon
+        ? -124
+        : npc.id === 'queen' && state.flags.isBallNight
+          ? 644
+          : npc.x;
+    const drawY =
+      npc.id === 'falcon' && state.flags.returnedFalcon
+        ? 416
+        : npc.id === 'queen' && state.flags.isBallNight
+          ? 320
+          : npc.y;
     if (npc.id === 'falcon' && state.flags.returnedFalcon) {
       // Wooden falconer's hawk perch beside Aldous
       px(ctx, -126, 416, 4, 24, '#5e3a22');
@@ -246,6 +275,7 @@ export function renderWorld(
     jumping: !state.player.onGround && !state.player.onStairs,
     onStairs: state.player.onStairs,
     crouching: state.player.crouching,
+    masquerade: state.flags.hasMasqueradeAttire && state.flags.isBallNight,
   });
 
   // Trained Royal Gyrfalcon companion (Aurora) soaring beside Pip outdoors!
@@ -1067,6 +1097,90 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x, d.y + 30, ow, 30, '#286335');
         px(ctx, d.x + 16, d.y + 4, ow - 32, 24, '#367d44');
         px(ctx, d.x + 24, d.y + 10, ow - 48, 12, '#489956');
+        break;
+      }
+      case 'stone_bridge': {
+        // Arched Tudor Stone Bridge over the River Avon into Warwick Market Square
+        const bw = d.w ?? 68;
+        px(ctx, d.x, d.y + 20, bw, 8, '#7a736e');
+        px(ctx, d.x, d.y + 16, bw, 4, '#968e88'); // stone parapet wall
+        // Parapet crenellations
+        for (let bx = d.x + 2; bx < d.x + bw - 4; bx += 10) {
+          px(ctx, bx, d.y + 13, 6, 3, '#a89f98');
+        }
+        // Stone bridge piers & arch shadow
+        px(ctx, d.x + 4, d.y + 28, 10, 14, '#59534f');
+        px(ctx, d.x + bw - 14, d.y + 28, 10, 14, '#59534f');
+        px(ctx, d.x + 14, d.y + 28, bw - 28, 4, '#383330');
+        break;
+      }
+      case 'market_cross': {
+        // Historic Warwick Tudor Market Cross & Bell-Lantern
+        const cx = d.x;
+        const cy = d.y;
+        const cw = d.w ?? 56;
+        const ch = d.h ?? 92;
+        // Stepped stone base
+        px(ctx, cx, cy + ch - 8, cw, 8, '#7d756e');
+        px(ctx, cx + 4, cy + ch - 14, cw - 8, 6, '#8f867e');
+        // Open stone arcade pillars
+        px(ctx, cx + 8, cy + 28, 6, ch - 42, '#9c9288');
+        px(ctx, cx + cw - 14, cy + 28, 6, ch - 42, '#9c9288');
+        px(ctx, cx + cw / 2 - 3, cy + 28, 6, ch - 42, '#857c73');
+        // Tudor pitched stone canopy & gilded finial cross
+        px(ctx, cx + 2, cy + 22, cw - 4, 7, '#63534b');
+        px(ctx, cx + 10, cy + 14, cw - 20, 8, '#78655c');
+        px(ctx, cx + 18, cy + 8, cw - 36, 6, '#8c776d');
+        px(ctx, cx + cw / 2 - 1, cy - 2, 3, 12, '#f2c85b');
+        px(ctx, cx + cw / 2 - 5, cy + 2, 11, 2, '#f2c85b');
+        break;
+      }
+      case 'bakery_stall': {
+        // Baker Cecily's Spice & Sugarplate Stall
+        const sw = d.w ?? 58;
+        const sh = d.h ?? 50;
+        px(ctx, d.x + 4, d.y + 10, 4, sh - 10, '#6e4526');
+        px(ctx, d.x + sw - 8, d.y + 10, 4, sh - 10, '#6e4526');
+        px(ctx, d.x + 2, d.y + sh - 16, sw - 4, 16, '#8a5934');
+        px(ctx, d.x + 2, d.y + sh - 18, sw - 4, 3, '#b57b4a');
+        // Pastries & honey jars on counter
+        px(ctx, d.x + 10, d.y + sh - 23, 9, 5, '#e8b054');
+        px(ctx, d.x + 24, d.y + sh - 24, 8, 6, '#f2d98d');
+        px(ctx, d.x + 38, d.y + sh - 23, 8, 5, '#d96b43');
+        // Crimson & cream striped awning
+        for (let i = 0; i < 6; i++) {
+          px(ctx, d.x + i * (sw / 6), d.y, sw / 6 + 1, 11, i % 2 === 0 ? '#a82834' : '#f2e6cf');
+        }
+        break;
+      }
+      case 'tailor_stall': {
+        // Mistress Clara's Royal Velvet & Masquerade Stall
+        const sw = d.w ?? 58;
+        const sh = d.h ?? 50;
+        px(ctx, d.x + 4, d.y + 10, 4, sh - 10, '#5c3920');
+        px(ctx, d.x + sw - 8, d.y + 10, 4, sh - 10, '#5c3920');
+        px(ctx, d.x + 2, d.y + sh - 16, sw - 4, 16, '#754829');
+        px(ctx, d.x + 2, d.y + sh - 18, sw - 4, 3, '#a66b3d');
+        // Velvet bolts & golden masks on counter
+        px(ctx, d.x + 10, d.y + sh - 24, 10, 6, '#2b4d82');
+        px(ctx, d.x + 25, d.y + sh - 23, 9, 5, '#f2c85b');
+        px(ctx, d.x + 39, d.y + sh - 24, 9, 6, '#8a2be2');
+        // Royal sapphire & gold striped awning
+        for (let i = 0; i < 6; i++) {
+          px(ctx, d.x + i * (sw / 6), d.y, sw / 6 + 1, 11, i % 2 === 0 ? '#2b4d82' : '#f2c85b');
+        }
+        break;
+      }
+      case 'order_board': {
+        // Wooden Royal Banquet Order Noticeboard
+        px(ctx, d.x + 6, d.y + 20, 4, 20, '#5c3920');
+        px(ctx, d.x + 24, d.y + 20, 4, 20, '#5c3920');
+        px(ctx, d.x, d.y + 2, 34, 24, '#6e4526');
+        px(ctx, d.x + 3, d.y + 5, 28, 18, '#a87c4f');
+        // Pinned royal parchment scroll with wax seal
+        px(ctx, d.x + 7, d.y + 7, 10, 13, '#f5ebd6');
+        px(ctx, d.x + 19, d.y + 8, 9, 11, '#f0e2c4');
+        px(ctx, d.x + 11, d.y + 16, 3, 3, '#b82534');
         break;
       }
       case 'mews': {
@@ -1935,7 +2049,8 @@ function drawRoomFacades(
       room.id === 'hill_fort' ||
       room.id === 'farm' ||
       room.id === 'woods' ||
-      room.id === 'island'
+      room.id === 'island' ||
+      room.id === 'market'
     ) {
       continue;
     }
@@ -1955,6 +2070,33 @@ function drawRoomFacades(
       ctx.fillRect(x + 40, y + 20, w - 80, h - 40);
     }
     ctx.restore();
+  }
+}
+
+function drawBallDecorations(ctx: CanvasRenderingContext2D, time: number): void {
+  // Warm golden candlelight glow & twin Tudor chandeliers in the Great Hall (x=422..748, y=212..320)
+  const glow = 0.14 + Math.sin(time * 4) * 0.03;
+  ctx.fillStyle = `rgba(255, 210, 110, ${glow})`;
+  ctx.fillRect(422, 212, 326, 108);
+
+  // Festive crimson & gold bunting garlands strung across the Great Hall ceiling
+  const colors = ['#f2c85b', '#c92a3e', '#f2e6cf', '#3b6cb7'];
+  for (let i = 0; i < 16; i++) {
+    const bx = 434 + i * 19;
+    const sag = Math.round(Math.sin((i / 15) * Math.PI) * 6);
+    px(ctx, bx, 216 + sag, 10, 5, colors[i % colors.length]);
+  }
+
+  // Twin wrought-iron & gold candle chandeliers
+  for (const cx of [520, 646]) {
+    px(ctx, cx - 1, 212, 2, 18, '#8a6936');
+    px(ctx, cx - 18, 229, 36, 3, '#c79b42');
+    for (const off of [-14, -5, 5, 14]) {
+      px(ctx, cx + off - 1, 224, 2, 5, '#fff8e0');
+      const flick = Math.sin(time * 12 + cx + off) > 0 ? 0 : 1;
+      px(ctx, cx + off - 1, 220 + flick, 2, 4, '#ffcf54');
+      px(ctx, cx + off, 221 + flick, 1, 2, '#ffffff');
+    }
   }
 }
 

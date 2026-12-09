@@ -28,6 +28,7 @@ import {
 } from './types';
 import {
   getRoomAt,
+  getRoomById,
   HOTSPOTS,
   INITIAL_CRATES,
   INITIAL_NPCS,
@@ -77,6 +78,8 @@ export interface EngineCallbacks {
   onOpenFusePuzzle: () => void;
   onOpenArchery: () => void;
   onOpenShop: () => void;
+  onOpenMarket: () => void;
+  onOpenDance: () => void;
   onOpenFalconTraining: () => void;
   onOpenDawn: () => void;
   onToast: (msg: string) => void;
@@ -147,6 +150,7 @@ export class GameEngine {
     farm: 0,
     woods: 0,
     island: 0,
+    market: 0,
   };
   private cameraX = 560;
   private cameraY = 285;
@@ -266,6 +270,7 @@ export class GameEngine {
       farm: 0,
       woods: 0,
       island: 0,
+      market: 0,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -323,7 +328,7 @@ export class GameEngine {
       this.player.y = typeof data.playerY === 'number' ? data.playerY : 300;
       // Rescue Pip if an earlier save got stuck past the castle walls / river!
       const minValidX = this.flags.isMorning ? WORLD_MIN_X + 12 : 92;
-      const maxValidX = this.flags.isMorning ? 2110 - this.player.w : 1086 - this.player.w;
+      const maxValidX = this.flags.isMorning ? WORLD_WIDTH - 24 - this.player.w : 1086 - this.player.w;
       if (this.player.x > maxValidX || this.player.x < minValidX) {
         this.player.x = 890;
         this.player.y = 420;
@@ -351,6 +356,7 @@ export class GameEngine {
         this.discoveredRooms.add('farm');
         this.discoveredRooms.add('woods');
         this.discoveredRooms.add('island');
+        this.discoveredRooms.add('market');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
 
@@ -384,13 +390,23 @@ export class GameEngine {
    * and interacts with a nearby NPC or hotspot if tapped!
    */
   public handleCanvasTap(clientX: number, clientY: number): void {
-    if (this.paused || this.showFullCutaway) return;
+    if (this.paused) return;
     const rect = this.canvas.getBoundingClientRect();
     const sx = clientX - rect.left;
     const sy = clientY - rect.top;
 
     const worldX = (sx - rect.width / 2) / this.zoom + this.cameraX;
     const worldY = (sy - rect.height / 2) / this.zoom + this.cameraY;
+
+    // Fast Travel when tapping a discovered room on the Full Cutaway Map!
+    if (this.showFullCutaway) {
+      const tappedRoom = getRoomAt(worldX, worldY);
+      const b = tappedRoom.bounds;
+      if (worldX >= b.x && worldX <= b.x + b.w && worldY >= b.y && worldY <= b.y + b.h) {
+        this.fastTravelToRoom(tappedRoom.id);
+      }
+      return;
+    }
 
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h / 2;
@@ -404,6 +420,14 @@ export class GameEngine {
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
+      if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
+      if (
+        (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
+        !this.flags.isBallNight
+      ) {
+        continue;
+      }
+      if (npc.id === 'mask_violet' && this.flags.unmaskedSaboteur) continue;
       if (
         npc.id === 'falcon' &&
         (!this.flags.isMorning ||
@@ -412,8 +436,18 @@ export class GameEngine {
       ) {
         continue;
       }
-      const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
-      const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
+      const nx =
+        npc.id === 'falcon' && this.flags.returnedFalcon
+          ? -124
+          : npc.id === 'queen' && this.flags.isBallNight
+            ? 644
+            : npc.x;
+      const ny =
+        npc.id === 'falcon' && this.flags.returnedFalcon
+          ? 416
+          : npc.id === 'queen' && this.flags.isBallNight
+            ? 320
+            : npc.y;
       const tapDist = Math.hypot(worldX - nx, worldY - (ny - 12));
       const playerDist = Math.hypot(px - nx, py - (ny - 10));
       if (tapDist <= 24 && playerDist <= 56) {
@@ -792,12 +826,12 @@ export class GameEngine {
 
     // Clean riverbank & outer world bounds clamp (no artificial tall stone walls needed on island/hill fort!)
     if (prevX >= 1790) {
-      // On Avon Willow Island: keep Pip safely on the island shores
+      // On Avon Willow Island, Stone Bridge & Warwick Market Square
       if (p.x < 1800) {
         p.x = 1800;
         p.vx = 0;
-      } else if (p.x > 2112 - p.w) {
-        p.x = 2112 - p.w;
+      } else if (p.x > WORLD_WIDTH - 24 - p.w) {
+        p.x = WORLD_WIDTH - 24 - p.w;
         p.vx = 0;
       }
     } else {
@@ -998,7 +1032,7 @@ export class GameEngine {
           if (this.aabbOverlap(peb.x - 4, peb.y - 4, 8, 8, a.x - 10, a.y - 16, 20, 16)) {
             peb.life = 0;
             if (a.catchable) {
-              a.stunTimer = 4.0;
+              a.stunTimer = this.flags.hasSweetSeeds ? 6.5 : 4.0;
               sfx.talk();
               if (this.flags.trainedFalcon) {
                 this.cb.onToast(`Flushed the ${a.name}! Aurora is swooping in! 🦅`);
@@ -1107,6 +1141,7 @@ export class GameEngine {
       room.id === 'bailey' ||
       room.id === 'mill' ||
       room.id === 'island' ||
+      room.id === 'market' ||
       room.id === 'battlements' ||
       room.id === 'ramparts' ||
       room.id === 'courtyard';
@@ -1266,6 +1301,14 @@ export class GameEngine {
       if (npc.id === 'pedlar' && !this.flags.isMorning) continue;
       if (npc.id === 'owen' && !this.flags.isMorning) continue;
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
+      if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
+      if (
+        (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
+        !this.flags.isBallNight
+      ) {
+        continue;
+      }
+      if (npc.id === 'mask_violet' && this.flags.unmaskedSaboteur) continue;
       if (
         npc.id === 'falcon' &&
         (!this.flags.isMorning ||
@@ -1274,8 +1317,18 @@ export class GameEngine {
       ) {
         continue;
       }
-      const nx = npc.id === 'falcon' && this.flags.returnedFalcon ? -124 : npc.x;
-      const ny = npc.id === 'falcon' && this.flags.returnedFalcon ? 416 : npc.y;
+      const nx =
+        npc.id === 'falcon' && this.flags.returnedFalcon
+          ? -124
+          : npc.id === 'queen' && this.flags.isBallNight
+            ? 644
+            : npc.x;
+      const ny =
+        npc.id === 'falcon' && this.flags.returnedFalcon
+          ? 416
+          : npc.id === 'queen' && this.flags.isBallNight
+            ? 320
+            : npc.y;
       const dx = nx - px;
       const dy = ny - 10 - py;
       const d = Math.hypot(dx, dy);
@@ -1346,6 +1399,15 @@ export class GameEngine {
       },
       openShop: () => {
         this.cb.onOpenShop();
+      },
+      openMarket: () => {
+        this.cb.onOpenMarket();
+      },
+      openDance: () => {
+        this.cb.onOpenDance();
+      },
+      startBallNight: () => {
+        this.startBallNight();
       },
       openFalconTraining: () => {
         this.cb.onOpenFalconTraining();
@@ -1671,7 +1733,205 @@ export class GameEngine {
         }
         break;
       }
+
+      case 'farm_eggs': {
+        if (this.flags.farmEggs >= 6) {
+          sfx.error();
+          ctx.toast('Your basket is full of 6 Fresh Farm Eggs! Sell them in Warwick Market Square! 🥚');
+        } else {
+          this.flags.farmEggs = Math.min(6, this.flags.farmEggs + 2);
+          sfx.pickup();
+          ctx.toast(`Gathered Fresh Farm Eggs (${this.flags.farmEggs} in satchel)! Sell at Warwick Market! 🥚`);
+          this.saveGame();
+        }
+        break;
+      }
+
+      case 'market_order_board': {
+        sfx.talk();
+        this.cb.onOpenMarket();
+        break;
+      }
+
+      case 'dance_floor': {
+        sfx.talk();
+        this.cb.onOpenDance();
+        break;
+      }
     }
+  }
+
+  public fastTravelToRoom(roomId: RoomId): boolean {
+    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market'];
+    if (outdoorRooms.includes(roomId) && !this.flags.isMorning) {
+      sfx.error();
+      this.cb.onToast('Castle grounds open on Day 2 Morning!');
+      return false;
+    }
+    if (roomId === 'priest_hole' && !this.flags.unlockedGrate) {
+      sfx.error();
+      return false;
+    }
+    const isOpenAir = outdoorRooms.includes(roomId);
+    if (!isOpenAir && !this.discoveredRooms.has(roomId)) {
+      sfx.error();
+      this.cb.onToast('Explore that castle room on foot first to unlock Fast Travel!');
+      return false;
+    }
+
+    const spots: Record<RoomId, { x: number; y: number }> = {
+      battlements: { x: 164, y: 178 },
+      solar: { x: 540, y: 178 },
+      ramparts: { x: 856, y: 178 },
+      armoury: { x: 172, y: 298 },
+      great_hall: { x: 560, y: 298 },
+      barbican: { x: 860, y: 298 },
+      undercroft: { x: 210, y: 418 },
+      priest_hole: { x: 386, y: 418 },
+      kitchens: { x: 560, y: 418 },
+      courtyard: { x: 890, y: 418 },
+      dungeon: { x: 196, y: 534 },
+      bailey: { x: 1210, y: 418 },
+      mill: { x: 1520, y: 418 },
+      west_grounds: { x: -160, y: 418 },
+      hill_fort: { x: -500, y: 418 },
+      farm: { x: -950, y: 418 },
+      woods: { x: -1320, y: 418 },
+      island: { x: 1890, y: 418 },
+      market: { x: 2340, y: 418 },
+    };
+
+    const dest = spots[roomId];
+    this.player.x = dest.x;
+    this.player.y = dest.y;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onStairs = false;
+    this.player.activeStairId = null;
+    this.boatCrossing = null;
+    this.boatX = dest.x >= 1790 ? 1798 : 1680;
+    this.discoveredRooms.add(roomId);
+    this.showFullCutaway = false;
+    this.cb.onZoomChange(false);
+    sfx.pickup();
+    const room = getRoomById(roomId);
+    this.cb.onToast(`Fast-traveled to ${room.name}! ⚡`);
+    this.saveGame();
+    return true;
+  }
+
+  public sellMarketGoods(kind: 'rabbit' | 'squirrel' | 'egg'): boolean {
+    if (kind === 'rabbit') {
+      if (this.flags.caughtRabbits <= 0) {
+        sfx.error();
+        return false;
+      }
+      this.flags.caughtRabbits -= 1;
+      this.flags.soldGameTotal += 1;
+      this.groats += 2;
+      this.cb.onGroatsChange(this.groats);
+      sfx.pickup();
+      this.cb.onToast('Sold Wild Rabbit to Master Geoffrey for +2 Silver Groats! 🪙');
+      this.saveGame();
+      return true;
+    }
+    if (kind === 'squirrel') {
+      if (this.flags.caughtSquirrels <= 0) {
+        sfx.error();
+        return false;
+      }
+      this.flags.caughtSquirrels -= 1;
+      this.flags.soldGameTotal += 1;
+      this.groats += 1;
+      this.cb.onGroatsChange(this.groats);
+      sfx.pickup();
+      this.cb.onToast('Sold Red Squirrel to Master Geoffrey for +1 Silver Groat! 🪙');
+      this.saveGame();
+      return true;
+    }
+    if (this.flags.farmEggs <= 0) {
+      sfx.error();
+      return false;
+    }
+    this.flags.farmEggs -= 1;
+    this.flags.soldGameTotal += 1;
+    this.groats += 1;
+    this.cb.onGroatsChange(this.groats);
+    sfx.pickup();
+    this.cb.onToast('Sold Fresh Farm Egg at Warwick Market for +1 Silver Groat! 🪙');
+    this.saveGame();
+    return true;
+  }
+
+  public buyMarketItem(
+    itemId: 'sugarplate' | 'mead' | 'lute_strings' | 'masquerade_attire' | 'sweet_seeds'
+  ): boolean {
+    const ctx = this.makeStoryContext();
+    const catalog = {
+      sugarplate: { cost: 2, flag: 'hasSugarplate' as const, item: ITEMS.spiced_sugarplate },
+      mead: { cost: 2, flag: 'hasHoneyedMead' as const, item: ITEMS.honeyed_mead },
+      lute_strings: { cost: 2, flag: 'hasLuteStrings' as const, item: ITEMS.lute_strings },
+      masquerade_attire: { cost: 3, flag: 'hasMasqueradeAttire' as const, item: ITEMS.masquerade_attire },
+      sweet_seeds: { cost: 2, flag: 'hasSweetSeeds' as const, item: ITEMS.sweet_seeds },
+    }[itemId];
+
+    if (this.flags[catalog.flag]) return false;
+    if (this.groats < catalog.cost) {
+      sfx.error();
+      ctx.toast(`Need ${catalog.cost} Silver Groats 🪙 — sell game/eggs or collect Groats!`);
+      return false;
+    }
+    this.groats -= catalog.cost;
+    this.cb.onGroatsChange(this.groats);
+    this.flags[catalog.flag] = true;
+    ctx.addItem(catalog.item);
+    sfx.secret();
+    ctx.toast(`Bought ${catalog.item.name}! ${catalog.item.icon}`);
+    this.syncHud();
+    this.saveGame();
+    return true;
+  }
+
+  public startBallNight(): void {
+    this.flags.isBallNight = true;
+    this.flags.deliveredBallSupplies = true;
+    this.player.x = 560;
+    this.player.y = 298;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onStairs = false;
+    sfx.fanfare();
+    this.spawnFireworkBurst();
+    this.cb.onToast('Candlelight fills the Great Hall — Queen Elizabeth I’s Masquerade Ball has begun! 🎭🕯️');
+    this.syncHud();
+    this.saveGame();
+  }
+
+  public completeDanceRound(score: number): boolean {
+    const ctx = this.makeStoryContext();
+    if (score > this.flags.danceBestScore) {
+      this.flags.danceBestScore = score;
+    }
+    const won = score >= 6;
+    if (won && !this.flags.wonDance) {
+      this.flags.wonDance = true;
+      this.groats += 3;
+      this.cb.onGroatsChange(this.groats);
+      ctx.addClue({
+        id: 'clue_royal_pavane',
+        title: 'Master of the Royal Pavane',
+        text: `You danced the Tudor Pavane (${score}/10) before Queen Elizabeth I at Warwick’s Masquerade Ball and earned +3 Silver Groats!`,
+      });
+      sfx.fanfare();
+      this.spawnFireworkBurst();
+      ctx.toast(`BRAVO (${score}/10)! Queen Elizabeth I applauds your Royal Pavane! (+3 🪙) 💃✨`);
+    } else if (won) {
+      sfx.fanfare();
+      ctx.toast(`Graceful Pavane! Score: ${score}/10 (Best: ${this.flags.danceBestScore}/10) 💃`);
+    }
+    this.syncHud();
+    this.saveGame();
+    return won;
   }
 
   public completeArcheryRound(score: number): boolean {
