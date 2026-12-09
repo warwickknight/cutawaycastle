@@ -266,6 +266,7 @@ export function renderWorld(
       if (npc.id === 'farmer' && !state.flags.isMorning) continue;
       if (npc.id === 'knight' && !state.flags.isDay3) continue;
       if (npc.id === 'hermit' && !state.flags.isMorning) continue;
+      if (npc.id === 'brethren' && !state.flags.isMorning) continue;
       if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !state.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
       if (
@@ -559,10 +560,10 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
   px(ctx, 1740, 436, 62, 24, '#162638');
   px(ctx, 1740, 438, 62, 4, '#2c5478');
 
-  // Castle, West Gardens, Hill Fort, Farm & Forest of Arden grassy embankment + retaining stone wall
-  px(ctx, -1588, 440, 3332, 12, '#2b4a2e');
-  px(ctx, -1584, 439, 3324, 3, '#477a48');
-  px(ctx, -1586, 448, 1642, 8, '#3f3a47');
+  // Castle, West Gardens, Hill Fort, Farm, Forest of Arden & Guy's Cliffe grassy embankment
+  px(ctx, -2050, 440, 3794, 12, '#2b4a2e');
+  px(ctx, -2046, 439, 3786, 3, '#477a48');
+  px(ctx, -2048, 448, 2104, 8, '#3f3a47');
   px(ctx, 424, 448, 1318, 8, '#3f3a47');
   for (let rx = 426; rx < 1740; rx += 12) {
     px(ctx, rx, 449, 10, 3, '#524b5c');
@@ -1394,6 +1395,107 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x + 68, d.y + gh - 72, 60, 72, '#592924');
         px(ctx, d.x + 76, d.y + gh - 64, 44, 64, '#1f151c');
         px(ctx, d.x + 86, d.y + gh - 84, 24, 14, '#f2c85b'); // Leicester's gilded Bear crest!
+        break;
+      }
+      case 'leycester_westgate': {
+        // 12th-Century Warwick West Gate Archway with St James's Chantry Chapel perched atop!
+        const gx = d.x;
+        const gy = d.y;
+        const gw = d.w ?? 94;
+        const gh = d.h ?? 218;
+        // Lower 12th-century dressed sandstone West Gate piers & vaulted arch (Pip walks right through!)
+        px(ctx, gx, gy + 128, gw, gh - 128, '#8a7a65');
+        px(ctx, gx + 4, gy + 128, gw - 8, 6, '#a3927a'); // stringcourse ledge
+        px(ctx, gx + 18, gy + 150, gw - 36, gh - 150, '#292226'); // deep arched gateway tunnel
+        px(ctx, gx + 24, gy + 144, gw - 48, 12, '#292226');
+        // Stone voussoirs framing the West Gate arch
+        px(ctx, gx + 14, gy + 146, 5, gh - 146, '#6e604f');
+        px(ctx, gx + gw - 19, gy + 146, 5, gh - 146, '#6e604f');
+        px(ctx, gx + 18, gy + 140, gw - 36, 5, '#a8977e');
+        // Upper Chantry Chapel of St James (perched right on top of the West Gate!)
+        px(ctx, gx + 4, gy + 38, gw - 8, 90, '#968670');
+        px(ctx, gx + 4, gy + 38, 10, 90, '#7d6e5b'); // west sandstone buttress
+        px(ctx, gx + gw - 14, gy + 38, 10, 90, '#7d6e5b'); // east sandstone buttress
+        // Crenellated chapel parapet battlements
+        for (let bx = gx + 4; bx < gx + gw - 4; bx += 14) {
+          px(ctx, bx, gy + 30, 9, 8, '#aba08b');
+        }
+        // Tall Gothic stained-glass lancet chapel window!
+        px(ctx, gx + 31, gy + 54, 32, 54, '#241c29');
+        px(ctx, gx + 34, gy + 57, 26, 48, '#36558f');
+        px(ctx, gx + 40, gy + 64, 14, 24, '#f2c85b'); // glowing golden rose pane
+        px(ctx, gx + 46, gy + 57, 2, 48, '#1c1521'); // stone mullion
+        px(ctx, gx + 34, gy + 80, 26, 2, '#1c1521');
+        // Gothic Bell-Cote Turret & gilded cross finial!
+        px(ctx, gx + 36, gy + 10, 22, 22, '#8c7d68');
+        px(ctx, gx + 41, gy + 14, 12, 14, '#292126');
+        px(ctx, gx + 45, gy + 18, 4, 6, '#f2c85b'); // hanging bronze chapel bell
+        px(ctx, gx + 46, gy, 2, 12, '#f2c85b');
+        px(ctx, gx + 42, gy + 3, 10, 2, '#f2c85b');
+        break;
+      }
+      case 'leycester_hospital': {
+        // Iconic Black-and-White Jettied Tudor Half-Timbered Lord Leycester Hospital & Guildhall (1571)!
+        const hx = d.x;
+        const hy = d.y;
+        const hw = d.w ?? 332;
+        const hh = d.h ?? 186;
+        // Ground-floor sandstone plinth & timber arcade
+        px(ctx, hx, hy + 126, hw, hh - 126, '#dfd3bc');
+        px(ctx, hx, hy + hh - 16, hw, 16, '#877a68'); // sandstone base plinth
+        // First overhanging jettied upper story (extends outward with dark oak corbels!)
+        px(ctx, hx - 4, hy + 68, hw + 8, 60, '#f2ead9');
+        px(ctx, hx - 4, hy + 124, hw + 8, 5, '#332218'); // heavy oak jetty beam
+        for (let cx = hx + 6; cx < hx + hw; cx += 24) {
+          px(ctx, cx, hy + 129, 5, 7, '#332218'); // carved oak jetty corbels
+        }
+        // Authentic dense vertical Tudor close-studding & dark-oak timber framing!
+        for (let tx = hx; tx <= hx + hw; tx += 18) {
+          px(ctx, tx, hy + 68, 4, 58, '#2b1c14');
+          px(ctx, tx + 2, hy + 129, 4, 42, '#332218');
+        }
+        px(ctx, hx - 4, hy + 68, hw + 8, 5, '#2b1c14');
+        px(ctx, hx - 4, hy + 96, hw + 8, 4, '#2b1c14');
+        // Diagonal herringbone oak braces
+        for (let bx = hx + 20; bx < hx + hw - 24; bx += 54) {
+          px(ctx, bx, hy + 74, 4, 18, '#3b261b');
+          px(ctx, bx + 6, hy + 78, 4, 14, '#3b261b');
+        }
+        // Glowing diamond-leaded Tudor bay windows!
+        for (const wx of [hx + 34, hx + 104, hx + 196, hx + 266]) {
+          px(ctx, wx, hy + 76, 26, 20, '#241a18');
+          px(ctx, wx + 2, hy + 78, 22, 16, '#f5d27a');
+          px(ctx, wx + 12, hy + 78, 2, 16, '#2b1c14');
+          px(ctx, wx + 2, hy + 85, 22, 2, '#2b1c14');
+        }
+        // Three steep gabled terracotta Tudor roofs & carved bargeboards!
+        const gables = [
+          { gx: hx + 2, gw: 102 },
+          { gx: hx + 112, gw: 108 },
+          { gx: hx + 226, gw: 102 },
+        ];
+        for (const g of gables) {
+          for (let r = 0; r < 14; r++) {
+            const inset = r * 3.5;
+            px(ctx, g.gx + inset, hy + 64 - r * 4.5, g.gw - inset * 2, 5, r % 2 === 0 ? '#7a332a' : '#8f3e34');
+          }
+          // Cream half-timbered gable triangle inside roof
+          px(ctx, g.gx + 22, hy + 38, g.gw - 44, 30, '#f2ead9');
+          px(ctx, g.gx + g.gw / 2 - 2, hy + 24, 4, 44, '#2b1c14');
+          px(ctx, g.gx + 22, hy + 52, g.gw - 44, 3, '#2b1c14');
+        }
+        // Tall twisted red-brick Tudor chimneys!
+        px(ctx, hx + 96, hy - 8, 12, 42, '#8c3b30');
+        px(ctx, hx + 94, hy - 10, 16, 4, '#a64b3e');
+        px(ctx, hx + 216, hy - 6, 12, 40, '#8c3b30');
+        px(ctx, hx + 214, hy - 8, 16, 4, '#a64b3e');
+        // Gilded Bear & Ragged Staff Heraldic Plaque on central gable!
+        px(ctx, hx + 152, hy + 42, 28, 18, '#2b4d82');
+        px(ctx, hx + 156, hy + 45, 20, 12, '#f2c85b');
+        // Arched Carved Oak Entrance Archway into the famous Courtyard (x=2864, y=396)
+        px(ctx, 2858, 386, 48, 54, '#332218');
+        px(ctx, 2864, 394, 36, 46, '#1c1416');
+        px(ctx, 2870, 390, 24, 4, '#f2c85b');
         break;
       }
       case 'mews': {
@@ -2436,6 +2538,7 @@ function drawRoomFacades(
       room.id === 'island' ||
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
+      room.id === 'leycester_hospital' ||
       room.id === 'kenilworth'
     ) {
       continue;
@@ -2561,6 +2664,47 @@ function drawInteriorScene(
     px(ctx, 296, 358, 5, 5, '#f5ebd6');
     drawCharacter(ctx, 'chicken', { x: 274, y: 374, facing: 1, animTime: time, moving: false });
     drawCharacter(ctx, 'pig', { x: 210, y: 440, facing: -1, animTime: time, moving: false });
+    return;
+  }
+
+  if (id === 'leycester_courtyard') {
+    // Iconic two-story Tudor Black-and-White Timber Galleried Courtyard of Lord Leycester Hospital!
+    px(ctx, 0, 180, 380, 278, '#3b281c');
+    px(ctx, 16, 194, 348, 246, '#efe6d4');
+    // Dense vertical dark-oak half-timbering across both stories!
+    for (let tx = 20; tx < 360; tx += 20) {
+      px(ctx, tx, 194, 4, 246, '#2b1c14');
+    }
+    // Upper wooden gallery walkway & carved balustrade (y=384)
+    px(ctx, 16, 384, 348, 8, '#4a2f1d');
+    for (let gx = 80; gx < 310; gx += 12) {
+      px(ctx, gx, 368, 3, 16, '#6e4526');
+    }
+    px(ctx, 76, 366, 236, 4, '#5c3920');
+    // Heraldic Dudley & Warwick shields mounted along the gallery!
+    for (const sx of [104, 184, 264]) {
+      px(ctx, sx, 384, 16, 16, '#2b4d82');
+      px(ctx, sx + 3, 387, 10, 10, '#f2c85b');
+    }
+    // Upper Tudor mullioned windows & sunlit archway exit
+    for (const wx of [96, 176, 256]) {
+      px(ctx, wx, 250, 28, 32, '#241a18');
+      px(ctx, wx + 2, 252, 24, 28, '#f5d27a');
+      px(ctx, wx + 13, 252, 2, 28, '#2b1c14');
+    }
+    px(ctx, 24, 392, 32, 48, '#87c4eb');
+    px(ctx, 0, 440, 380, 18, '#6e645b'); // cobbled courtyard floor
+    px(ctx, 144, 344, 100, 6, '#5c3920');
+    // 1571 Brethren Charter & Silver Bear Badge gleaming on upper gallery!
+    if (!flags.visitedLeycester) {
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.32)';
+      ctx.beginPath();
+      ctx.arc(194, 334 + bob, 14, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, 184, 326 + bob, 20, 16, '#1a1118');
+      px(ctx, 185, 327 + bob, 18, 14, '#e6eef8');
+      px(ctx, 189, 330 + bob, 10, 8, '#2b4d82');
+    }
     return;
   }
 

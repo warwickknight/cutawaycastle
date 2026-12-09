@@ -1,6 +1,6 @@
 import { Hotspot, InteriorId, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
-export const WORLD_MIN_X = -1600;
+export const WORLD_MIN_X = -2060;
 export const WORLD_WIDTH = 3620;
 export const WORLD_HEIGHT = 610;
 
@@ -355,24 +355,44 @@ export const ROOMS: RoomDef[] = [
       { kind: 'banner', x: 2398, y: 316, color: '#a82834' },
     ],
   },
-  // ---- Guy's Cliffe Hermitage & Sandstone Caves (East of Warwick Market Square!) ----
+  // ---- Guy's Cliffe Hermitage & Sandstone Caves (Far West beyond Forest of Arden!) ----
   {
     id: 'guys_cliffe',
     name: "Guy's Cliffe Hermitage & Caves",
     subtitle: 'Sandstone Cliff Chapel & Cavern of Guy of Warwick',
-    bounds: { x: 2620, y: 180, w: 460, h: 260 },
+    bounds: { x: -2040, y: 180, w: 460, h: 260 },
     wallColor: '#4f3a2c',
     wallAccent: '#694d3a',
     floorColor: '#5c4637',
     ambientLight: 'rgba(255, 200, 120, 0.08)',
     torches: [
-      { x: 2746, y: 404 },
-      { x: 2896, y: 344 },
+      { x: -1914, y: 404 },
+      { x: -1764, y: 344 },
     ],
     decor: [
-      { kind: 'sandstone_cliff', x: 2636, y: 206, w: 432, h: 234 },
-      { kind: 'hermit_chapel', x: 2700, y: 356, w: 108, h: 84 },
-      { kind: 'cave_grotto', x: 2864, y: 280, w: 176, h: 160 },
+      { kind: 'sandstone_cliff', x: -2024, y: 206, w: 432, h: 234 },
+      { kind: 'hermit_chapel', x: -1960, y: 356, w: 108, h: 84 },
+      { kind: 'cave_grotto', x: -1796, y: 280, w: 176, h: 160 },
+    ],
+  },
+  // ---- Lord Leycester Hospital & West Gate Chapel (East of Warwick Market Square!) ----
+  {
+    id: 'leycester_hospital',
+    name: 'Lord Leycester Hospital & West Gate',
+    subtitle: "St James's Chapel, West Gate Arch & Tudor Guildhall (1571)",
+    bounds: { x: 2620, y: 180, w: 460, h: 260 },
+    wallColor: '#3d332c',
+    wallAccent: '#52443a',
+    floorColor: '#5e554d',
+    ambientLight: 'rgba(255, 225, 160, 0.09)',
+    torches: [
+      { x: 2680, y: 382 },
+      { x: 2882, y: 388 },
+    ],
+    decor: [
+      { kind: 'leycester_westgate', x: 2630, y: 222, w: 94, h: 218 },
+      { kind: 'leycester_hospital', x: 2724, y: 254, w: 332, h: 186 },
+      { kind: 'banner', x: 2678, y: 326, color: '#2b4d82' },
     ],
   },
   // ---- Secret Underground Wars of the Roses Vault (East of Caesar's Tower Dungeon!) ----
@@ -427,8 +447,8 @@ export const PLATFORMS: Platform[] = [
   { x: 1088, y: 80, w: 12, h: 314, style: 'stone' },
   // Castle Grounds Gate (opens when Pip wakes up on Day 2 Morning!)
   { x: 1088, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
-  // West Rose Gardens, Hill Fort, Tudor Farm & Forest of Arden ground slab (extends to x = -1580!)
-  { x: -1588, y: 440, w: 1680, h: 12, style: 'stone' },
+  // West Rose Gardens, Hill Fort, Tudor Farm, Forest of Arden & Guy's Cliffe ground slab (extends to x = -2050!)
+  { x: -2050, y: 440, w: 2142, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
   // Avon Willow Island -> Stone Bridge -> Warwick Market -> Guy's Cliffe -> Kenilworth Causeway ground slab
@@ -569,11 +589,17 @@ export const PLATFORMS: Platform[] = [
   { x: 2368, y: 364, w: 60, h: 6, oneWay: true, style: 'stone' },
   { x: 2456, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
 
-  // Guy's Cliffe Hermitage & Sandstone Caves: carved sandstone terraces & upper grotto ledge!
-  { x: 2714, y: 410, w: 68, h: 6, oneWay: true, style: 'stone' },
-  { x: 2808, y: 380, w: 74, h: 6, oneWay: true, style: 'stone' },
-  { x: 2894, y: 348, w: 126, h: 6, oneWay: true, style: 'stone' },
-  { x: 2948, y: 316, w: 86, h: 6, oneWay: true, style: 'wood' },
+  // Guy's Cliffe Hermitage & Sandstone Caves (Far West): carved sandstone terraces!
+  { x: -1946, y: 410, w: 68, h: 6, oneWay: true, style: 'stone' },
+  { x: -1852, y: 380, w: 74, h: 6, oneWay: true, style: 'stone' },
+  { x: -1766, y: 348, w: 126, h: 6, oneWay: true, style: 'stone' },
+  { x: -1712, y: 316, w: 86, h: 6, oneWay: true, style: 'wood' },
+
+  // Lord Leycester Hospital & West Gate Chapel: chapel balcony & jettied timber overhangs!
+  { x: 2638, y: 354, w: 78, h: 6, oneWay: true, style: 'stone' },
+  { x: 2736, y: 384, w: 92, h: 6, oneWay: true, style: 'wood' },
+  { x: 2844, y: 352, w: 108, h: 6, oneWay: true, style: 'wood' },
+  { x: 2964, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
 
   // Kenilworth Causeway lookout platform & Gatehouse rampart
   { x: 3168, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
@@ -1017,16 +1043,27 @@ export const INITIAL_NPCS: NPC[] = [
     facing: -1,
     roomId: 'bailey',
   },
-  // ---- Guy's Cliffe Hermitage NPC ----
+  // ---- Guy's Cliffe Hermitage NPC (Far West) ----
   {
     id: 'hermit',
     name: 'Brother Cedric',
     role: "Hermit of Guy's Cliffe",
     sprite: 'hermit',
-    x: 2758,
+    x: -1902,
+    y: 440,
+    facing: 1,
+    roomId: 'guys_cliffe',
+  },
+  // ---- Lord Leycester Hospital Veteran Brother NPC ----
+  {
+    id: 'brethren',
+    name: 'Master Willem',
+    role: 'Brethren of Lord Leycester Hospital (1571)',
+    sprite: 'brethren',
+    x: 2792,
     y: 440,
     facing: -1,
-    roomId: 'guys_cliffe',
+    roomId: 'leycester_hospital',
   },
   // ---- Grand Finale: Kenilworth Causeway & Gatehouse NPCs ----
   {
@@ -1609,13 +1646,25 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'enter_guys_cave',
     label: "Enter Guy's Cliffe Cave 🕳️",
-    x: 2914,
+    x: -1746,
     y: 396,
     w: 36,
     h: 44,
     roomId: 'guys_cliffe',
     kind: 'lever',
     icon: '🕳️',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
+    id: 'enter_leycester_courtyard',
+    label: 'Enter Lord Leycester Courtyard 🏛️',
+    x: 2864,
+    y: 396,
+    w: 36,
+    h: 44,
+    roomId: 'leycester_hospital',
+    kind: 'lever',
+    icon: '🏛️',
     hiddenUntilFlag: 'isMorning',
   },
   {
@@ -1917,7 +1966,7 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
   guys_cave: {
     id: 'guys_cave',
     name: "Inside Guy's Cliffe Sandstone Cave",
-    returnX: 2922,
+    returnX: -1738,
     returnY: 418,
     mood: 'dungeon',
     platforms: [
@@ -2072,6 +2121,46 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
       },
     ],
   },
+  leycester_courtyard: {
+    id: 'leycester_courtyard',
+    name: 'Lord Leycester Hospital Courtyard',
+    returnX: 2872,
+    returnY: 418,
+    mood: 'court',
+    platforms: [
+      { x: 0, y: 440, w: 380, h: 18, style: 'stone' },
+      { x: 0, y: 180, w: 16, h: 278, style: 'wood' },
+      { x: 364, y: 180, w: 16, h: 278, style: 'wood' },
+      { x: 0, y: 180, w: 380, h: 14, style: 'wood' },
+      { x: 76, y: 384, w: 236, h: 6, oneWay: true, style: 'wood' },
+      { x: 144, y: 344, w: 100, h: 6, oneWay: true, style: 'wood' },
+    ],
+    hotspots: [
+      {
+        id: 'exit_interior',
+        label: 'Exit to High Street & West Gate ☀️',
+        x: 24,
+        y: 396,
+        w: 32,
+        h: 44,
+        roomId: 'leycester_hospital',
+        kind: 'lever',
+        icon: '🚪',
+      },
+      {
+        id: 'leycester_charter',
+        label: '1571 Brethren Charter & Silver Badge',
+        x: 184,
+        y: 326,
+        w: 20,
+        h: 18,
+        roomId: 'leycester_hospital',
+        kind: 'item',
+        icon: '🎖️',
+        removedWhenFlag: 'visitedLeycester',
+      },
+    ],
+  },
 };
 
 export const SILVER_GROATS: SilverGroat[] = [
@@ -2093,8 +2182,10 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
   { id: 'groat_market_1', x: 2242, y: 374, roomId: 'market' },
   { id: 'groat_market_2', x: 2484, y: 374, roomId: 'market' },
-  { id: 'groat_cliffe_1', x: 2834, y: 364, roomId: 'guys_cliffe' },
-  { id: 'groat_cliffe_2', x: 2924, y: 332, roomId: 'guys_cliffe' },
+  { id: 'groat_cliffe_1', x: -1826, y: 364, roomId: 'guys_cliffe' },
+  { id: 'groat_cliffe_2', x: -1736, y: 332, roomId: 'guys_cliffe' },
+  { id: 'groat_leycester_1', x: 2672, y: 338, roomId: 'leycester_hospital' },
+  { id: 'groat_leycester_2', x: 2894, y: 336, roomId: 'leycester_hospital' },
   { id: 'groat_stables', x: 320, y: 342, roomId: 'forecourt' },
   { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
   { id: 'groat_vault_1', x: 498, y: 512, roomId: 'kingmaker_vault' },

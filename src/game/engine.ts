@@ -165,6 +165,7 @@ export class GameEngine {
     island: 0,
     market: 0,
     guys_cliffe: 0,
+    leycester_hospital: 0,
     forecourt: 0,
     kingmaker_vault: 1,
     kenilworth: 0,
@@ -292,6 +293,7 @@ export class GameEngine {
       island: 0,
       market: 0,
       guys_cliffe: 0,
+      leycester_hospital: 0,
       forecourt: 0,
       kingmaker_vault: 1,
       kenilworth: 0,
@@ -395,6 +397,7 @@ export class GameEngine {
         this.discoveredRooms.add('island');
         this.discoveredRooms.add('market');
         this.discoveredRooms.add('guys_cliffe');
+        this.discoveredRooms.add('leycester_hospital');
         this.discoveredRooms.add('kenilworth');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
@@ -509,6 +512,7 @@ export class GameEngine {
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if (npc.id === 'hermit' && !this.flags.isMorning) continue;
+      if (npc.id === 'brethren' && !this.flags.isMorning) continue;
       if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
@@ -689,6 +693,7 @@ export class GameEngine {
         room.id === 'island' ||
         room.id === 'market' ||
         room.id === 'guys_cliffe' ||
+        room.id === 'leycester_hospital' ||
         room.id === 'kenilworth');
     if (!isOutdoorNow && this.ridingPony) {
       this.ridingPony = false;
@@ -972,8 +977,8 @@ export class GameEngine {
         p.vx = 0;
       }
     } else {
-      // On Mainland (Castle, West Rose Gardens, Hill Fort, Farm, Forest of Arden, Bailey & Avon Mill Wharf)
-      const minWorldX = this.flags.isMorning ? -1576 : 92;
+      // On Mainland (Castle, West Rose Gardens, Hill Fort, Farm, Forest of Arden, Guy's Cliffe, Bailey & Avon Mill Wharf)
+      const minWorldX = this.flags.isMorning ? -2036 : 92;
       const maxWorldX = this.flags.isMorning ? 1740 - p.w : 1088 - p.w;
       if (p.x < minWorldX) {
         p.x = minWorldX;
@@ -1300,6 +1305,7 @@ export class GameEngine {
       room.id === 'island' ||
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
+      room.id === 'leycester_hospital' ||
       room.id === 'kenilworth' ||
       room.id === 'battlements' ||
       room.id === 'ramparts' ||
@@ -1512,6 +1518,7 @@ export class GameEngine {
       if (npc.id === 'farmer' && !this.flags.isMorning) continue;
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if (npc.id === 'hermit' && !this.flags.isMorning) continue;
+      if (npc.id === 'brethren' && !this.flags.isMorning) continue;
       if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
@@ -1849,6 +1856,7 @@ export class GameEngine {
           this.discoveredRooms.add('island');
           this.discoveredRooms.add('market');
           this.discoveredRooms.add('guys_cliffe');
+          this.discoveredRooms.add('leycester_hospital');
           this.discoveredRooms.add('kenilworth');
           sfx.secret();
           this.saveGame();
@@ -2247,9 +2255,28 @@ export class GameEngine {
       case 'enter_kenilworth_hall':
         this.enterInterior('kenilworth_hall');
         break;
+      case 'enter_leycester_courtyard':
+        this.enterInterior('leycester_courtyard');
+        break;
       case 'exit_interior':
         this.exitInterior();
         break;
+
+      case 'leycester_charter': {
+        this.flags.visitedLeycester = true;
+        this.groats += 4;
+        this.cb.onGroatsChange(this.groats);
+        ctx.addItem(ITEMS.leycester_badge);
+        sfx.fanfare();
+        ctx.addClue({
+          id: 'clue_leycester_hospital',
+          title: 'Honorary Brother of Lord Leycester Hospital',
+          text: 'You visited Earl Robert Dudley’s 1571 Lord Leycester Hospital & West Gate Chapel and received an honorary Silver Bear & Ragged Staff badge (+4 Silver Groats)!',
+        });
+        ctx.toast('Received Lord Leycester’s Silver Bear Badge (+4 🪙)! 🎖️🏛️');
+        this.saveGame();
+        break;
+      }
 
       case 'mill_stash': {
         this.flags.foundMillStash = true;
@@ -2371,6 +2398,7 @@ export class GameEngine {
       room.id === 'island' ||
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
+      room.id === 'leycester_hospital' ||
       room.id === 'kenilworth';
     if (!isOutdoor) {
       sfx.error();
@@ -2442,7 +2470,7 @@ export class GameEngine {
   }
 
   public fastTravelToRoom(roomId: RoomId): boolean {
-    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe', 'kenilworth'];
+    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe', 'leycester_hospital', 'kenilworth'];
     if (outdoorRooms.includes(roomId) && !this.flags.isMorning) {
       sfx.error();
       this.cb.onToast('Castle grounds open on Day 2 Morning!');
@@ -2483,7 +2511,8 @@ export class GameEngine {
       woods: { x: -1320, y: 418 },
       island: { x: 1890, y: 418 },
       market: { x: 2340, y: 418 },
-      guys_cliffe: { x: 2720, y: 418 },
+      guys_cliffe: { x: -1940, y: 418 },
+      leycester_hospital: { x: 2740, y: 418 },
       forecourt: { x: 520, y: 418 },
       kingmaker_vault: { x: 460, y: 534 },
       kenilworth: { x: 3160, y: 418 },
@@ -2888,6 +2917,7 @@ export class GameEngine {
       roomId === 'farm' ||
       roomId === 'woods' ||
       roomId === 'island' ||
+      roomId === 'leycester_hospital' ||
       roomId === 'kenilworth'
     ) {
       sfx.setMood('grounds');

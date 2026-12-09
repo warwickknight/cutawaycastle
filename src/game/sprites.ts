@@ -264,6 +264,9 @@ export function drawCharacter(
     case 'young_will':
       drawYoungWill(ctx, bob);
       break;
+    case 'brethren':
+      drawBrethren(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -1453,6 +1456,25 @@ function drawYoungWill(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, -6, -39 + bob, 12, 5, '#6e3d20');
   px(ctx, 2, -33 + bob, 2, 2, '#1c121c');
   px(ctx, 2, -33 + bob, 1, 1, '#ffffff');
+}
+
+function drawBrethren(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Iconic Lord Leycester Hospital "Brethren" ceremonial royal-blue Tudor gown & silver Bear badge!
+  px(ctx, -10, -32 + bob, 20, 32, OUT);
+  px(ctx, -9, -31 + bob, 18, 30, '#1e355e');
+  px(ctx, -6, -31 + bob, 12, 30, '#294880');
+  // Silver Bear & Ragged Staff badge pinned on left sleeve!
+  px(ctx, 4, -24 + bob, 5, 6, '#e6eef8');
+  px(ctx, 5, -23 + bob, 3, 4, '#b5c4d8');
+  // Crisp white Elizabethan collar
+  px(ctx, -7, -34 + bob, 14, 3, '#ffffff');
+  // Distinguished silver-bearded veteran soldier face & flat black Tudor cap
+  px(ctx, -6, -45 + bob, 12, 11, OUT);
+  px(ctx, -5, -44 + bob, 10, 9, '#ebb890');
+  px(ctx, -5, -38 + bob, 10, 5, '#d9d9e0');
+  px(ctx, 2, -41 + bob, 2, 2, '#1c121c');
+  px(ctx, -9, -49 + bob, 18, 5, OUT);
+  px(ctx, -8, -48 + bob, 16, 3, '#1f1c24');
 }
 
 /**

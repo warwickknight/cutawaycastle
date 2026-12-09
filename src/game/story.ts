@@ -168,7 +168,7 @@ export const HISTORY_CARDS: HistoryCard[] = [
     title: "Guy's Cliffe Chapel & Caves",
     year: 'Founded c. 1423',
     fact: "Carved into the red sandstone cliffs beside the River Avon just outside Warwick, Guy's Cliffe was home to medieval hermits and a chantry chapel built by Richard Beauchamp, Earl of Warwick, with caves tunneled deep into the rock!",
-    x: 2746,
+    x: -1914,
     y: 394,
     roomId: 'guys_cliffe',
   },
@@ -177,9 +177,27 @@ export const HISTORY_CARDS: HistoryCard[] = [
     title: 'Legend of Guy of Warwick & the Dun Cow',
     year: 'Warwickshire Folklore',
     fact: "Medieval legends tell of Guy of Warwick, a valiant knight who defeated the giant Dun Cow on Dunsmore Heath before retiring to live humbly as a hermit in the sandstone caves of Guy's Cliffe!",
-    x: 2948,
+    x: -1712,
     y: 332,
     roomId: 'guys_cliffe',
+  },
+  {
+    id: 'hist_leycester_hospital',
+    title: 'Lord Leycester Hospital & The Brethren',
+    year: 'Founded 1571',
+    fact: 'Founded in 1571 by Robert Dudley, Earl of Leicester, this extraordinary black-and-white jettied Tudor guildhall became a sanctuary for retired soldiers ("Brethren") — who still wear blue gowns with the silver Bear & Ragged Staff badge in Warwick today!',
+    x: 2886,
+    y: 336,
+    roomId: 'leycester_hospital',
+  },
+  {
+    id: 'hist_westgate_chapel',
+    title: "Warwick's West Gate & St James's Chapel",
+    year: '12th Century · 1123',
+    fact: "Built into Warwick's medieval town walls, the sandstone West Gate arch carries the Chantry Chapel of St James right on its roof — forming one of England’s most distinctive medieval streetscapes beside Lord Leycester Hospital!",
+    x: 2678,
+    y: 338,
+    roomId: 'leycester_hospital',
   },
   {
     id: 'hist_stables',
@@ -519,6 +537,12 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🏅',
     description: 'Highest honour of Warwick & Kenilworth, awarded by Earl Robert Dudley for escorting Queen Elizabeth I safely across Warwickshire!',
   },
+  leycester_badge: {
+    id: 'leycester_badge',
+    name: "Lord Leycester's Silver Bear Badge",
+    icon: '🎖️',
+    description: 'Honorary silver Bear & Ragged Staff badge from the Brethren of Lord Leycester Hospital (founded 1571)!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -634,6 +658,7 @@ export function createInitialFlags(): GameFlags {
     kenilworthComplete: false,
     foundMillStash: false,
     signedKenilworthBook: false,
+    visitedLeycester: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -2055,6 +2080,18 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         sprite: 'earl',
         text: 'Thank heavens you dropped the Kenilworth Drawbridge, Pip! Quick — tap Aurora’s Royal Signal Post right behind you to send the white gyrfalcon back to Warwick with the all-clear for Queen Elizabeth I’s carriage!',
         choices: [{ label: "I'll launch Aurora's signal at once! 🦅" }],
+      };
+    }
+
+    case 'brethren': {
+      return {
+        speaker: 'Master Willem',
+        role: 'Brethren of Lord Leycester Hospital (1571)',
+        sprite: 'brethren',
+        text: flags.visitedLeycester
+          ? 'Hail, Honorary Brother Pip! Wear our Silver Bear & Ragged Staff badge with pride — the West Gate, St James’s Chapel, and our timber courtyard always welcome a friend of Warwick!'
+          : 'Welcome beneath Warwick’s ancient West Gate and St James’s Chapel, young Pip! Last year in 1571, Earl Robert Dudley founded Lord Leycester Hospital right here as a home for veteran soldiers. Step through the carved oak archway beside me into our timber Courtyard to inspect the 1571 Brethren Charter!',
+        choices: [{ label: 'What a magnificent Tudor guildhall! 🏛️' }],
       };
     }
 
