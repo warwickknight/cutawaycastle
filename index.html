@@ -44,6 +44,11 @@
             <span class="btn-icon">🪙</span>
             <span id="groat-count" class="count-badge">0</span>
           </div>
+          <button id="btn-bag" class="hud-btn" title="Pip's Satchel / Bag (B)">
+            <span class="btn-icon">🎒</span>
+            <span class="btn-label">Bag</span>
+            <span id="bag-count" class="count-badge">0</span>
+          </button>
           <button id="btn-journal" class="hud-btn" title="Clue Journal (J)">
             <span class="btn-icon">📜</span>
             <span class="btn-label">Clues</span>
@@ -61,9 +66,6 @@
           </button>
         </div>
       </header>
-
-      <!-- Inventory bar -->
-      <div id="inventory-bar" aria-label="Inventory"></div>
 
       <!-- Toast notifications -->
       <div id="toast-container"></div>
@@ -234,9 +236,11 @@
             <button id="journal-close" class="mini-close" aria-label="Close">✕</button>
           </div>
           <div class="journal-tabs">
+            <button id="tab-bag" class="journal-tab">🎒 Bag <span id="bag-tab-count">0</span></button>
             <button id="tab-clues" class="journal-tab active">🔍 Clues</button>
             <button id="tab-history" class="journal-tab">🏛️ History <span id="history-count">0/14</span></button>
           </div>
+          <div id="bag-list" class="journal-list hidden"></div>
           <div id="journal-list" class="journal-list"></div>
           <div id="history-list" class="journal-list hidden"></div>
           <div class="journal-footer">
@@ -332,7 +336,7 @@
       </div>
 
       <!-- Subtle Build Version Tag (tap to hard-refresh latest build) -->
-      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.11.0 · ↻</button>
+      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.11.1 · ↻</button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

@@ -9,7 +9,8 @@ import { Clue, DialogueNode, HistoryCard, InventoryItem } from './game/types';
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const roomNameEl = document.getElementById('room-name')!;
 const objectiveTextEl = document.getElementById('objective-text')!;
-const inventoryBarEl = document.getElementById('inventory-bar')!;
+const bagCountEl = document.getElementById('bag-count')!;
+const bagTabCountEl = document.getElementById('bag-tab-count')!;
 const clueCountEl = document.getElementById('clue-count')!;
 const groatCountEl = document.getElementById('groat-count')!;
 const toastContainerEl = document.getElementById('toast-container')!;
@@ -17,6 +18,7 @@ const toastContainerEl = document.getElementById('toast-container')!;
 const titleOverlay = document.getElementById('title-overlay')!;
 const btnStart = document.getElementById('btn-start')!;
 const btnNewGame = document.getElementById('btn-new-game')!;
+const btnBag = document.getElementById('btn-bag')!;
 const btnJournal = document.getElementById('btn-journal')!;
 const btnZoom = document.getElementById('btn-zoom')!;
 const btnSound = document.getElementById('btn-sound')!;
@@ -70,8 +72,10 @@ const falconRetryBtn = document.getElementById('falcon-retry')!;
 
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
+const bagList = document.getElementById('bag-list')!;
 const journalList = document.getElementById('journal-list')!;
 const historyList = document.getElementById('history-list')!;
+const tabBag = document.getElementById('tab-bag')!;
 const tabClues = document.getElementById('tab-clues')!;
 const tabHistory = document.getElementById('tab-history')!;
 const historyCountEl = document.getElementById('history-count')!;
@@ -98,13 +102,22 @@ function showToast(msg: string): void {
 }
 
 function renderInventory(items: InventoryItem[]): void {
-  inventoryBarEl.innerHTML = '';
+  bagCountEl.textContent = String(items.length);
+  bagTabCountEl.textContent = String(items.length);
+  bagList.innerHTML = '';
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'journal-empty';
+    empty.textContent =
+      'Your satchel is empty! Explore Warwick Castle and Pedlar Bess’s Trading Post to collect quest items & gear.';
+    bagList.appendChild(empty);
+    return;
+  }
   for (const item of items) {
-    const slot = document.createElement('div');
-    slot.className = 'inv-slot';
-    slot.title = item.description;
-    slot.innerHTML = `<span class="inv-icon">${item.icon}</span><span>${item.name}</span>`;
-    inventoryBarEl.appendChild(slot);
+    const entry = document.createElement('div');
+    entry.className = 'journal-entry';
+    entry.innerHTML = `<strong>${item.icon} ${item.name}</strong>${item.description}`;
+    bagList.appendChild(entry);
   }
 }
 
@@ -966,18 +979,30 @@ versionTagBtn.addEventListener('click', () => {
   void hardRefreshLatest();
 });
 
-tabClues.addEventListener('click', () => {
-  tabClues.classList.add('active');
-  tabHistory.classList.remove('active');
-  journalList.classList.remove('hidden');
-  historyList.classList.add('hidden');
-});
+function showJournalTab(tab: 'bag' | 'clues' | 'history'): void {
+  tabBag.classList.toggle('active', tab === 'bag');
+  tabClues.classList.toggle('active', tab === 'clues');
+  tabHistory.classList.toggle('active', tab === 'history');
+  bagList.classList.toggle('hidden', tab !== 'bag');
+  journalList.classList.toggle('hidden', tab !== 'clues');
+  historyList.classList.toggle('hidden', tab !== 'history');
+}
 
-tabHistory.addEventListener('click', () => {
-  tabHistory.classList.add('active');
-  tabClues.classList.remove('active');
-  historyList.classList.remove('hidden');
-  journalList.classList.add('hidden');
+tabBag.addEventListener('click', () => showJournalTab('bag'));
+tabClues.addEventListener('click', () => showJournalTab('clues'));
+tabHistory.addEventListener('click', () => showJournalTab('history'));
+
+btnBag.addEventListener('click', () => {
+  sfx.unlock();
+  const isOpen = !journalOverlay.classList.contains('hidden') && !bagList.classList.contains('hidden');
+  if (isOpen) {
+    closeAllModals();
+  } else {
+    closeAllModals();
+    showJournalTab('bag');
+    engine.setPaused(true);
+    journalOverlay.classList.remove('hidden');
+  }
 });
 
 btnZoom.addEventListener('click', () => {
@@ -987,13 +1012,14 @@ btnZoom.addEventListener('click', () => {
 
 btnJournal.addEventListener('click', () => {
   sfx.unlock();
-  const isHidden = journalOverlay.classList.contains('hidden');
-  if (isHidden) {
+  const isOpen = !journalOverlay.classList.contains('hidden') && bagList.classList.contains('hidden');
+  if (isOpen) {
     closeAllModals();
-    engine.setPaused(true);
-    journalOverlay.classList.remove('hidden');
   } else {
     closeAllModals();
+    showJournalTab('clues');
+    engine.setPaused(true);
+    journalOverlay.classList.remove('hidden');
   }
 });
 
