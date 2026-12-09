@@ -166,6 +166,7 @@ export class GameEngine {
     market: 0,
     guys_cliffe: 0,
     leycester_hospital: 0,
+    st_marys: 0,
     forecourt: 0,
     kingmaker_vault: 1,
     kenilworth: 0,
@@ -294,6 +295,7 @@ export class GameEngine {
       market: 0,
       guys_cliffe: 0,
       leycester_hospital: 0,
+      st_marys: 0,
       forecourt: 0,
       kingmaker_vault: 1,
       kenilworth: 0,
@@ -398,6 +400,7 @@ export class GameEngine {
         this.discoveredRooms.add('market');
         this.discoveredRooms.add('guys_cliffe');
         this.discoveredRooms.add('leycester_hospital');
+        this.discoveredRooms.add('st_marys');
         this.discoveredRooms.add('kenilworth');
       }
       this.bookcaseSlide = this.flags.bookcaseOpened ? 1 : 0;
@@ -513,6 +516,7 @@ export class GameEngine {
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if (npc.id === 'hermit' && !this.flags.isMorning) continue;
       if (npc.id === 'brethren' && !this.flags.isMorning) continue;
+      if (npc.id === 'dean' && !this.flags.isMorning) continue;
       if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
@@ -534,7 +538,7 @@ export class GameEngine {
         npc.id === 'falcon' && this.flags.returnedFalcon
           ? -124
           : npc.id === 'queen' && this.flags.kenilworthComplete
-            ? 3516
+            ? 3996
             : npc.id === 'queen' && this.flags.isBallNight
               ? 644
               : npc.x;
@@ -694,6 +698,7 @@ export class GameEngine {
         room.id === 'market' ||
         room.id === 'guys_cliffe' ||
         room.id === 'leycester_hospital' ||
+        room.id === 'st_marys' ||
         room.id === 'kenilworth');
     if (!isOutdoorNow && this.ridingPony) {
       this.ridingPony = false;
@@ -1306,6 +1311,7 @@ export class GameEngine {
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
       room.id === 'leycester_hospital' ||
+      room.id === 'st_marys' ||
       room.id === 'kenilworth' ||
       room.id === 'battlements' ||
       room.id === 'ramparts' ||
@@ -1519,6 +1525,7 @@ export class GameEngine {
       if (npc.id === 'knight' && !this.flags.isDay3) continue;
       if (npc.id === 'hermit' && !this.flags.isMorning) continue;
       if (npc.id === 'brethren' && !this.flags.isMorning) continue;
+      if (npc.id === 'dean' && !this.flags.isMorning) continue;
       if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !this.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !this.flags.isMorning) continue;
       if (
@@ -1540,7 +1547,7 @@ export class GameEngine {
         npc.id === 'falcon' && this.flags.returnedFalcon
           ? -124
           : npc.id === 'queen' && this.flags.kenilworthComplete
-            ? 3516
+            ? 3996
             : npc.id === 'queen' && this.flags.isBallNight
               ? 644
               : npc.x;
@@ -1857,6 +1864,7 @@ export class GameEngine {
           this.discoveredRooms.add('market');
           this.discoveredRooms.add('guys_cliffe');
           this.discoveredRooms.add('leycester_hospital');
+          this.discoveredRooms.add('st_marys');
           this.discoveredRooms.add('kenilworth');
           sfx.secret();
           this.saveGame();
@@ -2258,9 +2266,32 @@ export class GameEngine {
       case 'enter_leycester_courtyard':
         this.enterInterior('leycester_courtyard');
         break;
+      case 'enter_st_marys':
+        this.enterInterior('st_marys_chapel');
+        break;
       case 'exit_interior':
         this.exitInterior();
         break;
+
+      case 'st_marys_bells': {
+        sfx.bell();
+        if (!this.flags.rangStMarysBells) {
+          this.flags.rangStMarysBells = true;
+          this.groats += 4;
+          this.cb.onGroatsChange(this.groats);
+          sfx.fanfare();
+          ctx.addClue({
+            id: 'clue_st_marys_bells',
+            title: "The Bells of St Mary's (1572)",
+            text: "You visited the 1123 Collegiate Church of St Mary and Richard Beauchamp's 1464 Chapel, ringing a joyful peal of medieval bells across Warwick (+4 Silver Groats)!",
+          });
+          ctx.toast("BONG! BONG! St Mary's medieval bells ring joyfully across Warwick! (+4 🪙) 🔔⛪");
+          this.saveGame();
+        } else {
+          ctx.toast("BONG! St Mary's historic bells echo proudly across Warwick! 🔔");
+        }
+        break;
+      }
 
       case 'leycester_charter': {
         this.flags.visitedLeycester = true;
@@ -2399,6 +2430,7 @@ export class GameEngine {
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
       room.id === 'leycester_hospital' ||
+      room.id === 'st_marys' ||
       room.id === 'kenilworth';
     if (!isOutdoor) {
       sfx.error();
@@ -2470,7 +2502,7 @@ export class GameEngine {
   }
 
   public fastTravelToRoom(roomId: RoomId): boolean {
-    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe', 'leycester_hospital', 'kenilworth'];
+    const outdoorRooms: RoomId[] = ['bailey', 'mill', 'west_grounds', 'hill_fort', 'farm', 'woods', 'island', 'market', 'guys_cliffe', 'leycester_hospital', 'st_marys', 'kenilworth'];
     if (outdoorRooms.includes(roomId) && !this.flags.isMorning) {
       sfx.error();
       this.cb.onToast('Castle grounds open on Day 2 Morning!');
@@ -2513,9 +2545,10 @@ export class GameEngine {
       market: { x: 2340, y: 418 },
       guys_cliffe: { x: -1940, y: 418 },
       leycester_hospital: { x: 2740, y: 418 },
+      st_marys: { x: 3200, y: 418 },
       forecourt: { x: 520, y: 418 },
       kingmaker_vault: { x: 460, y: 534 },
-      kenilworth: { x: 3160, y: 418 },
+      kenilworth: { x: 3640, y: 418 },
     };
 
     const dest = spots[roomId];
@@ -2918,6 +2951,7 @@ export class GameEngine {
       roomId === 'woods' ||
       roomId === 'island' ||
       roomId === 'leycester_hospital' ||
+      roomId === 'st_marys' ||
       roomId === 'kenilworth'
     ) {
       sfx.setMood('grounds');

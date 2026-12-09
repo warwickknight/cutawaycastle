@@ -267,6 +267,9 @@ export function drawCharacter(
     case 'brethren':
       drawBrethren(ctx, bob);
       break;
+    case 'dean':
+      drawDean(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -1475,6 +1478,22 @@ function drawBrethren(ctx: CanvasRenderingContext2D, bob: number): void {
   px(ctx, 2, -41 + bob, 2, 2, '#1c121c');
   px(ctx, -9, -49 + bob, 18, 5, OUT);
   px(ctx, -8, -48 + bob, 16, 3, '#1f1c24');
+}
+
+function drawDean(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Traditional Elizabethan Collegiate Dean cassock & crisp white surplice
+  px(ctx, -10, -32 + bob, 20, 32, OUT);
+  px(ctx, -9, -31 + bob, 18, 30, '#221e28');
+  px(ctx, -8, -31 + bob, 16, 18, '#f5f2ea'); // white choir surplice
+  px(ctx, -2, -31 + bob, 4, 24, '#8c2234'); // crimson collegiate stole
+  px(ctx, -1, -24 + bob, 2, 4, '#f2c85b');  // gold cross detail
+  // Gentle bearded scholar face & Tudor square cap
+  px(ctx, -6, -44 + bob, 12, 11, OUT);
+  px(ctx, -5, -43 + bob, 10, 9, '#ebb890');
+  px(ctx, -4, -37 + bob, 8, 4, '#b8b4bd');
+  px(ctx, 2, -40 + bob, 2, 2, '#1c121c');
+  px(ctx, -9, -48 + bob, 18, 5, OUT);
+  px(ctx, -8, -47 + bob, 16, 3, '#1e1a24');
 }
 
 /**

@@ -243,7 +243,7 @@ export function renderWorld(
     if (state.flags.day2Complete && !state.flags.kenilworthComplete) {
       drawRoyalCarriage(ctx, state.time, 1192);
     } else if (state.flags.kenilworthComplete) {
-      drawRoyalCarriage(ctx, state.time, 3344);
+      drawRoyalCarriage(ctx, state.time, 3824);
     }
 
     // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
@@ -267,6 +267,7 @@ export function renderWorld(
       if (npc.id === 'knight' && !state.flags.isDay3) continue;
       if (npc.id === 'hermit' && !state.flags.isMorning) continue;
       if (npc.id === 'brethren' && !state.flags.isMorning) continue;
+      if (npc.id === 'dean' && !state.flags.isMorning) continue;
       if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !state.flags.isMorning) continue;
       if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
       if (
@@ -288,7 +289,7 @@ export function renderWorld(
         npc.id === 'falcon' && state.flags.returnedFalcon
           ? -124
           : npc.id === 'queen' && state.flags.kenilworthComplete
-            ? 3516
+            ? 3996
             : npc.id === 'queen' && state.flags.isBallNight
               ? 644
               : npc.x;
@@ -1498,6 +1499,66 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, 2870, 390, 24, 4, '#f2c85b');
         break;
       }
+      case 'st_marys_church': {
+        // Collegiate Church of St Mary, Warwick (Founded 1123 · Beauchamp Chapel 1464)
+        const sx = d.x;
+        const sy = d.y;
+        // 1. Soaring Medieval Bell Tower & Pointed Stone Spire (left side, x=sx+8..sx+96)
+        px(ctx, sx + 8, sy + 96, 88, 224, '#9c907b');
+        px(ctx, sx + 8, sy + 96, 12, 224, '#857a67');  // west tower buttress
+        px(ctx, sx + 84, sy + 96, 12, 224, '#857a67'); // east tower buttress
+        // Tiered horizontal stringcourses & corner pinnacles
+        px(ctx, sx + 4, sy + 168, 96, 5, '#b3a68f');
+        px(ctx, sx + 4, sy + 244, 96, 5, '#b3a68f');
+        px(ctx, sx + 10, sy + 72, 10, 24, '#aba08b');  // left pinnacle
+        px(ctx, sx + 84, sy + 72, 10, 24, '#aba08b');  // right pinnacle
+        // Tall pointed medieval spire rising into the sky!
+        for (let r = 0; r < 24; r++) {
+          const w = Math.max(4, 60 - r * 2.4);
+          px(ctx, sx + 52 - w / 2, sy + 96 - r * 4, w, 4.5, r % 2 === 0 ? '#7d7363' : '#8c816f');
+        }
+        px(ctx, sx + 51, sy - 4, 2, 10, '#f2c85b'); // gilded weathervane cross
+        px(ctx, sx + 48, sy, 8, 2, '#f2c85b');
+        // Louvred Gothic belfry windows & gilded church clock face!
+        px(ctx, sx + 30, sy + 118, 16, 32, '#241e26');
+        px(ctx, sx + 58, sy + 118, 16, 32, '#241e26');
+        px(ctx, sx + 40, sy + 184, 24, 24, '#241e26');
+        px(ctx, sx + 43, sy + 187, 18, 18, '#2b4d82');
+        px(ctx, sx + 51, sy + 189, 2, 8, '#f2c85b'); // clock hands
+        px(ctx, sx + 51, sy + 195, 7, 2, '#f2c85b');
+
+        // 2. Gothic Stone Nave & Clerestory (center, x=sx+96..sx+272)
+        px(ctx, sx + 96, sy + 148, 176, 172, '#a39781');
+        // Crenellated roof parapet & buttress piers
+        for (let bx = sx + 96; bx < sx + 272; bx += 16) {
+          px(ctx, bx, sy + 140, 10, 8, '#b5a891');
+        }
+        for (const wx of [sx + 112, sx + 154, sx + 196, sx + 236]) {
+          px(ctx, wx, sy + 174, 22, 48, '#241c29');
+          px(ctx, wx + 3, sy + 177, 16, 42, '#3b5c9c'); // stained-glass nave lancets
+          px(ctx, wx + 7, sy + 184, 8, 14, '#f2c85b');
+          px(ctx, wx + 10, sy + 177, 2, 42, '#1c1521');
+        }
+        // Carved South Porch Entrance Doorway (x=3266, y=396)
+        px(ctx, 3260, 384, 50, 56, '#7a705f');
+        px(ctx, 3266, 392, 38, 48, '#241a1d');
+        px(ctx, 3272, 388, 26, 4, '#f2c85b');
+
+        // 3. The Exquisite Beauchamp Chapel (east wing, x=sx+272..sx+436, completed 1464!)
+        px(ctx, sx + 272, sy + 176, 164, 144, '#ad9f87');
+        for (let pxX = sx + 276; pxX < sx + 434; pxX += 32) {
+          px(ctx, pxX, sy + 156, 6, 20, '#c2b49b'); // ornate Perpendicular pinnacles!
+          px(ctx, pxX + 2, sy + 150, 2, 6, '#f2c85b');
+        }
+        // Radiant Great East Stained-Glass Window of the Beauchamp Chapel!
+        px(ctx, sx + 300, sy + 198, 56, 72, '#241c29');
+        px(ctx, sx + 304, sy + 202, 48, 64, '#2b4d82');
+        px(ctx, sx + 314, sy + 210, 28, 24, '#a82234');
+        px(ctx, sx + 322, sy + 216, 12, 12, '#f5c851');
+        px(ctx, sx + 327, sy + 202, 2, 64, '#1c1521');
+        px(ctx, sx + 304, sy + 234, 48, 2, '#1c1521');
+        break;
+      }
       case 'mews': {
         // Tudor Half-Timbered Falconer's Mews Lodge
         const mw = d.w ?? 112;
@@ -2539,6 +2600,7 @@ function drawRoomFacades(
       room.id === 'market' ||
       room.id === 'guys_cliffe' ||
       room.id === 'leycester_hospital' ||
+      room.id === 'st_marys' ||
       room.id === 'kenilworth'
     ) {
       continue;
@@ -2705,6 +2767,46 @@ function drawInteriorScene(
       px(ctx, 185, 327 + bob, 18, 14, '#e6eef8');
       px(ctx, 189, 330 + bob, 10, 8, '#2b4d82');
     }
+    return;
+  }
+
+  if (id === 'st_marys_chapel') {
+    // Inside St Mary's & The Beauchamp Chapel (1464) — Vaulted stone, stained glass & Gilded Tomb!
+    px(ctx, 0, 180, 380, 278, '#2b2622');
+    px(ctx, 16, 194, 348, 246, '#423c36');
+    // Vaulted Gothic stone ribs
+    for (let ax = 64; ax < 340; ax += 84) {
+      px(ctx, ax, 194, 8, 246, '#5c544b');
+    }
+    // Radiant Great East Stained-Glass Window casting jewel-toned light!
+    px(ctx, 146, 214, 96, 108, '#1c1521');
+    px(ctx, 152, 220, 84, 96, '#2b4d82');
+    px(ctx, 168, 232, 52, 36, '#a82234');
+    px(ctx, 182, 242, 24, 18, '#f5c851');
+    px(ctx, 193, 220, 2, 96, '#1c1521');
+    px(ctx, 152, 268, 84, 2, '#1c1521');
+    // Coloured stained-glass light shaft across the chapel floor
+    ctx.fillStyle = 'rgba(245, 200, 100, 0.12)';
+    ctx.beginPath();
+    ctx.moveTo(152, 316);
+    ctx.lineTo(236, 316);
+    ctx.lineTo(276, 440);
+    ctx.lineTo(116, 440);
+    ctx.closePath();
+    ctx.fill();
+    // Sunlit churchyard exit portal
+    px(ctx, 24, 392, 32, 48, '#87c4eb');
+    // Flagstone floor & Richard Beauchamp's Gilded Bronze Effigy Tomb (1464)!
+    px(ctx, 0, 440, 380, 18, '#5c544b');
+    px(ctx, 146, 406, 96, 34, '#6e655c'); // Purbeck marble chest tomb
+    px(ctx, 150, 412, 88, 24, '#544d46');
+    for (let wx = 156; wx < 232; wx += 14) {
+      px(ctx, wx, 416, 6, 16, '#d9a441'); // gilded bronze weepers
+    }
+    px(ctx, 154, 398, 80, 8, '#f2c85b');  // gilded bronze knight effigy atop tomb!
+    // Hanging Medieval Bell-Rope (x=306)
+    px(ctx, 306, 194, 4, 224, '#d4bc8b');
+    px(ctx, 303, 404, 10, 14, '#a82234'); // crimson wool sally grip!
     return;
   }
 

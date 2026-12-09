@@ -236,11 +236,29 @@ export const HISTORY_CARDS: HistoryCard[] = [
     roomId: 'kingmaker_vault',
   },
   {
+    id: 'hist_st_marys',
+    title: 'Collegiate Church of St Mary, Warwick',
+    year: 'Founded 1123',
+    fact: 'Founded by Roger de Beaumont in 1123, St Mary’s has towered over Warwick for centuries! In 1572 its medieval nave, Norman crypt, and soaring spire welcomed Earl Ambrose Dudley, Earl Robert Dudley, and royal visitors from Warwick Castle.',
+    x: 3220,
+    y: 370,
+    roomId: 'st_marys',
+  },
+  {
+    id: 'hist_beauchamp_chapel',
+    title: 'The Beauchamp Chapel',
+    year: 'Completed 1464',
+    fact: 'Built onto St Mary’s Church to house the gilded bronze effigy tomb of Richard Beauchamp, 13th Earl of Warwick, the Beauchamp Chapel is one of England’s greatest masterpieces of medieval stained glass and stone carving — and later became the resting place of Earls Ambrose & Robert Dudley too!',
+    x: 3440,
+    y: 340,
+    roomId: 'st_marys',
+  },
+  {
     id: 'hist_kenilworth_1572',
     title: 'Kenilworth Castle & The Great Mere',
     year: 'August 1572',
     fact: 'Five miles north of Warwick Castle, Earl Robert Dudley (Earl of Leicester) transformed red-sandstone Kenilworth Castle with a grand Gatehouse and a shimmering artificial lake called the Great Mere to welcome Queen Elizabeth I in August 1572!',
-    x: 3454,
+    x: 3934,
     y: 352,
     roomId: 'kenilworth',
   },
@@ -659,6 +677,7 @@ export function createInitialFlags(): GameFlags {
     foundMillStash: false,
     signedKenilworthBook: false,
     visitedLeycester: false,
+    rangStMarysBells: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -2092,6 +2111,18 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
           ? 'Hail, Honorary Brother Pip! Wear our Silver Bear & Ragged Staff badge with pride — the West Gate, St James’s Chapel, and our timber courtyard always welcome a friend of Warwick!'
           : 'Welcome beneath Warwick’s ancient West Gate and St James’s Chapel, young Pip! Last year in 1571, Earl Robert Dudley founded Lord Leycester Hospital right here as a home for veteran soldiers. Step through the carved oak archway beside me into our timber Courtyard to inspect the 1571 Brethren Charter!',
         choices: [{ label: 'What a magnificent Tudor guildhall! 🏛️' }],
+      };
+    }
+
+    case 'dean': {
+      return {
+        speaker: 'Dean Thomas',
+        role: "Dean of St Mary's & Beauchamp Chapel",
+        sprite: 'dean',
+        text: flags.rangStMarysBells
+          ? 'What a joyous peal of Warwick’s medieval bells, young Pip! The whole town — from the Castle Keep to Lord Leycester Hospital — heard your salute to Queen Elizabeth I!'
+          : 'Peace be with you, young Pip! Welcome to the Collegiate Church of St Mary, founded in 1123 — four hundred years before Queen Elizabeth’s visit! Step inside our carved South Porch to admire Richard Beauchamp’s gilded tomb in the 1464 Beauchamp Chapel and pull the bell-rope to ring a celebratory peal!',
+        choices: [{ label: "I'll step inside St Mary's & Beauchamp Chapel! ⛪" }],
       };
     }
 

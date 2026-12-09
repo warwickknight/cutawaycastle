@@ -1,7 +1,7 @@
 import { Hotspot, InteriorId, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
 export const WORLD_MIN_X = -2060;
-export const WORLD_WIDTH = 3620;
+export const WORLD_WIDTH = 4100;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -416,25 +416,43 @@ export const ROOMS: RoomDef[] = [
       { kind: 'armour_stand', x: 696, y: 524 },
     ],
   },
-  // ---- Grand Finale: Kenilworth Causeway & Red-Sandstone Gatehouse (East of Guy's Cliffe!) ----
+  // ---- Collegiate Church of St Mary & Beauchamp Chapel (East of Lord Leycester Hospital!) ----
+  {
+    id: 'st_marys',
+    name: "Collegiate Church of St Mary",
+    subtitle: 'Medieval Spire (1123) & Beauchamp Chapel (1464)',
+    bounds: { x: 3080, y: 112, w: 480, h: 328 },
+    wallColor: '#3d3832',
+    wallAccent: '#524b42',
+    floorColor: '#5c554c',
+    ambientLight: 'rgba(255, 225, 165, 0.08)',
+    torches: [
+      { x: 3238, y: 394 },
+      { x: 3440, y: 394 },
+    ],
+    decor: [
+      { kind: 'st_marys_church', x: 3098, y: 120, w: 444, h: 320 },
+    ],
+  },
+  // ---- Grand Finale: Kenilworth Causeway & Red-Sandstone Gatehouse (East of St Mary's!) ----
   {
     id: 'kenilworth',
     name: 'Kenilworth Causeway & Gatehouse',
     subtitle: 'The Great Mere Lake & Earl of Leicester’s Towers',
-    bounds: { x: 3080, y: 180, w: 520, h: 260 },
+    bounds: { x: 3560, y: 180, w: 520, h: 260 },
     wallColor: '#4f2a2a',
     wallAccent: '#693838',
     floorColor: '#5c4b42',
     ambientLight: 'rgba(255, 220, 150, 0.09)',
     torches: [
-      { x: 3424, y: 396 },
-      { x: 3538, y: 396 },
+      { x: 3904, y: 396 },
+      { x: 4018, y: 396 },
     ],
     decor: [
-      { kind: 'kenilworth_causeway', x: 3090, y: 396, w: 280, h: 44 },
-      { kind: 'kenilworth_gatehouse', x: 3392, y: 210, w: 196, h: 230 },
-      { kind: 'banner', x: 3440, y: 274, color: '#a82234' },
-      { kind: 'banner', x: 3526, y: 274, color: '#2b4d82' },
+      { kind: 'kenilworth_causeway', x: 3570, y: 396, w: 280, h: 44 },
+      { kind: 'kenilworth_gatehouse', x: 3872, y: 210, w: 196, h: 230 },
+      { kind: 'banner', x: 3920, y: 274, color: '#a82234' },
+      { kind: 'banner', x: 4006, y: 274, color: '#2b4d82' },
     ],
   },
 ];
@@ -451,10 +469,10 @@ export const PLATFORMS: Platform[] = [
   { x: -2050, y: 440, w: 2142, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
-  // Avon Willow Island -> Stone Bridge -> Warwick Market -> Guy's Cliffe -> Kenilworth Causeway ground slab
-  { x: 1800, y: 440, w: 1804, h: 12, style: 'stone' },
+  // Avon Willow Island -> Stone Bridge -> Warwick Market -> Lord Leycester -> St Mary's -> Kenilworth ground slab
+  { x: 1800, y: 440, w: 2284, h: 12, style: 'stone' },
   // Sabotaged Kenilworth Drawbridge barrier (blocks Gatehouse side until Slingshot drops the chain!)
-  { x: 3318, y: 382, w: 14, h: 58, style: 'secret_door', solidFlag: 'droppedKenilworthBridge' },
+  { x: 3798, y: 382, w: 14, h: 58, style: 'secret_door', solidFlag: 'droppedKenilworthBridge' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -601,9 +619,13 @@ export const PLATFORMS: Platform[] = [
   { x: 2844, y: 352, w: 108, h: 6, oneWay: true, style: 'wood' },
   { x: 2964, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
 
+  // St Mary's Church stone buttress ledges & Beauchamp Chapel parapet
+  { x: 3188, y: 386, w: 66, h: 6, oneWay: true, style: 'stone' },
+  { x: 3376, y: 356, w: 124, h: 6, oneWay: true, style: 'stone' },
+
   // Kenilworth Causeway lookout platform & Gatehouse rampart
-  { x: 3168, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
-  { x: 3424, y: 368, w: 124, h: 6, oneWay: true, style: 'stone' },
+  { x: 3648, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
+  { x: 3904, y: 368, w: 124, h: 6, oneWay: true, style: 'stone' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -1065,13 +1087,24 @@ export const INITIAL_NPCS: NPC[] = [
     facing: -1,
     roomId: 'leycester_hospital',
   },
+  // ---- Collegiate Church of St Mary NPC ----
+  {
+    id: 'dean',
+    name: 'Dean Thomas',
+    role: "Dean of St Mary's & Beauchamp Chapel",
+    sprite: 'dean',
+    x: 3222,
+    y: 440,
+    facing: 1,
+    roomId: 'st_marys',
+  },
   // ---- Grand Finale: Kenilworth Causeway & Gatehouse NPCs ----
   {
     id: 'kenilworth_guard',
     name: 'Captain Hugh',
     role: 'Kenilworth Causeway Watch',
     sprite: 'barnaby',
-    x: 3142,
+    x: 3622,
     y: 440,
     facing: -1,
     roomId: 'kenilworth',
@@ -1081,7 +1114,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Earl Robert Dudley',
     role: 'Earl of Leicester · Kenilworth 1572',
     sprite: 'earl',
-    x: 3466,
+    x: 3946,
     y: 440,
     facing: -1,
     roomId: 'kenilworth',
@@ -1692,9 +1725,21 @@ export const HOTSPOTS: Hotspot[] = [
     hiddenUntilFlag: 'isMorning',
   },
   {
+    id: 'enter_st_marys',
+    label: "Enter St Mary's & Beauchamp Chapel ⛪",
+    x: 3266,
+    y: 396,
+    w: 38,
+    h: 44,
+    roomId: 'st_marys',
+    kind: 'lever',
+    icon: '⛪',
+    hiddenUntilFlag: 'isMorning',
+  },
+  {
     id: 'enter_kenilworth_hall',
     label: 'Enter Kenilworth Castle Hall 🏰',
-    x: 3470,
+    x: 3950,
     y: 396,
     w: 40,
     h: 44,
@@ -1810,7 +1855,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'kenilworth_lookout',
     label: 'Causeway Spyglass Lookout',
-    x: 3190,
+    x: 3670,
     y: 368,
     w: 24,
     h: 28,
@@ -1823,7 +1868,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'kenilworth_signal',
     label: "Aurora's Royal Signal Post",
-    x: 3366,
+    x: 3846,
     y: 400,
     w: 24,
     h: 40,
@@ -2086,7 +2131,7 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
   kenilworth_hall: {
     id: 'kenilworth_hall',
     name: 'Inside Kenilworth Castle Great Hall',
-    returnX: 3482,
+    returnX: 3962,
     returnY: 418,
     mood: 'court',
     platforms: [
@@ -2161,6 +2206,44 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
       },
     ],
   },
+  st_marys_chapel: {
+    id: 'st_marys_chapel',
+    name: "Inside St Mary's & The Beauchamp Chapel",
+    returnX: 3274,
+    returnY: 418,
+    mood: 'court',
+    platforms: [
+      { x: 0, y: 440, w: 380, h: 18, style: 'stone' },
+      { x: 0, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 364, y: 180, w: 16, h: 278, style: 'stone' },
+      { x: 0, y: 180, w: 380, h: 14, style: 'stone' },
+      { x: 146, y: 406, w: 96, h: 6, oneWay: true, style: 'stone' },
+    ],
+    hotspots: [
+      {
+        id: 'exit_interior',
+        label: "Exit to St Mary's Churchyard ☀️",
+        x: 24,
+        y: 396,
+        w: 32,
+        h: 44,
+        roomId: 'st_marys',
+        kind: 'lever',
+        icon: '🚪',
+      },
+      {
+        id: 'st_marys_bells',
+        label: "Ring St Mary's Medieval Bell-Rope 🔔",
+        x: 296,
+        y: 396,
+        w: 26,
+        h: 44,
+        roomId: 'st_marys',
+        kind: 'bell',
+        icon: '🔔',
+      },
+    ],
+  },
 };
 
 export const SILVER_GROATS: SilverGroat[] = [
@@ -2190,8 +2273,10 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
   { id: 'groat_vault_1', x: 498, y: 512, roomId: 'kingmaker_vault' },
   { id: 'groat_vault_2', x: 672, y: 512, roomId: 'kingmaker_vault' },
-  { id: 'groat_kenilworth_1', x: 3256, y: 404, roomId: 'kenilworth' },
-  { id: 'groat_kenilworth_2', x: 3482, y: 352, roomId: 'kenilworth' },
+  { id: 'groat_stmarys_1', x: 3212, y: 370, roomId: 'st_marys' },
+  { id: 'groat_stmarys_2', x: 3432, y: 340, roomId: 'st_marys' },
+  { id: 'groat_kenilworth_1', x: 3736, y: 404, roomId: 'kenilworth' },
+  { id: 'groat_kenilworth_2', x: 3962, y: 352, roomId: 'kenilworth' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
@@ -2253,7 +2338,7 @@ export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
   {
     id: 'target_kenilworth_chain',
     label: 'Kenilworth Drawbridge Chain',
-    x: 3314,
+    x: 3794,
     y: 316,
     w: 20,
     h: 20,

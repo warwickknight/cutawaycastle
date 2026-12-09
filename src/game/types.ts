@@ -1,6 +1,12 @@
 export type PipOutfit = 'default' | 'masquerade' | 'ranger' | 'knight';
 
-export type InteriorId = 'guys_cave' | 'mill_house' | 'farm_barn' | 'kenilworth_hall' | 'leycester_courtyard';
+export type InteriorId =
+  | 'guys_cave'
+  | 'mill_house'
+  | 'farm_barn'
+  | 'kenilworth_hall'
+  | 'leycester_courtyard'
+  | 'st_marys_chapel';
 
 export type RoomId =
   | 'battlements'
@@ -24,6 +30,7 @@ export type RoomId =
   | 'market'
   | 'guys_cliffe'
   | 'leycester_hospital'
+  | 'st_marys'
   | 'forecourt'
   | 'kingmaker_vault'
   | 'kenilworth';
@@ -135,7 +142,8 @@ export interface RoomDef {
       | 'kenilworth_causeway'
       | 'kenilworth_gatehouse'
       | 'leycester_westgate'
-      | 'leycester_hospital';
+      | 'leycester_hospital'
+      | 'st_marys_church';
     x: number;
     y: number;
     w?: number;
@@ -188,7 +196,8 @@ export type SpriteId =
   | 'pony'
   | 'actor'
   | 'young_will'
-  | 'brethren';
+  | 'brethren'
+  | 'dean';
 
 export interface NPC {
   id: string;
@@ -438,6 +447,7 @@ export interface GameFlags {
   foundMillStash: boolean;
   signedKenilworthBook: boolean;
   visitedLeycester: boolean;
+  rangStMarysBells: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;
