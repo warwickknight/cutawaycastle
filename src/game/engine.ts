@@ -1600,11 +1600,7 @@ export class GameEngine {
             this.saveGame();
             this.cb.onOpenDawn();
           } else {
-            this.flags.isBallNight = true;
-            sfx.secret();
-            this.syncHud();
-            this.saveGame();
-            ctx.toast('Evening falls over Warwick — the Great Hall chandeliers glow for an encore Ball! 🎭🕯️');
+            ctx.toast('No time for napping, Royal Page Pip — the Day 3 sun is shining over Warwick! ☀️👑');
           }
         } else if (this.flags.isBallNight) {
           ctx.toast('The Masquerade Ball is in full swing! Finish the Royal Pavane & unmask the saboteur first! 🎭');

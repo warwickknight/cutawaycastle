@@ -1169,7 +1169,7 @@ const engine = new GameEngine(canvas, {
       dawnTitle.textContent = 'MORNING AFTER THE BALL';
       dawnSubtitle.textContent = 'Day 3 · August 14, 1572';
       dawnBlurb.textContent =
-        'Pip wakes as the newly honoured Royal Page of Warwick! Sunlight sparkles across the Castle Grounds, Warwick Market Square, and the Forest of Arden. Explore freely, hunt with Aurora, or rest in your bed again anytime to return to the candlelit Masquerade Ball!';
+        'Pip wakes as the newly honoured Royal Page of Warwick! Sunlight sparkles across the Castle Grounds, Warwick Market Square, and the Forest of Arden. Explore freely, trade at the Market, hunt with Aurora, and collect all 16 History Scrolls!';
       btnWakeUp.textContent = 'Step Out Into Day 3 Morning ☀️';
     } else {
       dawnTitle.textContent = 'DAWN OVER WARWICK';
