@@ -585,8 +585,7 @@ export class GameEngine {
     if (room.name !== this.currentRoomName) {
       this.currentRoomName = room.name;
       this.cb.onRoomChange(room.name);
-      const isDark = room.id === 'undercroft' || room.id === 'dungeon' || room.id === 'priest_hole';
-      sfx.setMood(isDark ? 'dungeon' : 'court');
+      this.updateMusicMood(room.id);
       this.saveGame();
     }
 
@@ -2049,6 +2048,7 @@ export class GameEngine {
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.onStairs = false;
+    sfx.setMood('ball');
     sfx.fanfare();
     this.spawnFireworkBurst();
     this.cb.onToast('Candlelight fills the Great Hall — Queen Elizabeth I’s Masquerade Ball has begun! 🎭🕯️');
@@ -2287,6 +2287,33 @@ export class GameEngine {
     this.cb.onHistoryChange(HISTORY_CARDS.filter((c) => this.collectedHistoryIds.has(c.id)));
     this.cb.onGroatsChange(this.groats);
     this.cb.onGearChange(this.flags.hasSlingshot);
+  }
+
+  private updateMusicMood(roomId: RoomId): void {
+    if (this.flags.isBallNight && roomId === 'great_hall') {
+      sfx.setMood('ball');
+    } else if (roomId === 'market') {
+      sfx.setMood('market');
+    } else if (
+      roomId === 'undercroft' ||
+      roomId === 'dungeon' ||
+      roomId === 'priest_hole' ||
+      roomId === 'guys_cliffe'
+    ) {
+      sfx.setMood('dungeon');
+    } else if (
+      roomId === 'bailey' ||
+      roomId === 'mill' ||
+      roomId === 'west_grounds' ||
+      roomId === 'hill_fort' ||
+      roomId === 'farm' ||
+      roomId === 'woods' ||
+      roomId === 'island'
+    ) {
+      sfx.setMood('grounds');
+    } else {
+      sfx.setMood('court');
+    }
   }
 
   private render(): void {

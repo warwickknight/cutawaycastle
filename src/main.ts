@@ -3,7 +3,8 @@ import './style.css';
 import { sfx } from './game/audio';
 import { GameEngine } from './game/engine';
 import { drawPortrait } from './game/sprites';
-import { CIPHER_SYMBOLS, HISTORY_CARDS } from './game/story';
+import { CIPHER_SYMBOLS, getCurrentObjective, HISTORY_CARDS } from './game/story';
+import { ROOMS, SILVER_GROATS } from './game/world';
 import { Clue, DialogueNode, HistoryCard, InventoryItem, PipOutfit } from './game/types';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -107,9 +108,11 @@ const journalClose = document.getElementById('journal-close')!;
 const bagList = document.getElementById('bag-list')!;
 const journalList = document.getElementById('journal-list')!;
 const historyList = document.getElementById('history-list')!;
+const trophiesList = document.getElementById('trophies-list')!;
 const tabBag = document.getElementById('tab-bag')!;
 const tabClues = document.getElementById('tab-clues')!;
 const tabHistory = document.getElementById('tab-history')!;
+const tabTrophies = document.getElementById('tab-trophies')!;
 const historyCountEl = document.getElementById('history-count')!;
 
 const victoryOverlay = document.getElementById('victory-overlay')!;
@@ -1681,18 +1684,63 @@ versionTagBtn.addEventListener('click', () => {
   void hardRefreshLatest();
 });
 
-function showJournalTab(tab: 'bag' | 'clues' | 'history'): void {
+function renderTrophies(): void {
+  const f = engine.flags;
+  const medals: Array<{ done: boolean; icon: string; title: string; detail: string }> = [
+    { done: f.act1Complete, icon: '💍', title: 'Royal Signet Recovered', detail: 'Solved the Great Hall & Priest-Hole mystery' },
+    { done: f.litBeacon, icon: '🔥', title: 'Shadow of Kenilworth Unmasked', detail: 'Freed Tom & lit the Barbican Signal Beacon' },
+    { done: f.day2Complete, icon: '👑', title: 'Royal Arrival of 1572', detail: 'Mended the Outer Gate & welcomed Queen Elizabeth I' },
+    { done: f.ballFinaleComplete, icon: '🎭', title: 'Hero of the Masquerade Ball', detail: 'Supplied the Ball, danced the Pavane & caught the Violet Envoy' },
+    { done: f.launchedRiverPageant, icon: '🐉', title: 'River Avon Dragon Pageant', detail: 'Rigged & launched the 1572 Floating Dragon Barge' },
+    { done: f.day3Complete, icon: '💎', title: 'Royal Progress Keepsake', detail: 'Earned Queen Elizabeth I’s Day 3 farewell honour' },
+    { done: f.foundGuysShield, icon: '🛡️', title: "Relic of Guy's Cliffe", detail: "Solved Brother Cedric's riddle & lit the sandstone caves" },
+  ];
+  const earned = medals.filter((m) => m.done).length;
+
+  trophiesList.innerHTML = `
+    <div class="trophy-summary">
+      <div class="trophy-mission"><strong>Current Quest:</strong> ${getCurrentObjective(f)}</div>
+      <div class="trophy-grid">
+        <div class="trophy-stat">🏛️ Scrolls<br/><strong>${engine.collectedHistoryIds.size}/${HISTORY_CARDS.length}</strong></div>
+        <div class="trophy-stat">🪙 Groats<br/><strong>${engine.collectedGroatIds.size}/${SILVER_GROATS.length}</strong></div>
+        <div class="trophy-stat">🗺️ Areas<br/><strong>${engine.discoveredRooms.size}/${ROOMS.length}</strong></div>
+        <div class="trophy-stat">🏆 Medals<br/><strong>${earned}/${medals.length}</strong></div>
+      </div>
+      <div class="trophy-grid">
+        <div class="trophy-stat">🏹 Archery<br/><strong>${f.archeryBestScore}/30</strong></div>
+        <div class="trophy-stat">🦅 Falcon<br/><strong>${f.falconBestScore}/5</strong></div>
+        <div class="trophy-stat">💃 Pavane<br/><strong>${f.danceBestScore}/10</strong></div>
+        <div class="trophy-stat">🐴 Tilting<br/><strong>${f.tiltingBestScore}/6</strong></div>
+      </div>
+    </div>
+    ${medals
+      .map(
+        (m) => `
+      <div class="journal-entry${m.done ? '' : ' locked-trophy'}">
+        <div class="journal-entry-title">${m.done ? '✅' : '🔒'} ${m.icon} ${m.title}</div>
+        <div class="journal-entry-text">${m.detail}</div>
+      </div>`
+      )
+      .join('')}
+  `;
+}
+
+function showJournalTab(tab: 'bag' | 'clues' | 'history' | 'trophies'): void {
   tabBag.classList.toggle('active', tab === 'bag');
   tabClues.classList.toggle('active', tab === 'clues');
   tabHistory.classList.toggle('active', tab === 'history');
+  tabTrophies.classList.toggle('active', tab === 'trophies');
   bagList.classList.toggle('hidden', tab !== 'bag');
   journalList.classList.toggle('hidden', tab !== 'clues');
   historyList.classList.toggle('hidden', tab !== 'history');
+  trophiesList.classList.toggle('hidden', tab !== 'trophies');
+  if (tab === 'trophies') renderTrophies();
 }
 
 tabBag.addEventListener('click', () => showJournalTab('bag'));
 tabClues.addEventListener('click', () => showJournalTab('clues'));
 tabHistory.addEventListener('click', () => showJournalTab('history'));
+tabTrophies.addEventListener('click', () => showJournalTab('trophies'));
 
 btnBag.addEventListener('click', () => {
   sfx.unlock();

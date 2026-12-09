@@ -1059,3 +1059,42 @@ body {
   color: #18101a;
   border-color: #fff2b2;
 }
+
+.trophy-summary {
+  background: rgba(24, 15, 28, 0.9);
+  border: 2px solid var(--panel-border);
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+.trophy-mission {
+  font-size: 17px;
+  color: var(--gold);
+  margin-bottom: 8px;
+  line-height: 1.25;
+}
+
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.trophy-stat {
+  background: #2b1d28;
+  border: 1px solid var(--panel-border);
+  padding: 5px 4px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.trophy-stat strong {
+  color: var(--gold);
+  font-size: 16px;
+}
+
+.locked-trophy {
+  opacity: 0.55;
+}
