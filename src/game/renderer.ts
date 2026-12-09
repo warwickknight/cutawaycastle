@@ -1783,6 +1783,38 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       const pulse = 0.25 + Math.sin(time * 5) * 0.12;
       ctx.fillStyle = `rgba(245, 200, 81, ${pulse})`;
       ctx.fillRect(h.x, h.y + 18, h.w, 6);
+    } else if (h.id === 'prop_dun_cow') {
+      // Paper-mâché Giant Dun Cow theatre mask!
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.25)';
+      ctx.beginPath();
+      ctx.arc(h.x + 9, h.y + 8 + bob, 12, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 2, h.y + 3 + bob, 14, 11, '#1a1118');
+      px(ctx, h.x + 3, h.y + 4 + bob, 12, 9, '#9e7a56');
+      px(ctx, h.x, h.y + 1 + bob, 4, 4, '#f5ebd6'); // curved horn L
+      px(ctx, h.x + 14, h.y + 1 + bob, 4, 4, '#f5ebd6'); // curved horn R
+      px(ctx, h.x + 5, h.y + 7 + bob, 2, 2, '#18101a');
+      px(ctx, h.x + 11, h.y + 7 + bob, 2, 2, '#18101a');
+    } else if (h.id === 'prop_script') {
+      // Rolled Travelling Players Prompt Script with crimson ribbon!
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.25)';
+      ctx.beginPath();
+      ctx.arc(h.x + 8, h.y + 8 + bob, 11, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 2, h.y + 2 + bob, 12, 12, '#1a1118');
+      px(ctx, h.x + 3, h.y + 3 + bob, 10, 10, '#f5ebd6');
+      px(ctx, h.x + 3, h.y + 7 + bob, 10, 2, '#a82234');
+    } else if (h.id === 'prop_drum') {
+      // Brass-rimmed Stage Thunder-Drum!
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.25)';
+      ctx.beginPath();
+      ctx.arc(h.x + 9, h.y + 8 + bob, 12, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 1, h.y + 3 + bob, 16, 12, '#1a1118');
+      px(ctx, h.x + 2, h.y + 4 + bob, 14, 10, '#a82234');
+      px(ctx, h.x + 2, h.y + 4 + bob, 14, 3, '#f5ebd6'); // drumhead
+      px(ctx, h.x + 4, h.y + 7 + bob, 2, 6, '#f2c85b');
+      px(ctx, h.x + 12, h.y + 7 + bob, 2, 6, '#f2c85b');
     }
   }
 }
@@ -2317,6 +2349,22 @@ function drawForecourtScene(
   }
   px(ctx, 372, 422, 92, 3, '#8a5934');
   px(ctx, 372, 431, 92, 3, '#8a5934');
+
+  // 3b. Travelling Players Wooden Pageant Stage Wagon (between Stables & Gatehouse, x=410..502)
+  px(ctx, 412, 392, 86, 48, '#5c3920');
+  px(ctx, 416, 396, 78, 34, '#241422'); // dark stage recess
+  // Crimson velvet stage curtains pulled to the sides!
+  px(ctx, 416, 396, 12, 34, '#a82234');
+  px(ctx, 482, 396, 12, 34, '#a82234');
+  px(ctx, 416, 396, 78, 7, '#a82234');
+  px(ctx, 416, 402, 78, 2, '#f2c85b'); // gold stage valance
+  // Painted starry backdrop inside the wagon
+  px(ctx, 434, 406, 42, 22, '#28365e');
+  px(ctx, 444, 411, 2, 2, '#ffdf73');
+  px(ctx, 464, 414, 2, 2, '#ffdf73');
+  // Stage wooden apron & painted comedy/tragedy crest
+  px(ctx, 408, 430, 94, 10, '#7a4b29');
+  px(ctx, 448, 386, 14, 7, '#f2c85b');
 
   // 4. Grand Jousting Arena & Spectator Pavilions (Center-East, x=596..1026)
   px(ctx, 606, 376, 288, 64, '#5c3920');

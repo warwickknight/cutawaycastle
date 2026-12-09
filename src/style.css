@@ -353,6 +353,7 @@ body {
 #dance-overlay,
 #tilting-overlay,
 #joust-overlay,
+#stage-overlay,
 #settings-overlay,
 #falcon-overlay,
 #journal-overlay,
@@ -1142,4 +1143,39 @@ body {
   width: 100%;
   text-align: left;
   padding: 10px 12px;
+}
+
+.stage-timer-wrap {
+  width: 100%;
+  height: 10px;
+  background: #1a1118;
+  border: 2px solid var(--panel-border);
+  margin: 6px 0 10px;
+  overflow: hidden;
+}
+
+.stage-timer-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.08s linear;
+}
+
+.stage-line-box {
+  background: #241422;
+  border: 2px solid var(--gold);
+  padding: 12px 10px;
+  text-align: center;
+  font-size: 21px;
+  color: #fff6dc;
+  line-height: 1.25;
+  margin-bottom: 8px;
+  min-height: 66px;
+}
+
+.stage-cue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
 }

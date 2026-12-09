@@ -86,6 +86,7 @@ export interface EngineCallbacks {
   onOpenDance: () => void;
   onOpenTilting: () => void;
   onOpenJoust: () => void;
+  onOpenStage: () => void;
   onOpenFalconTraining: () => void;
   onPonyStateChange: (canRide: boolean, riding: boolean) => void;
   onOpenDawn: () => void;
@@ -1539,6 +1540,9 @@ export class GameEngine {
       openJoust: () => {
         this.cb.onOpenJoust();
       },
+      openStage: () => {
+        this.cb.onOpenStage();
+      },
       startBallNight: () => {
         this.startBallNight();
       },
@@ -2047,6 +2051,33 @@ export class GameEngine {
         break;
       }
 
+      case 'prop_dun_cow': {
+        this.flags.foundPropDunCow = true;
+        ctx.addItem(ITEMS.prop_dun_cow);
+        sfx.pickup();
+        ctx.toast('Found the Paper-Mâché Dun Cow Mask! Bring it to Master Kempe on the Forecourt! 🐄');
+        this.saveGame();
+        break;
+      }
+
+      case 'prop_script': {
+        this.flags.foundPropScript = true;
+        ctx.addItem(ITEMS.prop_script);
+        sfx.pickup();
+        ctx.toast('Found the Travelling Players Script! Bring it to Master Kempe on the Forecourt! 📜');
+        this.saveGame();
+        break;
+      }
+
+      case 'prop_drum': {
+        this.flags.foundPropDrum = true;
+        ctx.addItem(ITEMS.prop_drum);
+        sfx.pickup();
+        ctx.toast('Found the Stage Thunder-Drum! Bring it to Master Kempe on the Forecourt! 🥁');
+        this.saveGame();
+        break;
+      }
+
       case 'joust_arena': {
         if (!this.flags.hasPony) {
           sfx.error();
@@ -2132,6 +2163,37 @@ export class GameEngine {
     } else if (won) {
       sfx.fanfare();
       ctx.toast(`Glorious Joust! Score: ${score}/9 (Best: ${this.flags.joustBestScore}/9) ⚔️🐴`);
+    }
+    this.syncHud();
+    this.saveGame();
+    return won;
+  }
+
+  public completeStageRound(score: number): boolean {
+    const ctx = this.makeStoryContext();
+    if (score > this.flags.stageBestScore) {
+      this.flags.stageBestScore = score;
+    }
+    const won = score >= 5;
+    if (won && !this.flags.wonStagePlay) {
+      this.flags.wonStagePlay = true;
+      this.groats += 5;
+      this.cb.onGroatsChange(this.groats);
+      ctx.removeItem('prop_dun_cow');
+      ctx.removeItem('prop_script');
+      ctx.removeItem('prop_drum');
+      ctx.addItem(ITEMS.wills_quill);
+      ctx.addClue({
+        id: 'clue_stage_play',
+        title: 'Standing Ovation & Young Will’s Quill',
+        text: `You ran the backstage cue board (${score}/6) for Master Kempe’s play "The Legend of Guy of Warwick"! Young Will of Stratford gifted you his lucky goose-feather quill (+5 Silver Groats)!`,
+      });
+      sfx.fanfare();
+      this.spawnFireworkBurst();
+      ctx.toast(`STANDING OVATION (${score}/6)! Young Will gifts you his Lucky Quill (+5 🪙)! 🎭🪶`);
+    } else if (won) {
+      sfx.fanfare();
+      ctx.toast(`Encore Ovation! Score: ${score}/6 (Best: ${this.flags.stageBestScore}/6) 🎭`);
     }
     this.syncHud();
     this.saveGame();

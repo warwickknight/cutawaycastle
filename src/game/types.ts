@@ -176,7 +176,9 @@ export type SpriteId =
   | 'knight'
   | 'hermit'
   | 'stablemaster'
-  | 'pony';
+  | 'pony'
+  | 'actor'
+  | 'young_will';
 
 export interface NPC {
   id: string;
@@ -411,6 +413,11 @@ export interface GameFlags {
   hasPony: boolean;
   wonGrandJoust: boolean;
   joustBestScore: number;
+  foundPropDunCow: boolean;
+  foundPropScript: boolean;
+  foundPropDrum: boolean;
+  wonStagePlay: boolean;
+  stageBestScore: number;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

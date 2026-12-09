@@ -258,6 +258,12 @@ export function drawCharacter(
     case 'stablemaster':
       drawStablemaster(ctx, bob);
       break;
+    case 'actor':
+      drawActor(ctx, bob);
+      break;
+    case 'young_will':
+      drawYoungWill(ctx, bob);
+      break;
   }
 
   ctx.restore();
@@ -1402,6 +1408,51 @@ function drawPony(ctx: CanvasRenderingContext2D, time: number, moving: boolean):
   px(ctx, 21, -39 + bob, 3, 4, '#f5ebd6'); // cute white blaze on nose
   px(ctx, 18, -38 + bob, 2, 2, '#18101a'); // eye
   px(ctx, 14, -43 + bob, 3, 4, '#7a4222'); // perky ear
+}
+
+function drawActor(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Flamboyant Elizabethan player's hose & buckled shoes
+  px(ctx, -6, -12, 5, 12, OUT);
+  px(ctx, -5, -11, 3, 10, '#8c2240');
+  px(ctx, 2, -12, 5, 12, OUT);
+  px(ctx, 3, -11, 3, 10, '#2b4d82');
+  // Theatrical purple & gold doublet + white ruff
+  px(ctx, -11, -32 + bob, 22, 21, OUT);
+  px(ctx, -10, -31 + bob, 20, 19, '#612b78');
+  px(ctx, -4, -31 + bob, 8, 19, '#f2c85b');
+  px(ctx, -8, -34 + bob, 16, 4, '#ffffff');
+  // Dramatic theatre mask held in hand
+  px(ctx, 10, -24 + bob, 6, 7, '#f5ebd6');
+  px(ctx, 11, -22 + bob, 1.5, 1.5, '#18101a');
+  px(ctx, 14, -22 + bob, 1.5, 1.5, '#18101a');
+  // Head & grand feathered cap
+  px(ctx, -6, -45 + bob, 12, 11, OUT);
+  px(ctx, -5, -44 + bob, 10, 9, '#f0c4a0');
+  px(ctx, 2, -41 + bob, 2, 2, '#1c121c');
+  px(ctx, -9, -49 + bob, 18, 5, OUT);
+  px(ctx, -8, -48 + bob, 16, 3, '#a82234');
+  px(ctx, -11, -55 + bob, 5, 7, '#fff2b2');
+}
+
+function drawYoungWill(ctx: CanvasRenderingContext2D, bob: number): void {
+  // Young 8-year-old boy (slightly shorter than adults, like Pip!)
+  px(ctx, -5, -10, 4, 10, OUT);
+  px(ctx, -4, -9, 2, 8, '#4a3222');
+  px(ctx, 2, -10, 4, 10, OUT);
+  px(ctx, 3, -9, 2, 8, '#5c3f2b');
+  // Warm Stratford wool doublet & white collar
+  px(ctx, -8, -26 + bob, 16, 17, OUT);
+  px(ctx, -7, -25 + bob, 14, 15, '#3b5978');
+  px(ctx, -4, -25 + bob, 8, 5, '#f2e8cf');
+  // Parchment notebook & white goose-feather quill!
+  px(ctx, 6, -21 + bob, 6, 7, '#f5ebd6');
+  px(ctx, 9, -28 + bob, 2, 9, '#ffffff');
+  // Bright curious face & curly auburn-brown hair
+  px(ctx, -6, -37 + bob, 12, 11, OUT);
+  px(ctx, -5, -36 + bob, 10, 9, '#f4c79e');
+  px(ctx, -6, -39 + bob, 12, 5, '#6e3d20');
+  px(ctx, 2, -33 + bob, 2, 2, '#1c121c');
+  px(ctx, 2, -33 + bob, 1, 1, '#ffffff');
 }
 
 /**

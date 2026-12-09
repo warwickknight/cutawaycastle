@@ -119,6 +119,17 @@ const joustStrikeBtn = document.getElementById('joust-strike')!;
 const joustRetryBtn = document.getElementById('joust-retry')!;
 const joustAimBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.joust-aim-btn'));
 
+const stageOverlay = document.getElementById('stage-overlay')!;
+const stageClose = document.getElementById('stage-close')!;
+const stageSceneEl = document.getElementById('stage-scene')!;
+const stageScoreEl = document.getElementById('stage-score')!;
+const stageBestEl = document.getElementById('stage-best')!;
+const stageTimerBar = document.getElementById('stage-timer-bar')!;
+const stageLineBox = document.getElementById('stage-line-box')!;
+const stageFeedback = document.getElementById('stage-feedback')!;
+const stageRetryBtn = document.getElementById('stage-retry')!;
+const stageCueBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.stage-cue-btn'));
+
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const bagList = document.getElementById('bag-list')!;
@@ -262,6 +273,7 @@ function closeAllModals(): void {
   danceOverlay.classList.add('hidden');
   tiltingOverlay.classList.add('hidden');
   joustOverlay.classList.add('hidden');
+  stageOverlay.classList.add('hidden');
   settingsOverlay.classList.add('hidden');
   falconOverlay.classList.add('hidden');
   stopArcheryLoop();
@@ -269,6 +281,7 @@ function closeAllModals(): void {
   stopDanceLoop();
   stopTiltingLoop();
   stopJoustLoop();
+  stopStageLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
@@ -1182,6 +1195,103 @@ btnRide.addEventListener('pointerdown', (e) => {
   engine.togglePonyRide();
 });
 
+// ---- Travelling Players Backstage Cue Mini-Game ----
+const STAGE_SCENES: Array<{ line: string; cue: 'thunder' | 'cow' | 'fanfare' | 'confetti' }> = [
+  { line: '“Hark! Dark clouds gather — let a mighty STORM roar over Dunsmore Heath!”', cue: 'thunder' },
+  { line: '“Behold! Out from the brambles charges the fearsome GIANT DUN COW!”', cue: 'cow' },
+  { line: '“Sound the ROYAL TRUMPETS — brave Sir Guy of Warwick rides forth!”', cue: 'fanfare' },
+  { line: '“BOOM goes the lightning as Sir Guy leaps onto the mossy boulder!”', cue: 'thunder' },
+  { line: '“The GIANT DUN COW bellows one final time and yields to Sir Guy!”', cue: 'cow' },
+  { line: '“HUZZAH! Shower the stage with GOLDEN CONFETTI for Queen Elizabeth I!”', cue: 'confetti' },
+];
+let stageTimerId = 0;
+let stageIdx = 0;
+let stageScore = 0;
+let stageTimeLeft = 1;
+let stageFinished = false;
+
+function stopStageLoop(): void {
+  if (stageTimerId) {
+    window.clearInterval(stageTimerId);
+    stageTimerId = 0;
+  }
+}
+
+function showCurrentStageScene(): void {
+  if (stageIdx >= STAGE_SCENES.length) {
+    stopStageLoop();
+    stageFinished = true;
+    const won = engine.completeStageRound(stageScore);
+    stageBestEl.textContent = String(engine.flags.stageBestScore);
+    stageLineBox.textContent = won
+      ? '👏 STANDING OVATION! Queen Elizabeth I and Young Will of Stratford cheer wildly!'
+      : 'The curtain falls! Hit 5+ cues to earn a Standing Ovation!';
+    stageFeedback.textContent = `Final Cues Hit: ${stageScore}/6`;
+    stageTimerBar.style.width = '0%';
+    stageRetryBtn.classList.remove('hidden');
+    return;
+  }
+  const s = STAGE_SCENES[stageIdx];
+  stageSceneEl.textContent = `${stageIdx + 1}/6`;
+  stageLineBox.textContent = s.line;
+  stageTimeLeft = 1;
+  stageTimerBar.style.width = '100%';
+}
+
+function triggerStageCue(cue: string): void {
+  if (stageOverlay.classList.contains('hidden') || stageFinished) return;
+  const expected = STAGE_SCENES[stageIdx].cue;
+  if (cue === expected) {
+    stageScore += 1;
+    stageScoreEl.textContent = String(stageScore);
+    stageFeedback.textContent = 'PERFECT CUE! The crowd roars! 🎭✨';
+    if (cue === 'fanfare') sfx.fanfare();
+    else if (cue === 'thunder') sfx.bell();
+    else sfx.pickup();
+  } else {
+    stageFeedback.textContent = 'Oops — wrong backstage cue!';
+    sfx.error();
+  }
+  stageIdx += 1;
+  showCurrentStageScene();
+}
+
+function startStagePlay(): void {
+  stopStageLoop();
+  stageIdx = 0;
+  stageScore = 0;
+  stageFinished = false;
+  stageScoreEl.textContent = '0';
+  stageBestEl.textContent = String(engine.flags.stageBestScore);
+  stageFeedback.textContent = 'Tap the matching cue button before time runs out!';
+  stageRetryBtn.classList.add('hidden');
+  showCurrentStageScene();
+  stageTimerId = window.setInterval(() => {
+    if (stageFinished) return;
+    stageTimeLeft -= 0.025; // ~4 seconds per scene
+    stageTimerBar.style.width = `${Math.max(0, stageTimeLeft * 100)}%`;
+    if (stageTimeLeft <= 0) {
+      stageFeedback.textContent = 'Too slow — missed the cue!';
+      sfx.error();
+      stageIdx += 1;
+      showCurrentStageScene();
+    }
+  }, 100);
+}
+
+function openStageModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  stageOverlay.classList.remove('hidden');
+  startStagePlay();
+}
+
+stageClose.addEventListener('click', closeAllModals);
+stageRetryBtn.addEventListener('click', startStagePlay);
+for (const btn of stageCueBtns) {
+  btn.addEventListener('click', () => triggerStageCue(btn.dataset.cue ?? ''));
+}
+
 // ---- Royal Falcon Training ("Swoop & Lure") Mini-Game ----
 let falconRafId = 0;
 let falconLuresLeft = 5;
@@ -1724,6 +1834,7 @@ const engine = new GameEngine(canvas, {
   onOpenDance: openDanceModal,
   onOpenTilting: openTiltingModal,
   onOpenJoust: openJoustModal,
+  onOpenStage: openStageModal,
   onOpenFalconTraining: openFalconTrainingModal,
   onPonyStateChange: (canRide, riding) => {
     btnRide.classList.toggle('hidden', !canRide);
@@ -1969,6 +2080,7 @@ function renderTrophies(): void {
     { done: f.day3Complete, icon: '💎', title: 'Royal Progress Keepsake', detail: 'Earned Queen Elizabeth I’s Day 3 farewell honour' },
     { done: f.foundGuysShield, icon: '🛡️', title: "Relic of Guy's Cliffe", detail: "Solved Brother Cedric's riddle & lit the sandstone caves" },
     { done: f.wonGrandJoust, icon: '🏆', title: 'Grand Jousting Champion', detail: `Defeated all 3 knights on Bramble (${f.joustBestScore}/9 pts)` },
+    { done: f.wonStagePlay, icon: '🎭', title: "Backstage Master & Will's Quill", detail: `Standing ovation for Master Kempe (${f.stageBestScore}/6 cues)` },
   ];
   const earned = medals.filter((m) => m.done).length;
 

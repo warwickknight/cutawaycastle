@@ -199,6 +199,15 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 388,
     roomId: 'forecourt',
   },
+  {
+    id: 'hist_shakespeare_1572',
+    title: 'Young William Shakespeare & Tudor Players',
+    year: 'Warwickshire · 1572',
+    fact: 'In August 1572, William Shakespeare was an 8-year-old boy living just 8 miles down the River Avon in Stratford-upon-Avon! Travelling players performing on wooden pageant wagons in Warwickshire towns and castles inspired his lifelong love of theatre.',
+    x: 452,
+    y: 374,
+    roomId: 'forecourt',
+  },
 ];
 
 export interface StoryContext {
@@ -215,6 +224,7 @@ export interface StoryContext {
   openDance?: () => void;
   openTilting?: () => void;
   openJoust?: () => void;
+  openStage?: () => void;
   startBallNight?: () => void;
   openFalconTraining?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
@@ -455,6 +465,30 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🏆',
     description: 'Won by defeating all 3 knights in Warwick Castle’s Forecourt Grand Jousting Arena!',
   },
+  prop_dun_cow: {
+    id: 'prop_dun_cow',
+    name: 'Paper-Mâché Dun Cow Mask',
+    icon: '🐄',
+    description: 'Comical painted stage mask for Master Kempe’s play "The Legend of Guy of Warwick"!',
+  },
+  prop_script: {
+    id: 'prop_script',
+    name: 'Travelling Players Script',
+    icon: '📜',
+    description: 'Master Kempe’s prompt script filled with heroic Tudor rhymes and stage cues!',
+  },
+  prop_drum: {
+    id: 'prop_drum',
+    name: 'Stage Thunder-Drum',
+    icon: '🥁',
+    description: 'Booming theatrical drum used to conjure storms over Dunsmore Heath on stage!',
+  },
+  wills_quill: {
+    id: 'wills_quill',
+    name: "Young Will's Goose-Feather Quill",
+    icon: '🪶',
+    description: 'A lucky playwright’s quill gifted by 8-year-old Will of Stratford after your standing-ovation performance!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -556,6 +590,11 @@ export function createInitialFlags(): GameFlags {
     hasPony: false,
     wonGrandJoust: false,
     joustBestScore: 0,
+    foundPropDunCow: false,
+    foundPropScript: false,
+    foundPropDrum: false,
+    wonStagePlay: false,
+    stageBestScore: 0,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -1847,6 +1886,63 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
           },
           { label: "I'll warm up Bramble first!" },
         ],
+      };
+    }
+
+    case 'actor': {
+      const hasAllProps = flags.foundPropDunCow && flags.foundPropScript && flags.foundPropDrum;
+      if (flags.wonStagePlay) {
+        return {
+          speaker: 'Master Kempe',
+          role: 'Lead Travelling Player',
+          sprite: 'actor',
+          text: `Bravo, Stage Master Pip! Our play of Guy of Warwick earned a thunderous standing ovation (Best: ${flags.stageBestScore}/6 cues)! Care to run the backstage cue board for an encore show?`,
+          choices: [
+            {
+              label: 'Run the Backstage Encore! 🎭🥁',
+              action: () => ctx.openStage?.(),
+            },
+            { label: 'Take a bow, Master Kempe!' },
+          ],
+        };
+      }
+      if (hasAllProps) {
+        return {
+          speaker: 'Master Kempe',
+          role: 'Lead Travelling Player',
+          sprite: 'actor',
+          text: 'Huzzah! The Dun Cow Mask, the Prompt Script, AND the Thunder-Drum! Places everyone — Pip, take the backstage cue board and hit 5+ of 6 stage cues so Queen Elizabeth I cheers!',
+          choices: [
+            {
+              label: 'Raise the Curtain & Run Stage Cues! 🎭🥁',
+              action: () => ctx.openStage?.(),
+            },
+            { label: 'One moment to catch my breath!' },
+          ],
+        };
+      }
+      const missing: string[] = [];
+      if (!flags.foundPropDunCow) missing.push('Dun Cow Mask (Tudor Castle Farm barn loft)');
+      if (!flags.foundPropScript) missing.push('Prompt Script (Great Hall gallery beam)');
+      if (!flags.foundPropDrum) missing.push('Thunder-Drum (Tudor Armoury crate ledge)');
+      return {
+        speaker: 'Master Kempe',
+        role: 'Lead Travelling Player',
+        sprite: 'actor',
+        text: `Tragedy, young Pip! Our troupe is set to perform "The Legend of Guy of Warwick" right here on the Forecourt, but 3 stage props went missing! Please fetch: ${missing.join(' · ')}!`,
+        choices: [{ label: "I'll recover the missing stage props! 🎭" }],
+      };
+    }
+
+    case 'young_will': {
+      return {
+        speaker: 'Young Will of Stratford',
+        role: 'Curious 8-Year-Old Playwright',
+        sprite: 'young_will',
+        text: flags.wonStagePlay
+          ? 'That was the grandest play I ever saw, Pip! The thunder-drum, the giant Dun Cow, the royal trumpets — mark my words, one day I’m going to write plays of my own in London! Keep my lucky quill!'
+          : 'Hallo! My father brought me up the River Avon from Stratford to see Queen Elizabeth’s visit and the Travelling Players! Help Master Kempe find his missing props so the show can go on — I’ve got my notebook ready!',
+        choices: [{ label: 'Keep writing, young Will! 🪶📜' }],
       };
     }
 
