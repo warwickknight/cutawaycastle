@@ -848,6 +848,12 @@ export class GameEngine {
     }
 
     for (const crate of this.crates) {
+      // Once a crate's pressure plate is locked in place, let Pip walk right past it!
+      const isLocked = PRESSURE_PLATES.some(
+        (pl) => pl.roomId === crate.roomId && Boolean(this.flags[pl.flag])
+      );
+      if (isLocked) continue;
+
       if (this.aabbOverlap(p.x, p.y, p.w, p.h, crate.x, crate.y, crate.w, crate.h)) {
         if (p.y + p.h > crate.y + 6) {
           const pushSpeed = 62;

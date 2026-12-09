@@ -1707,19 +1707,26 @@ function drawPressurePlatesAndCrates(
     px(ctx, plate.x + 2, py, plate.w - 4, 1.5, pressed ? '#9ff5bc' : '#f5c851');
   }
 
-  // Pushable iron-banded oak crates
+  // Pushable iron-banded oak crates (recede cleanly into the background once locked on their plate!)
   for (const c of crates) {
+    const isLocked = PRESSURE_PLATES.some(
+      (pl) => pl.roomId === c.roomId && Boolean(flags[pl.flag])
+    );
+    ctx.save();
+    if (isLocked) ctx.globalAlpha = 0.72;
     px(ctx, c.x, c.y, c.w, c.h, '#1c1218');
     px(ctx, c.x + 1, c.y + 1, c.w - 2, c.h - 2, '#7d4f2c');
     px(ctx, c.x + 2, c.y + 2, c.w - 4, c.h - 4, '#9c663b');
     // Diagonal wooden cross-brace
     px(ctx, c.x + 3, c.y + c.h / 2 - 1, c.w - 6, 2.5, '#59361c');
     px(ctx, c.x + c.w / 2 - 1, c.y + 3, 2.5, c.h - 6, '#59361c');
-    // Brass corner studs (signals pushability!)
-    px(ctx, c.x + 1, c.y + 1, 3, 3, '#f5c851');
-    px(ctx, c.x + c.w - 4, c.y + 1, 3, 3, '#f5c851');
-    px(ctx, c.x + 1, c.y + c.h - 4, 3, 3, '#f5c851');
-    px(ctx, c.x + c.w - 4, c.y + c.h - 4, 3, 3, '#f5c851');
+    // Corner studs (emerald when locked in place, brass when pushable)
+    const stud = isLocked ? '#4cd97b' : '#f5c851';
+    px(ctx, c.x + 1, c.y + 1, 3, 3, stud);
+    px(ctx, c.x + c.w - 4, c.y + 1, 3, 3, stud);
+    px(ctx, c.x + 1, c.y + c.h - 4, 3, 3, stud);
+    px(ctx, c.x + c.w - 4, c.y + c.h - 4, 3, 3, stud);
+    ctx.restore();
   }
 }
 
