@@ -730,10 +730,11 @@ export class GameEngine {
       }
     }
 
-    // Hard world bounds clamp so Pip can never escape into the river
-    const maxWorldX = this.flags.isMorning ? 1740 - p.w : 1088 - p.w;
-    if (p.x < 92) {
-      p.x = 92;
+    // Hard world bounds clamp so Pip can never escape past the outer grounds or island edges
+    const minWorldX = this.flags.isMorning ? -360 : 92;
+    const maxWorldX = this.flags.isMorning ? 2112 - p.w : 1088 - p.w;
+    if (p.x < minWorldX) {
+      p.x = minWorldX;
       p.vx = 0;
     } else if (p.x > maxWorldX) {
       p.x = maxWorldX;
