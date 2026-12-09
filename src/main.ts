@@ -2081,6 +2081,7 @@ function renderTrophies(): void {
     { done: f.foundGuysShield, icon: '🛡️', title: "Relic of Guy's Cliffe", detail: "Solved Brother Cedric's riddle & lit the sandstone caves" },
     { done: f.wonGrandJoust, icon: '🏆', title: 'Grand Jousting Champion', detail: `Defeated all 3 knights on Bramble (${f.joustBestScore}/9 pts)` },
     { done: f.wonStagePlay, icon: '🎭', title: "Backstage Master & Will's Quill", detail: `Standing ovation for Master Kempe (${f.stageBestScore}/6 cues)` },
+    { done: f.foundKingmakerSeal, icon: '🐻', title: "Keeper of the Kingmaker's Seal", detail: "Unlocked Richard Neville's 1471 Vault beneath Caesar's Tower" },
   ];
   const earned = medals.filter((m) => m.done).length;
 

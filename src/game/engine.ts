@@ -163,6 +163,7 @@ export class GameEngine {
     market: 0,
     guys_cliffe: 0,
     forecourt: 0,
+    kingmaker_vault: 1,
   };
   private cameraX = 560;
   private cameraY = 285;
@@ -287,6 +288,7 @@ export class GameEngine {
       market: 0,
       guys_cliffe: 0,
       forecourt: 0,
+      kingmaker_vault: 1,
     };
     this.cb.onZoomChange(false);
     this.currentRoomName = '';
@@ -348,7 +350,11 @@ export class GameEngine {
       // Rescue Pip if an earlier save got stuck past the castle walls / river or fell off the map!
       const minValidX = this.flags.isMorning ? WORLD_MIN_X + 12 : 92;
       const maxValidX = this.flags.isMorning ? WORLD_WIDTH - 24 - this.player.w : 1086 - this.player.w;
-      const inDungeon = this.player.x >= 90 && this.player.x <= 406 && this.player.y >= 450 && this.player.y <= 548;
+      const inDungeon =
+        this.player.x >= 90 &&
+        this.player.x <= (this.flags.openedVaultWall ? 744 : 406) &&
+        this.player.y >= 450 &&
+        this.player.y <= 548;
       if (
         this.player.x > maxValidX ||
         this.player.x < minValidX ||
@@ -2078,6 +2084,46 @@ export class GameEngine {
         break;
       }
 
+      case 'vault_seal_switch': {
+        if (!this.flags.hasLantern) {
+          sfx.error();
+          ctx.toast('Too dim to read the carved 1471 Bear Crest! Bring a Tudor Brass Lantern from Warwick Market! 🔦');
+        } else {
+          this.flags.openedVaultWall = true;
+          sfx.secret();
+          ctx.addClue({
+            id: 'clue_kingmaker_vault',
+            title: "The Kingmaker's Forgotten Vault",
+            text: 'Your Tudor Brass Lantern revealed Richard Neville’s 1471 Bear & Ragged Staff crest in Caesar’s Tower Dungeon, sliding open a secret underground vault! Shoot the high Brass Vault Bell with your Slingshot to unlock the pedestal.',
+          });
+          ctx.toast('RUMBLE! The 1471 stone wall slides open into the Kingmaker’s Forgotten Vault! 🐻🔦');
+          this.saveGame();
+        }
+        break;
+      }
+
+      case 'kingmaker_seal': {
+        if (!this.flags.hitVaultBell) {
+          sfx.error();
+          ctx.toast('Locked behind golden iron bars! Shoot the Brass Vault Bell high on the ceiling with your Slingshot (F / SLING)! 🎯');
+        } else {
+          this.flags.foundKingmakerSeal = true;
+          this.groats += 6;
+          this.cb.onGroatsChange(this.groats);
+          ctx.addItem(ITEMS.kingmaker_seal);
+          sfx.fanfare();
+          ctx.addClue({
+            id: 'clue_kingmaker_seal',
+            title: "Keeper of the Kingmaker's Seal",
+            text: 'You unlocked the Kingmaker’s Forgotten Vault beneath Caesar’s Tower and recovered Richard Neville’s priceless 1471 Golden Bear Seal (+6 Silver Groats)!',
+          });
+          ctx.toast('Recovered the KINGMAKER’S GOLDEN BEAR SEAL (+6 🪙)! 🐻✨');
+          this.syncHud();
+          this.saveGame();
+        }
+        break;
+      }
+
       case 'joust_arena': {
         if (!this.flags.hasPony) {
           sfx.error();
@@ -2211,6 +2257,10 @@ export class GameEngine {
       sfx.error();
       return false;
     }
+    if (roomId === 'kingmaker_vault' && !this.flags.openedVaultWall) {
+      sfx.error();
+      return false;
+    }
     const isOpenAir = outdoorRooms.includes(roomId);
     if (!isOpenAir && !this.discoveredRooms.has(roomId)) {
       sfx.error();
@@ -2240,6 +2290,7 @@ export class GameEngine {
       market: { x: 2340, y: 418 },
       guys_cliffe: { x: 2720, y: 418 },
       forecourt: { x: 520, y: 418 },
+      kingmaker_vault: { x: 460, y: 534 },
     };
 
     const dest = spots[roomId];
@@ -2622,6 +2673,7 @@ export class GameEngine {
       roomId === 'undercroft' ||
       roomId === 'dungeon' ||
       roomId === 'priest_hole' ||
+      roomId === 'kingmaker_vault' ||
       roomId === 'guys_cliffe'
     ) {
       sfx.setMood('dungeon');

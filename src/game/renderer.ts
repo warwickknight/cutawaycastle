@@ -188,6 +188,10 @@ export function renderWorld(
     if (!state.flags.unlockedGrate) {
       px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
     }
+    // Secret Kingmaker's Vault shadow veil until Dungeon wall is opened
+    if (!state.flags.openedVaultWall) {
+      px(ctx, 422, 452, 326, 104, 'rgba(12, 8, 18, 0.78)');
+    }
 
     // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet, Archery Target)
     drawHotspots(ctx, state.flags, state.time);
@@ -1815,6 +1819,31 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 2, h.y + 4 + bob, 14, 3, '#f5ebd6'); // drumhead
       px(ctx, h.x + 4, h.y + 7 + bob, 2, 6, '#f2c85b');
       px(ctx, h.x + 12, h.y + 7 + bob, 2, 6, '#f2c85b');
+    } else if (h.id === 'vault_seal_switch') {
+      // Carved 1471 Warwick Bear & Ragged Staff wall crest in Caesar's Tower Dungeon!
+      const glow = flags.hasLantern ? '#f5c851' : '#85788f';
+      px(ctx, h.x + 1, h.y + 2, 22, 24, '#1a1118');
+      px(ctx, h.x + 2, h.y + 3, 20, 22, '#4a4154');
+      px(ctx, h.x + 5, h.y + 6, 14, 16, glow);
+      px(ctx, h.x + 8, h.y + 9, 8, 10, '#2a2233');
+    } else if (h.id === 'kingmaker_seal') {
+      // Kingmaker's Golden Bear Seal on stone pedestal (caged by iron lattice until hitVaultBell!)
+      const glint = Math.sin(time * 8) > 0 ? '#ffffff' : '#f5c851';
+      ctx.fillStyle = 'rgba(245, 200, 81, 0.3)';
+      ctx.beginPath();
+      ctx.arc(h.x + 9, h.y + 9 + bob, 14, 0, Math.PI * 2);
+      ctx.fill();
+      px(ctx, h.x + 2, h.y + 2 + bob, 14, 14, '#1a1118');
+      px(ctx, h.x + 3, h.y + 3 + bob, 12, 12, '#e3ad3b');
+      px(ctx, h.x + 5, h.y + 5 + bob, 8, 8, '#a82234');
+      px(ctx, h.x + 7, h.y + 6 + bob, 4, 5, glint);
+      if (!flags.hitVaultBell) {
+        // Golden iron lattice bars locking the pedestal until Pip shoots the ceiling Vault Bell!
+        px(ctx, h.x - 2, h.y - 4, 22, 2, '#9ca8ba');
+        px(ctx, h.x - 2, h.y - 4, 2, 24, '#9ca8ba');
+        px(ctx, h.x + 8, h.y - 4, 2, 24, '#9ca8ba');
+        px(ctx, h.x + 18, h.y - 4, 2, 24, '#9ca8ba');
+      }
     }
   }
 }
@@ -2503,6 +2532,7 @@ function drawCutawayLabels(
   ctx.textAlign = 'center';
   for (const room of ROOMS) {
     if (room.id === 'priest_hole' && !flags.unlockedGrate) continue;
+    if (room.id === 'kingmaker_vault' && !flags.openedVaultWall) continue;
     const cx = room.bounds.x + room.bounds.w / 2;
     const cy = room.bounds.y + 18;
     const isHidden = alphas[room.id] > 0.5;

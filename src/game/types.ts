@@ -21,7 +21,8 @@ export type RoomId =
   | 'island'
   | 'market'
   | 'guys_cliffe'
-  | 'forecourt';
+  | 'forecourt'
+  | 'kingmaker_vault';
 
 export interface Rect {
   x: number;
@@ -418,6 +419,9 @@ export interface GameFlags {
   foundPropDrum: boolean;
   wonStagePlay: boolean;
   stageBestScore: number;
+  openedVaultWall: boolean;
+  hitVaultBell: boolean;
+  foundKingmakerSeal: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

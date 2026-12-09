@@ -208,6 +208,15 @@ export const HISTORY_CARDS: HistoryCard[] = [
     y: 374,
     roomId: 'forecourt',
   },
+  {
+    id: 'hist_kingmaker_1471',
+    title: 'Richard Neville, "Warwick the Kingmaker"',
+    year: 'Wars of the Roses · 1428–1471',
+    fact: 'A century before Queen Elizabeth’s visit, Richard Neville — the mighty 16th Earl of Warwick — was called "the Kingmaker" for making and unmaking kings during the Wars of the Roses! His Bear & Ragged Staff crest still guards Warwick Castle.',
+    x: 520,
+    y: 512,
+    roomId: 'kingmaker_vault',
+  },
 ];
 
 export interface StoryContext {
@@ -489,6 +498,12 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🪶',
     description: 'A lucky playwright’s quill gifted by 8-year-old Will of Stratford after your standing-ovation performance!',
   },
+  kingmaker_seal: {
+    id: 'kingmaker_seal',
+    name: "Kingmaker's Golden Bear Seal",
+    icon: '🐻',
+    description: 'Richard Neville’s priceless 1471 golden Wars of the Roses seal, recovered from the Forgotten Vault!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -595,6 +610,9 @@ export function createInitialFlags(): GameFlags {
     foundPropDrum: false,
     wonStagePlay: false,
     stageBestScore: 0,
+    openedVaultWall: false,
+    hitVaultBell: false,
+    foundKingmakerSeal: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,

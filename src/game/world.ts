@@ -375,6 +375,27 @@ export const ROOMS: RoomDef[] = [
       { kind: 'cave_grotto', x: 2864, y: 280, w: 176, h: 160 },
     ],
   },
+  // ---- Secret Underground Wars of the Roses Vault (East of Caesar's Tower Dungeon!) ----
+  {
+    id: 'kingmaker_vault',
+    name: "The Kingmaker's Forgotten Vault",
+    subtitle: 'Richard Neville’s 1471 Secret Chamber',
+    bounds: { x: 422, y: 452, w: 326, h: 104 },
+    wallColor: '#231b26',
+    wallAccent: '#332738',
+    floorColor: '#423947',
+    ambientLight: 'rgba(245, 200, 90, 0.1)',
+    torches: [
+      { x: 468, y: 496 },
+      { x: 702, y: 496 },
+    ],
+    decor: [
+      { kind: 'banner', x: 520, y: 462, color: '#a82234' },
+      { kind: 'banner', x: 642, y: 462, color: '#2b4d82' },
+      { kind: 'armour_stand', x: 466, y: 524 },
+      { kind: 'armour_stand', x: 696, y: 524 },
+    ],
+  },
 ];
 
 export const PLATFORMS: Platform[] = [
@@ -399,9 +420,15 @@ export const PLATFORMS: Platform[] = [
   { x: 136, y: 440, w: 1616, h: 12, style: 'stone' },
   { x: 92, y: 440, w: 44, h: 6, oneWay: true, style: 'stone' },
 
-  // Caesar's Tower Dungeon bottom floor & right wall
-  { x: 80, y: 556, w: 342, h: 16, style: 'stone' },
-  { x: 408, y: 452, w: 14, h: 104, style: 'stone' },
+  // Caesar's Tower Dungeon & Kingmaker's Forgotten Vault bottom floor & walls
+  { x: 80, y: 556, w: 682, h: 16, style: 'stone' },
+  { x: 408, y: 452, w: 14, h: 56, style: 'stone' },
+  { x: 408, y: 508, w: 14, h: 48, style: 'secret_door', solidFlag: 'openedVaultWall' },
+  { x: 748, y: 452, w: 14, h: 120, style: 'stone' },
+  // Kingmaker's Vault stone steps & central relic pedestal
+  { x: 480, y: 528, w: 58, h: 6, oneWay: true, style: 'stone' },
+  { x: 556, y: 502, w: 82, h: 6, oneWay: true, style: 'stone' },
+  { x: 652, y: 528, w: 58, h: 6, oneWay: true, style: 'stone' },
   // Dungeon cell door bars (solid until freedTom === true)
   { x: 294, y: 452, w: 10, h: 56, style: 'stone' },
   { x: 294, y: 508, w: 10, h: 48, style: 'secret_door', solidFlag: 'freedTom' },
@@ -1621,6 +1648,32 @@ export const HOTSPOTS: Hotspot[] = [
     hiddenUntilFlag: 'isMorning',
     removedWhenFlag: 'foundPropDrum',
   },
+  // ---- Kingmaker's Forgotten Vault Hotspots (v0.20.0) ----
+  {
+    id: 'vault_seal_switch',
+    label: 'Carved 1471 Bear Wall Crest',
+    x: 382,
+    y: 514,
+    w: 24,
+    h: 28,
+    roomId: 'dungeon',
+    kind: 'lever',
+    icon: '🐻',
+    removedWhenFlag: 'openedVaultWall',
+  },
+  {
+    id: 'kingmaker_seal',
+    label: "Kingmaker's Golden Bear Seal",
+    x: 588,
+    y: 484,
+    w: 18,
+    h: 18,
+    roomId: 'kingmaker_vault',
+    kind: 'signet',
+    icon: '🐻',
+    hiddenUntilFlag: 'openedVaultWall',
+    removedWhenFlag: 'foundKingmakerSeal',
+  },
 ];
 
 // ---- Front-of-Castle Forecourt Plane (x = 80..1100, right in front of Warwick Castle's exterior!) ----
@@ -1762,6 +1815,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_cliffe_2', x: 2924, y: 332, roomId: 'guys_cliffe' },
   { id: 'groat_stables', x: 320, y: 342, roomId: 'forecourt' },
   { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
+  { id: 'groat_vault_1', x: 498, y: 512, roomId: 'kingmaker_vault' },
+  { id: 'groat_vault_2', x: 672, y: 512, roomId: 'kingmaker_vault' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
@@ -1808,6 +1863,17 @@ export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
     roomId: 'hill_fort',
     flag: 'hitHillTarget',
     rewardText: 'BULLSEYE! Knocked down a Saxon Watchman’s stash of +3 Silver Groats! 🪙',
+  },
+  {
+    id: 'target_vault_bell',
+    label: 'Kingmaker Vault Bell-Switch',
+    x: 688,
+    y: 466,
+    w: 18,
+    h: 18,
+    roomId: 'kingmaker_vault',
+    flag: 'hitVaultBell',
+    rewardText: 'CLANG! The golden iron lattice around the Kingmaker’s Golden Bear Seal unlocks! 🐻✨',
   },
 ];
 
