@@ -349,6 +349,7 @@ body {
 #fuse-overlay,
 #archery-overlay,
 #shop-overlay,
+#falcon-overlay,
 #journal-overlay,
 #title-overlay,
 #dawn-overlay,
@@ -425,13 +426,19 @@ body {
   margin-bottom: 10px;
 }
 
-#archery-canvas {
-  width: 220px;
-  height: 220px;
+#archery-canvas,
+#falcon-canvas {
+  width: 240px;
+  height: 200px;
   border: 3px solid var(--gold);
   background: #223828;
   image-rendering: pixelated;
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+#archery-canvas {
+  width: 220px;
+  height: 220px;
 }
 
 /* Pedlar Bess's Trading Post */

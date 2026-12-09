@@ -61,6 +61,7 @@ export interface RenderState {
   fireworks: Firework[];
   boatX: number;
   sailing: boolean;
+  companion: { x: number; y: number; facing: 1 | -1 } | null;
 }
 
 function getStaticCastleCanvas(): HTMLCanvasElement {
@@ -208,6 +209,17 @@ export function renderWorld(
     onStairs: state.player.onStairs,
     crouching: state.player.crouching,
   });
+
+  // Trained Royal Gyrfalcon companion (Aurora) soaring beside Pip outdoors!
+  if (state.companion) {
+    drawCharacter(ctx, 'falcon', {
+      x: state.companion.x,
+      y: state.companion.y,
+      facing: state.companion.facing,
+      animTime: state.time * 1.4,
+      jumping: true,
+    });
+  }
 
   // Subtle staircase prompt hint if Pip is standing at bottom/top of stairs
   if (!state.player.onStairs && !state.showFullCutaway) {

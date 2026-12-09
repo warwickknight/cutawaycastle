@@ -195,6 +195,37 @@
         </div>
       </div>
 
+      <!-- Royal Falcon Training Mini-Game Modal -->
+      <div id="falcon-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="modal-box pixel-panel archery-box">
+          <div class="modal-title-row">
+            <h2>Royal Falcon Training</h2>
+            <button id="falcon-close" class="mini-close" aria-label="Close">✕</button>
+          </div>
+          <p class="modal-desc">
+            Whistle <strong>Aurora</strong> into a swoop when the drifting golden silk lure passes beneath her! Catch
+            <strong>4/5</strong> lures to earn the <strong>Falconer's Gauntlet</strong>.
+          </p>
+          <div class="archery-hud">
+            <span>Lures: <strong id="falcon-left">5</strong></span>
+            <span>Caught: <strong id="falcon-score">0</strong></span>
+            <span>Best: <strong id="falcon-best">0</strong></span>
+          </div>
+          <div class="archery-canvas-wrap">
+            <canvas id="falcon-canvas" width="260" height="200"></canvas>
+          </div>
+          <div id="falcon-feedback" class="cipher-feedback"></div>
+          <div class="modal-actions">
+            <button id="falcon-swoop" class="pixel-action-btn primary large">
+              Call Swoop! 🦅
+            </button>
+            <button id="falcon-retry" class="pixel-action-btn hidden">
+              Train Again
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Clue & History Journal Modal -->
       <div id="journal-overlay" class="hidden" role="dialog" aria-modal="true">
         <div class="modal-box pixel-panel journal-box">
@@ -301,7 +332,7 @@
       </div>
 
       <!-- Subtle Build Version Tag (tap to hard-refresh latest build) -->
-      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.8.0 · ↻</button>
+      <button id="version-tag" class="version-btn" title="Tap to clear cache & load latest build" aria-label="Game version">v0.9.0 · ↻</button>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

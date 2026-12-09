@@ -305,6 +305,8 @@ export interface GameFlags {
   foundFalconLure: boolean;
   rescuedFalcon: boolean;
   returnedFalcon: boolean;
+  trainedFalcon: boolean;
+  falconBestScore: number;
   foundYewBranch: boolean;
   hasSatchel: boolean;
   hasSlingshot: boolean;

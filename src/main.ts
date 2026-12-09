@@ -58,6 +58,16 @@ const shopGroatsEl = document.getElementById('shop-groats')!;
 const shopListEl = document.getElementById('shop-list')!;
 const btnSling = document.getElementById('btn-sling')!;
 
+const falconOverlay = document.getElementById('falcon-overlay')!;
+const falconClose = document.getElementById('falcon-close')!;
+const falconCanvas = document.getElementById('falcon-canvas') as HTMLCanvasElement;
+const falconLeftEl = document.getElementById('falcon-left')!;
+const falconScoreEl = document.getElementById('falcon-score')!;
+const falconBestEl = document.getElementById('falcon-best')!;
+const falconFeedback = document.getElementById('falcon-feedback')!;
+const falconSwoopBtn = document.getElementById('falcon-swoop')!;
+const falconRetryBtn = document.getElementById('falcon-retry')!;
+
 const journalOverlay = document.getElementById('journal-overlay')!;
 const journalClose = document.getElementById('journal-close')!;
 const journalList = document.getElementById('journal-list')!;
@@ -149,7 +159,9 @@ function closeAllModals(): void {
   fuseOverlay.classList.add('hidden');
   archeryOverlay.classList.add('hidden');
   shopOverlay.classList.add('hidden');
+  falconOverlay.classList.add('hidden');
   stopArcheryLoop();
+  stopFalconLoop();
   journalOverlay.classList.add('hidden');
   dawnOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
@@ -229,6 +241,199 @@ function openShopModal(): void {
   engine.setPaused(true);
   renderShopModal();
   shopOverlay.classList.remove('hidden');
+}
+
+// ---- Royal Falcon Training ("Swoop & Lure") Mini-Game ----
+let falconRafId = 0;
+let falconLuresLeft = 5;
+let falconCaught = 0;
+let falconBirdX = 130;
+let falconBirdY = 44;
+let falconLureX = 40;
+let falconLureDir = 1;
+let falconSwooping = false;
+let falconSwoopResult: 'none' | 'hit' | 'miss' = 'none';
+let falconPauseTimer = 0;
+let falconLastTs = 0;
+
+function stopFalconLoop(): void {
+  if (falconRafId) {
+    cancelAnimationFrame(falconRafId);
+    falconRafId = 0;
+  }
+}
+
+function resetFalconTraining(): void {
+  falconLuresLeft = 5;
+  falconCaught = 0;
+  falconBirdX = 130;
+  falconBirdY = 44;
+  falconLureX = 40;
+  falconLureDir = 1;
+  falconSwooping = false;
+  falconSwoopResult = 'none';
+  falconPauseTimer = 0;
+  falconLastTs = performance.now();
+  falconLeftEl.textContent = '5';
+  falconScoreEl.textContent = '0';
+  falconBestEl.textContent = String(engine.flags.falconBestScore);
+  falconFeedback.style.color = '#f5c851';
+  falconFeedback.textContent = 'Whistle when the golden silk lure glides beneath Aurora!';
+  falconSwoopBtn.classList.remove('hidden');
+  falconRetryBtn.classList.add('hidden');
+}
+
+function drawFalconTrainingFrame(ts: number): void {
+  const dt = Math.min((ts - falconLastTs) / 1000, 0.05);
+  falconLastTs = ts;
+  const ctx = falconCanvas.getContext('2d');
+  if (!ctx) return;
+
+  // Move silk lure back & forth across meadow breeze (speeds up slightly each lure)
+  const lureSpeed = 105 + (5 - falconLuresLeft) * 20;
+  if (falconLuresLeft > 0 && falconPauseTimer <= 0) {
+    falconLureX += falconLureDir * lureSpeed * dt;
+    if (falconLureX > 224) {
+      falconLureX = 224;
+      falconLureDir = -1;
+    } else if (falconLureX < 36) {
+      falconLureX = 36;
+      falconLureDir = 1;
+    }
+    if (!falconSwooping) {
+      falconBirdX = 130 + Math.sin(ts * 0.0022) * 34;
+      falconBirdY = 42 + Math.sin(ts * 0.006) * 4;
+    } else {
+      falconBirdY += 420 * dt;
+      if (falconBirdY >= 144) {
+        falconBirdY = 144;
+        falconSwooping = false;
+        falconLuresLeft -= 1;
+        falconLeftEl.textContent = String(falconLuresLeft);
+        const dist = Math.abs(falconBirdX - falconLureX);
+        if (dist <= 27) {
+          falconCaught += 1;
+          falconSwoopResult = 'hit';
+          falconScoreEl.textContent = String(falconCaught);
+          sfx.pickup();
+          falconFeedback.style.color = '#7df5a8';
+          falconFeedback.textContent = 'SPLENDID CATCH! Aurora snatches the golden silk lure! 🦅✨';
+        } else {
+          falconSwoopResult = 'miss';
+          sfx.error();
+          falconFeedback.style.color = '#ff8c8c';
+          falconFeedback.textContent = 'Just missed the breeze — time the next swoop!';
+        }
+        falconPauseTimer = 0.65;
+        if (falconLuresLeft === 0) {
+          const passed = engine.completeFalconTraining(falconCaught);
+          falconBestEl.textContent = String(engine.flags.falconBestScore);
+          falconSwoopBtn.classList.add('hidden');
+          falconRetryBtn.classList.remove('hidden');
+          if (passed) {
+            falconFeedback.style.color = '#7df5a8';
+            falconFeedback.textContent = `TRAINED (${falconCaught}/5)! Aurora will now fly beside you outdoors! 🧤🦅`;
+          } else {
+            falconFeedback.style.color = '#ff8c8c';
+            falconFeedback.textContent = `Caught ${falconCaught}/5 — Catch 4+ lures to earn the Falconer's Gauntlet!`;
+          }
+        }
+      }
+    }
+  } else if (falconPauseTimer > 0) {
+    falconPauseTimer -= dt;
+    if (falconPauseTimer <= 0 && falconLuresLeft > 0) {
+      falconBirdY = 44;
+      falconSwoopResult = 'none';
+    }
+  }
+
+  ctx.imageSmoothingEnabled = false;
+  // Sunlit sky & Warwickshire meadow
+  const sky = ctx.createLinearGradient(0, 0, 0, 155);
+  sky.addColorStop(0, '#3a78bd');
+  sky.addColorStop(1, '#9fd4f5');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 260, 155);
+  ctx.fillStyle = '#386b3a';
+  ctx.fillRect(0, 155, 260, 45);
+  ctx.fillStyle = '#4e8a4c';
+  ctx.fillRect(0, 155, 260, 6);
+
+  // Distant Warwick Castle turret silhouette
+  ctx.fillStyle = 'rgba(42, 46, 66, 0.45)';
+  ctx.fillRect(18, 118, 28, 37);
+  ctx.fillRect(212, 112, 32, 43);
+  ctx.fillRect(46, 132, 166, 23);
+
+  // Subtle vertical aim guide beneath Aurora
+  if (!falconSwooping && falconLuresLeft > 0) {
+    ctx.strokeStyle = 'rgba(255, 244, 184, 0.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(Math.round(falconBirdX), Math.round(falconBirdY + 12));
+    ctx.lineTo(Math.round(falconBirdX), 152);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Golden silk lure swinging in the breeze
+  if (falconSwoopResult !== 'hit') {
+    const lx = Math.round(falconLureX);
+    ctx.fillStyle = '#1b111a';
+    ctx.fillRect(lx - 11, 141, 22, 12);
+    ctx.fillStyle = '#d93848';
+    ctx.fillRect(lx - 10, 142, 20, 10);
+    ctx.fillStyle = '#f5c851';
+    ctx.fillRect(lx - 6, 144, 12, 6);
+    ctx.fillStyle = '#fff4c4';
+    ctx.fillRect(lx - 2, 145, 4, 4);
+  }
+
+  // Aurora the snowy-white Gyrfalcon soaring / swooping!
+  const bx = Math.round(falconBirdX);
+  const by = Math.round(falconBirdY);
+  const wingFlap = falconSwooping ? -8 : Math.round(Math.sin(ts * 0.015) * 6);
+  // Wings
+  ctx.fillStyle = '#1b111a';
+  ctx.fillRect(bx - 22, by - 4 + wingFlap, 44, 9);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(bx - 20, by - 3 + wingFlap, 40, 7);
+  ctx.fillStyle = '#dce4f0';
+  ctx.fillRect(bx - 18, by + wingFlap, 36, 3);
+  // Body & golden beak
+  ctx.fillStyle = '#1b111a';
+  ctx.fillRect(bx - 7, by - 7, 14, 15);
+  ctx.fillStyle = '#f7f9fc';
+  ctx.fillRect(bx - 6, by - 6, 12, 13);
+  ctx.fillStyle = '#f5c851';
+  ctx.fillRect(bx - 2, by + 6, 4, 4);
+
+  // Catch sparkle burst
+  if (falconSwoopResult === 'hit') {
+    ctx.fillStyle = '#fff4b8';
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + ts * 0.01;
+      ctx.fillRect(Math.round(bx + Math.cos(a) * 18), Math.round(by + Math.sin(a) * 14), 4, 4);
+    }
+  }
+
+  falconRafId = requestAnimationFrame(drawFalconTrainingFrame);
+}
+
+function triggerFalconSwoop(): void {
+  if (falconLuresLeft <= 0 || falconSwooping || falconPauseTimer > 0) return;
+  falconSwooping = true;
+  sfx.jump();
+}
+
+function openFalconTrainingModal(): void {
+  dialogueOverlay.classList.add('hidden');
+  engine.setPaused(true);
+  resetFalconTraining();
+  falconOverlay.classList.remove('hidden');
+  stopFalconLoop();
+  falconRafId = requestAnimationFrame(drawFalconTrainingFrame);
 }
 
 // ---- Royal Tudor Archery Tournament Mini-Game ----
@@ -531,7 +736,8 @@ function openDialogue(node: DialogueNode): void {
         if (
           victoryOverlay.classList.contains('hidden') &&
           archeryOverlay.classList.contains('hidden') &&
-          shopOverlay.classList.contains('hidden')
+          shopOverlay.classList.contains('hidden') &&
+          falconOverlay.classList.contains('hidden')
         ) {
           engine.setPaused(false);
         }
@@ -575,6 +781,7 @@ const engine = new GameEngine(canvas, {
   },
   onOpenArchery: openArcheryModal,
   onOpenShop: openShopModal,
+  onOpenFalconTraining: openFalconTrainingModal,
   onOpenDawn: () => {
     engine.setPaused(true);
     dawnOverlay.classList.remove('hidden');
@@ -800,6 +1007,23 @@ cipherClose.addEventListener('click', closeAllModals);
 fuseClose.addEventListener('click', closeAllModals);
 archeryClose.addEventListener('click', closeAllModals);
 shopClose.addEventListener('click', closeAllModals);
+falconClose.addEventListener('click', closeAllModals);
+falconSwoopBtn.addEventListener('click', triggerFalconSwoop);
+falconRetryBtn.addEventListener('click', () => {
+  sfx.talk();
+  resetFalconTraining();
+});
+window.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (!falconOverlay.classList.contains('hidden') && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    if (falconLuresLeft > 0) {
+      triggerFalconSwoop();
+    } else {
+      sfx.talk();
+      resetFalconTraining();
+    }
+  }
+});
 archeryShootBtn.addEventListener('click', shootArcheryArrow);
 archeryRetryBtn.addEventListener('click', () => {
   sfx.talk();

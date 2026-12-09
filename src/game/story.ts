@@ -112,6 +112,7 @@ export interface StoryContext {
   triggerVictory: () => void;
   openArchery?: () => void;
   openShop?: () => void;
+  openFalconTraining?: () => void;
   playSound: (kind: 'pickup' | 'clue' | 'secret' | 'bell' | 'error') => void;
 }
 
@@ -236,6 +237,12 @@ export const ITEMS: Record<string, InventoryItem> = {
     icon: '🔭',
     description: 'Reveals all remaining Silver Groats & History Scrolls on the Full Cutaway Map (M)!',
   },
+  falcon_gauntlet: {
+    id: 'falcon_gauntlet',
+    name: "Falconer's Gauntlet",
+    icon: '🧤',
+    description: 'Aurora flies alongside Pip outdoors and swoops to fetch nearby Silver Groats!',
+  },
 };
 
 export const CIPHER_SYMBOLS = [
@@ -288,6 +295,8 @@ export function createInitialFlags(): GameFlags {
     foundFalconLure: false,
     rescuedFalcon: false,
     returnedFalcon: false,
+    trainedFalcon: false,
+    falconBestScore: 0,
     foundYewBranch: false,
     hasSatchel: false,
     hasSlingshot: false,
@@ -971,13 +980,34 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
     }
 
     case 'falconer': {
+      if (flags.trainedFalcon) {
+        return {
+          speaker: 'Falconer Aldous',
+          role: 'Royal Master of the Mews',
+          sprite: 'falconer',
+          text: `Magnificent falconry, Pip! With your Royal Gauntlet (Best: ${flags.falconBestScore}/5), Aurora flies proudly at your side outdoors and swoops to fetch nearby Silver Groats! Care for another training flight?`,
+          choices: [
+            {
+              label: 'Practice Falcon Training! 🦅',
+              action: () => ctx.openFalconTraining?.(),
+            },
+            { label: 'Thanks, Aldous!' },
+          ],
+        };
+      }
       if (flags.returnedFalcon) {
         return {
           speaker: 'Falconer Aldous',
           role: 'Royal Master of the Mews',
           sprite: 'falconer',
-          text: 'Look how proudly Aurora sits on her perch! Sailing across the River Avon to bring her home was worthy of a true knight, Pip!',
-          choices: [{ label: 'Happy to help, Aldous! 🦅' }],
+          text: 'Aurora has truly befriended you, Pip! Would you like to train with her on the Tudor Lure? Catch 4 of 5 silk lures in flight and I’ll gift you my Royal Falconer’s Gauntlet so Aurora can fly alongside you outdoors!',
+          choices: [
+            {
+              label: 'Begin Falcon Training! 🦅',
+              action: () => ctx.openFalconTraining?.(),
+            },
+            { label: 'Maybe in a moment, Aldous' },
+          ],
         };
       }
       if (ctx.hasItem('aurora_falcon')) {
@@ -1019,8 +1049,16 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
           speaker: 'Aurora the Gyrfalcon',
           role: "Queen Elizabeth I's White Falcon",
           sprite: 'falcon',
-          text: '*Kreee-kreee!* Aurora ruffles her snowy-white feathers happily on her perch beside Falconer Aldous and bows her crowned head toward you.',
-          choices: [{ label: 'Good bird, Aurora! 🦅' }],
+          text: flags.trainedFalcon
+            ? '*Kreee-kreee!* Aurora spreads her snowy wings eagerly, ready to soar beside you across Warwick Castle’s grounds — or practice another swoop drill!'
+            : '*Kreee-kreee!* Aurora ruffles her snowy-white feathers happily on her perch and tilts her head eagerly toward the training field!',
+          choices: [
+            {
+              label: 'Train Swoop & Lure with Aurora! 🦅',
+              action: () => ctx.openFalconTraining?.(),
+            },
+            { label: 'Good bird, Aurora! 🦅' },
+          ],
         };
       }
       if (ctx.hasItem('falcon_lure')) {

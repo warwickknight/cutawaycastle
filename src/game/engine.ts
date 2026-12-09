@@ -75,6 +75,7 @@ export interface EngineCallbacks {
   onOpenFusePuzzle: () => void;
   onOpenArchery: () => void;
   onOpenShop: () => void;
+  onOpenFalconTraining: () => void;
   onOpenDawn: () => void;
   onToast: (msg: string) => void;
   onVictory: () => void;
@@ -109,6 +110,10 @@ export class GameEngine {
   private dropThroughTimer = 0;
   private shootCooldown = 0;
   private bookcaseSlide = 0;
+  private companionX = -124;
+  private companionY = 400;
+  private companionFacing: 1 | -1 = 1;
+  private companionActive = false;
   private boatX = 1680;
   private boatCrossing: {
     fromX: number;
@@ -484,6 +489,7 @@ export class GameEngine {
       this.checkHistoryScrollPickups();
       this.checkGroatPickups();
       this.updatePebbles(dt);
+      this.updateFalconCompanion(dt);
     }
     if (this.flags.bookcaseOpened && this.bookcaseSlide < 1) {
       this.bookcaseSlide = Math.min(1, this.bookcaseSlide + dt * 2.2);
@@ -993,6 +999,92 @@ export class GameEngine {
     }
   }
 
+  private updateFalconCompanion(dt: number): void {
+    if (!this.flags.trainedFalcon) {
+      this.companionActive = false;
+      return;
+    }
+    const p = this.player;
+    const room = getRoomAt(p.x + p.w / 2, p.y + p.h / 2);
+    const isOutdoors =
+      room.id === 'west_grounds' ||
+      room.id === 'bailey' ||
+      room.id === 'mill' ||
+      room.id === 'island' ||
+      room.id === 'battlements' ||
+      room.id === 'ramparts' ||
+      room.id === 'courtyard';
+
+    if (!isOutdoors) {
+      this.companionActive = false;
+      return;
+    }
+
+    if (!this.companionActive) {
+      this.companionActive = true;
+      this.companionX = p.x - p.facing * 24;
+      this.companionY = p.y - 24;
+    }
+
+    // Look for a nearby uncollected Silver Groat for Aurora to swoop & fetch!
+    let targetX = p.x + p.w / 2 - p.facing * 18;
+    let targetY = p.y - 12 + Math.sin(this.time * 4) * 4;
+    let targetGroat: (typeof SILVER_GROATS)[number] | null = null;
+
+    for (const g of SILVER_GROATS) {
+      if (this.collectedGroatIds.has(g.id)) continue;
+      if (Math.hypot(g.x - (p.x + p.w / 2), g.y - (p.y + p.h / 2)) <= 84) {
+        targetGroat = g;
+        targetX = g.x + 5;
+        targetY = g.y + 8;
+        break;
+      }
+    }
+
+    const dx = targetX - this.companionX;
+    const dy = targetY - this.companionY;
+    const speed = targetGroat ? 7.5 : 4.5;
+    this.companionX += dx * Math.min(1, dt * speed);
+    this.companionY += dy * Math.min(1, dt * speed);
+    if (Math.abs(dx) > 2) {
+      this.companionFacing = dx >= 0 ? 1 : -1;
+    }
+
+    if (targetGroat && Math.hypot(targetX - this.companionX, targetY - this.companionY) <= 10) {
+      this.collectedGroatIds.add(targetGroat.id);
+      this.groats += 1;
+      sfx.pickup();
+      this.cb.onGroatsChange(this.groats);
+      this.cb.onToast(`Aurora swooped in and fetched a Silver Groat! (🪙 ${this.groats}) 🦅`);
+      this.saveGame();
+    }
+  }
+
+  public completeFalconTraining(caught: number): boolean {
+    const ctx = this.makeStoryContext();
+    if (caught > this.flags.falconBestScore) {
+      this.flags.falconBestScore = caught;
+    }
+    const passed = caught >= 4;
+    if (passed && !this.flags.trainedFalcon) {
+      this.flags.trainedFalcon = true;
+      ctx.addItem(ITEMS.falcon_gauntlet);
+      ctx.addClue({
+        id: 'clue_falcon_trained',
+        title: 'Royal Master Falconer',
+        text: `You caught ${caught}/5 silk lures with Aurora! Equipped with the Falconer's Gauntlet, Aurora now flies beside you outdoors and swoops to fetch nearby Silver Groats.`,
+      });
+      sfx.fanfare();
+      this.spawnFireworkBurst();
+      ctx.toast("FALCON TRAINED! Earned Falconer's Gauntlet — Aurora flies with you outdoors! 🧤🦅");
+    } else if (passed) {
+      sfx.fanfare();
+      ctx.toast(`Splendid falconry drill (${caught}/5)! Best: ${this.flags.falconBestScore}/5 🦅`);
+    }
+    this.saveGame();
+    return passed;
+  }
+
   private updatePressurePlates(): void {
     for (const plate of PRESSURE_PLATES) {
       const wasPressed = Boolean(this.flags[plate.flag]);
@@ -1114,6 +1206,9 @@ export class GameEngine {
       },
       openShop: () => {
         this.cb.onOpenShop();
+      },
+      openFalconTraining: () => {
+        this.cb.onOpenFalconTraining();
       },
       playSound: (kind) => sfx[kind](),
     };
@@ -1615,6 +1710,9 @@ export class GameEngine {
       fireworks: this.fireworks,
       boatX: this.boatX,
       sailing: Boolean(this.boatCrossing),
+      companion: this.companionActive
+        ? { x: this.companionX, y: this.companionY, facing: this.companionFacing }
+        : null,
     });
   }
 }
