@@ -1586,7 +1586,25 @@ export class GameEngine {
       }
 
       case 'page_bed': {
-        if (this.flags.isMorning) {
+        if (this.flags.ballFinaleComplete) {
+          if (this.flags.isBallNight) {
+            this.flags.isBallNight = false;
+            sfx.secret();
+            this.syncHud();
+            this.saveGame();
+            this.cb.onOpenDawn();
+          } else {
+            this.flags.isBallNight = true;
+            sfx.secret();
+            this.syncHud();
+            this.saveGame();
+            ctx.toast('Evening falls over Warwick — the Great Hall chandeliers glow for an encore Ball! 🎭🕯️');
+          }
+        } else if (this.flags.isBallNight) {
+          ctx.toast('The Masquerade Ball is in full swing! Finish the Royal Pavane & unmask the saboteur first! 🎭');
+        } else if (this.flags.day2Complete) {
+          ctx.toast('No time for napping — gather the 4 Royal Ball Supplies from Warwick Market Square! 🏪');
+        } else if (this.flags.isMorning) {
           ctx.toast('No time for napping — Queen Elizabeth I arrives this morning! ☀️');
         } else if (!this.flags.act1Complete && !this.flags.mysterySolved) {
           sfx.error();
@@ -1601,6 +1619,7 @@ export class GameEngine {
           this.discoveredRooms.add('farm');
           this.discoveredRooms.add('woods');
           this.discoveredRooms.add('island');
+          this.discoveredRooms.add('market');
           sfx.secret();
           this.saveGame();
           this.cb.onOpenDawn();

@@ -1353,7 +1353,9 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
         speaker: 'Baker Cecily',
         role: 'Spice & Sugarplate Baker',
         sprite: 'baker',
-        text: 'Fresh cinnamon Sugarplate and warm Warwickshire Honeyed Mead, young Pip! Just the delicacies Earl Ambrose needs for Queen Elizabeth I’s Grand Masquerade Ball tonight!',
+        text: flags.ballFinaleComplete
+          ? 'The whole town is buzzing about the Masquerade Ball, Royal Page Pip! Everyone adored the Spiced Sugarplate and Honeyed Mead — stop by the Market stalls anytime!'
+          : 'Fresh cinnamon Sugarplate and warm Warwickshire Honeyed Mead, young Pip! Just the delicacies Earl Ambrose needs for Queen Elizabeth I’s Grand Masquerade Ball tonight!',
         choices: [
           {
             label: 'Open Warwick Market Stalls 🏪',

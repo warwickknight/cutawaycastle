@@ -101,6 +101,9 @@ const victoryTitle = document.getElementById('victory-title')!;
 const victorySubtitle = document.getElementById('victory-subtitle')!;
 const victoryBlurb = document.getElementById('victory-blurb')!;
 const dawnOverlay = document.getElementById('dawn-overlay')!;
+const dawnTitle = document.getElementById('dawn-title')!;
+const dawnSubtitle = document.getElementById('dawn-subtitle')!;
+const dawnBlurb = document.getElementById('dawn-blurb')!;
 const btnWakeUp = document.getElementById('btn-wake-up')!;
 const btnKeepExploring = document.getElementById('btn-keep-exploring')!;
 const btnReplay = document.getElementById('btn-replay')!;
@@ -1156,6 +1159,19 @@ const engine = new GameEngine(canvas, {
   onOpenFalconTraining: openFalconTrainingModal,
   onOpenDawn: () => {
     engine.setPaused(true);
+    if (engine.flags.ballFinaleComplete) {
+      dawnTitle.textContent = 'MORNING AFTER THE BALL';
+      dawnSubtitle.textContent = 'Day 3 · August 14, 1572';
+      dawnBlurb.textContent =
+        'Pip wakes as the newly honoured Royal Page of Warwick! Sunlight sparkles across the Castle Grounds, Warwick Market Square, and the Forest of Arden. Explore freely, hunt with Aurora, or rest in your bed again anytime to return to the candlelit Masquerade Ball!';
+      btnWakeUp.textContent = 'Step Out Into Day 3 Morning ☀️';
+    } else {
+      dawnTitle.textContent = 'DAWN OVER WARWICK';
+      dawnSubtitle.textContent = 'Morning · August 13, 1572';
+      dawnBlurb.textContent =
+        'Pip wakes to bright Tudor sunshine and birdsong! The Castle Grounds Gate east of the Peacock Courtyard is now open. Head outside to repair the broken Outer Royal Gate and recover the missing feast baskets before Queen Elizabeth I arrives!';
+      btnWakeUp.textContent = 'Step Out Into the Morning';
+    }
     dawnOverlay.classList.remove('hidden');
   },
   onToast: showToast,
@@ -1449,7 +1465,11 @@ journalClose.addEventListener('click', closeAllModals);
 btnWakeUp.addEventListener('click', () => {
   dawnOverlay.classList.add('hidden');
   engine.setPaused(false);
-  showToast('Good morning! Head east through the Peacock Courtyard to the Castle Grounds! ☀️');
+  showToast(
+    engine.flags.ballFinaleComplete
+      ? 'Good morning, Royal Page Pip! Enjoy Day 3 across Warwick Castle & Market Square! ☀️👑'
+      : 'Good morning! Head east through the Peacock Courtyard to the Castle Grounds! ☀️'
+  );
 });
 
 // Cipher dial arrows
