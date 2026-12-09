@@ -1332,6 +1332,15 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
 
     case 'queen': {
       flags.metQueen = true;
+      if (flags.kenilworthComplete) {
+        return {
+          speaker: 'Queen Elizabeth I',
+          role: 'Queen of England & Ireland · Kenilworth Castle',
+          sprite: 'queen',
+          text: 'We have arrived safely at Earl Robert Dudley’s red-sandstone towers of Kenilworth Castle! Thank you, Hero of Warwick & Kenilworth, for every quest, pageant, and brave deed of August 1572!',
+          choices: [{ label: 'God save Your Majesty! 👑🏅' }],
+        };
+      }
       if (flags.isDay3) {
         if (flags.day3Complete) {
           return {

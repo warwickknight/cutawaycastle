@@ -200,8 +200,10 @@ export function renderWorld(
     if (state.flags.isMorning) {
       drawTournamentBunting(ctx, state.time);
     }
-    if (state.flags.day2Complete) {
-      drawRoyalCarriage(ctx, state.time);
+    if (state.flags.day2Complete && !state.flags.kenilworthComplete) {
+      drawRoyalCarriage(ctx, state.time, 1192);
+    } else if (state.flags.kenilworthComplete) {
+      drawRoyalCarriage(ctx, state.time, 3344);
     }
 
     // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
@@ -215,6 +217,7 @@ export function renderWorld(
     // High-res 16-bit NPCs
     for (const npc of state.npcs) {
       if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
+      if (npc.id === 'tom' && state.flags.freedTom && state.flags.gotFlintFuse) continue;
       if (npc.id === 'queen' && !state.flags.day2Complete) continue;
       if (npc.id === 'archer' && !state.flags.isMorning) continue;
       if (npc.id === 'falconer' && !state.flags.isMorning) continue;
@@ -243,15 +246,19 @@ export function renderWorld(
       const drawX =
         npc.id === 'falcon' && state.flags.returnedFalcon
           ? -124
-          : npc.id === 'queen' && state.flags.isBallNight
-            ? 644
-            : npc.x;
+          : npc.id === 'queen' && state.flags.kenilworthComplete
+            ? 3516
+            : npc.id === 'queen' && state.flags.isBallNight
+              ? 644
+              : npc.x;
       const drawY =
         npc.id === 'falcon' && state.flags.returnedFalcon
           ? 416
-          : npc.id === 'queen' && state.flags.isBallNight
-            ? 320
-            : npc.y;
+          : npc.id === 'queen' && state.flags.kenilworthComplete
+            ? 440
+            : npc.id === 'queen' && state.flags.isBallNight
+              ? 320
+              : npc.y;
       if (npc.id === 'falcon' && state.flags.returnedFalcon) {
         // Wooden falconer's hawk perch beside Aldous
         px(ctx, -126, 416, 4, 24, '#5e3a22');
@@ -296,9 +303,9 @@ export function renderWorld(
     }
   }
 
-  // Occasional subtle ambient Tudor chatter above NPCs in the active room
-  if (!state.showFullCutaway) {
-    drawNpcChatter(ctx, state.npcs, state.roomFacadeAlpha, state.nearbyTarget, state.time);
+  // Occasional subtle ambient Tudor chatter above NPCs in the active room (only inside Castle/Grounds)
+  if (!state.showFullCutaway && !state.onForecourt) {
+    drawNpcChatter(ctx, state.npcs, state.roomFacadeAlpha, state.nearbyTarget, state.time, state.flags);
   }
 
   // High-res 16-bit Player (Pip)
@@ -1913,8 +1920,7 @@ function drawTournamentBunting(ctx: CanvasRenderingContext2D, time: number): voi
   }
 }
 
-function drawRoyalCarriage(ctx: CanvasRenderingContext2D, time: number): void {
-  const cx = 1192;
+function drawRoyalCarriage(ctx: CanvasRenderingContext2D, time: number, cx = 1192): void {
   const cy = 398;
   // Soft ground shadow
   px(ctx, cx + 2, cy + 40, 56, 4, 'rgba(12, 8, 16, 0.38)');
@@ -2202,7 +2208,8 @@ function drawNpcChatter(
   npcs: NPC[],
   alphas: Record<RoomId, number>,
   nearby: { x: number; y: number; label: string } | null,
-  time: number
+  time: number,
+  flags: GameFlags
 ): void {
   const cycle = Math.floor(time / 4.5);
   const phase = (time % 4.5) / 4.5;
@@ -2210,6 +2217,21 @@ function drawNpcChatter(
 
   for (let i = 0; i < npcs.length; i++) {
     const npc = npcs[i];
+    if (npc.id === 'spy' && flags.confrontedSpy) continue;
+    if (npc.id === 'tom' && flags.freedTom && flags.gotFlintFuse) continue;
+    if (npc.id === 'queen' && (!flags.day2Complete || flags.isBallNight || flags.kenilworthComplete)) continue;
+    if (
+      npc.id === 'falcon' &&
+      (!flags.isMorning || flags.rescuedFalcon || flags.returnedFalcon || flags.trainedFalcon)
+    ) {
+      continue;
+    }
+    if (
+      (npc.id === 'archer' || npc.id === 'falconer' || npc.id === 'pedlar' || npc.id === 'owen' || npc.id === 'farmer') &&
+      !flags.isMorning
+    ) {
+      continue;
+    }
     const line = NPC_CHATTER[npc.id];
     if (!line) continue;
     if (alphas[npc.roomId] > 0.3) continue; // Only show in currently open room
@@ -2444,6 +2466,38 @@ function drawForecourtScene(
   px(ctx, 434, 406, 42, 22, '#28365e');
   px(ctx, 444, 411, 2, 2, '#ffdf73');
   px(ctx, 464, 414, 2, 2, '#ffdf73');
+
+  // LIVE ANIMATED PLAY ON STAGE ("The Legend of Guy of Warwick"!)
+  const playActive = _flags.wonStagePlay || (_flags.foundPropDunCow && _flags.foundPropScript && _flags.foundPropDrum);
+  const stageBeat = time * 3.2;
+  const guyX = 442 + Math.round(Math.sin(stageBeat) * 5);
+  const cowX = 468 - Math.round(Math.sin(stageBeat) * 5);
+  // Actor Sir Guy waving a glinting wooden stage sword!
+  px(ctx, guyX - 3, 418, 6, 12, '#a82234');
+  px(ctx, guyX - 2, 412, 5, 6, '#f4c79e');
+  px(ctx, guyX + 3, 416 + Math.round(Math.sin(stageBeat * 2) * 3), 9, 2, '#e6eef8');
+  // Actor in the Paper-Mâché Giant Dun Cow Mask charging playfully!
+  px(ctx, cowX - 4, 419, 8, 11, '#7a5a3a');
+  px(ctx, cowX - 5, 413, 10, 7, '#a67d53');
+  px(ctx, cowX - 7, 411, 3, 3, '#f5ebd6'); // curved white horn L
+  px(ctx, cowX + 4, 411, 3, 3, '#f5ebd6'); // curved white horn R
+  // Rattling Stage Thunder-Drum on stage left & lightning flash!
+  if (playActive) {
+    const rattle = Math.round(Math.sin(time * 22));
+    px(ctx, 429, 423 + rattle * 0.5, 7, 7, '#a82234');
+    px(ctx, 429, 423 + rattle * 0.5, 7, 2, '#f5ebd6');
+    if (Math.sin(time * 4.5) > 0.85) {
+      px(ctx, 454, 407, 2, 9, '#fff6ad');
+      px(ctx, 456, 412, 2, 7, '#fff6ad');
+    }
+    // Fluttering golden stage confetti!
+    for (let c = 0; c < 6; c++) {
+      const cx = 432 + ((c * 11 + Math.floor(time * 9)) % 46);
+      const cy = 404 + ((Math.floor(time * 18) + c * 7) % 24);
+      px(ctx, cx, cy, 2, 2, c % 2 === 0 ? '#f5c851' : '#ff7b89');
+    }
+  }
+
   // Stage wooden apron & painted comedy/tragedy crest
   px(ctx, 408, 430, 94, 10, '#7a4b29');
   px(ctx, 448, 386, 14, 7, '#f2c85b');
@@ -2461,11 +2515,87 @@ function drawForecourtScene(
     px(ctx, sx + 3, 425, 6, 8, '#f2c85b');
   }
 
+  // LIVE FULL-SIZE MOUNTED KNIGHTS JOUSTING BACK & FORTH (with breaking shields & lances!)
+  drawLiveForecourtJoust(ctx, time);
+
   // West & East Edge Signposts connecting to West Rose Gardens & Outer Bailey
   px(ctx, 88, 408, 4, 32, '#5e3a1f');
   px(ctx, 74, 410, 28, 9, '#b88446');
   px(ctx, 1084, 408, 4, 32, '#5e3a1f');
   px(ctx, 1072, 410, 28, 9, '#b88446');
+}
+
+function drawLiveForecourtJoust(ctx: CanvasRenderingContext2D, time: number): void {
+  // 4.6-second joust pass cycle: charge -> center clash & shield shatter -> pass through -> wheel around!
+  const cycle = 4.6;
+  const raw = (time % (cycle * 2)) / cycle;
+  const reverse = raw >= 1;
+  const p = reverse ? raw - 1 : raw; // 0..1 across the lists
+  const leftX = reverse ? 980 - p * 340 : 640 + p * 340;
+  const rightX = reverse ? 640 + p * 340 : 980 - p * 340;
+  const clashDist = Math.abs(leftX - rightX);
+  const broken = p > 0.48;
+
+  const drawMountedKnight = (
+    x: number,
+    facing: 1 | -1,
+    horseCol: string,
+    tabardCol: string,
+    shieldBroken: boolean
+  ) => {
+    const bob = Math.round(Math.sin(time * 18 + x * 0.1) * 1.5);
+    ctx.save();
+    ctx.translate(Math.round(x), 438 + bob);
+    ctx.scale(facing, 1);
+    // Galloping destrier warhorse
+    const stride = Math.round(Math.sin(time * 18 + x * 0.1) * 3);
+    px(ctx, -11 + stride, -9, 3, 9, '#2b1b14');
+    px(ctx, 7 - stride, -9, 3, 9, '#2b1b14');
+    px(ctx, -13, -19, 26, 12, '#18101a');
+    px(ctx, -12, -18, 24, 10, horseCol);
+    px(ctx, -8, -18, 16, 9, tabardCol); // heraldic caparison cloth
+    px(ctx, 9, -27, 8, 11, horseCol);   // neck & head
+    px(ctx, 13, -29, 7, 5, horseCol);
+    // Armored Tudor Knight in saddle
+    px(ctx, -5, -31, 10, 13, '#9ba8bd');
+    px(ctx, -3, -30, 6, 11, tabardCol);
+    px(ctx, -4, -39, 8, 8, '#b5c2d6'); // visored helm
+    px(ctx, -7, -43, 5, 5, '#f5c851'); // helm plume
+    // Shield (intact before clash, cracked after clash!)
+    if (!shieldBroken) {
+      px(ctx, 3, -29, 6, 9, tabardCol);
+      px(ctx, 4, -27, 4, 5, '#f5c851');
+    } else {
+      px(ctx, 3, -27, 4, 5, tabardCol);
+    }
+    // Jousting Lance (full length before clash, snapped stub after!)
+    const lanceLen = shieldBroken ? 10 : 28;
+    px(ctx, 5, -26, lanceLen, 2.5, '#f2e6cf');
+    px(ctx, 5 + lanceLen - 3, -27, 4, 4, '#f5c851');
+    ctx.restore();
+  };
+
+  drawMountedKnight(leftX, reverse ? -1 : 1, '#7a4020', '#a82234', broken);
+  drawMountedKnight(rightX, reverse ? 1 : -1, '#3b333b', '#2b4d82', broken);
+
+  // Dramatic splintering lance & breaking shield sparks at midpoint clash!
+  if (clashDist < 52 && p >= 0.45 && p <= 0.62) {
+    const burst = (p - 0.45) / 0.17;
+    const midX = 810;
+    const midY = 412;
+    ctx.fillStyle = `rgba(255, 236, 150, ${Math.max(0, 1 - burst)})`;
+    ctx.beginPath();
+    ctx.arc(midX, midY, 10 + burst * 12, 0, Math.PI * 2);
+    ctx.fill();
+    for (let s = 0; s < 8; s++) {
+      const ang = (s / 8) * Math.PI * 2 + 0.3;
+      const dist = 6 + burst * 28;
+      const sx = midX + Math.cos(ang) * dist;
+      const sy = midY + Math.sin(ang) * dist + burst * 10;
+      const col = s % 3 === 0 ? '#f5c851' : s % 3 === 1 ? '#f2e6cf' : '#a82234';
+      px(ctx, sx, sy, 3.5, 2.5, col);
+    }
+  }
 }
 
 function drawForecourtHotspots(

@@ -473,6 +473,7 @@ export class GameEngine {
     // Check tapped NPCs within generous reach
     for (const npc of this.npcs) {
       if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
+      if (npc.id === 'tom' && this.flags.freedTom && this.flags.gotFlintFuse) continue;
       if (npc.id === 'queen' && !this.flags.day2Complete) continue;
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
@@ -501,15 +502,19 @@ export class GameEngine {
       const nx =
         npc.id === 'falcon' && this.flags.returnedFalcon
           ? -124
-          : npc.id === 'queen' && this.flags.isBallNight
-            ? 644
-            : npc.x;
+          : npc.id === 'queen' && this.flags.kenilworthComplete
+            ? 3516
+            : npc.id === 'queen' && this.flags.isBallNight
+              ? 644
+              : npc.x;
       const ny =
         npc.id === 'falcon' && this.flags.returnedFalcon
           ? 416
-          : npc.id === 'queen' && this.flags.isBallNight
-            ? 320
-            : npc.y;
+          : npc.id === 'queen' && this.flags.kenilworthComplete
+            ? 440
+            : npc.id === 'queen' && this.flags.isBallNight
+              ? 320
+              : npc.y;
       const tapDist = Math.hypot(worldX - nx, worldY - (ny - 12));
       const playerDist = Math.hypot(px - nx, py - (ny - 10));
       if (tapDist <= 24 && playerDist <= 56) {
@@ -1433,6 +1438,7 @@ export class GameEngine {
 
     for (const npc of this.npcs) {
       if (npc.id === 'spy' && this.flags.confrontedSpy) continue;
+      if (npc.id === 'tom' && this.flags.freedTom && this.flags.gotFlintFuse) continue;
       if (npc.id === 'queen' && !this.flags.day2Complete) continue;
       if (npc.id === 'archer' && !this.flags.isMorning) continue;
       if (npc.id === 'falconer' && !this.flags.isMorning) continue;
@@ -1461,15 +1467,19 @@ export class GameEngine {
       const nx =
         npc.id === 'falcon' && this.flags.returnedFalcon
           ? -124
-          : npc.id === 'queen' && this.flags.isBallNight
-            ? 644
-            : npc.x;
+          : npc.id === 'queen' && this.flags.kenilworthComplete
+            ? 3516
+            : npc.id === 'queen' && this.flags.isBallNight
+              ? 644
+              : npc.x;
       const ny =
         npc.id === 'falcon' && this.flags.returnedFalcon
           ? 416
-          : npc.id === 'queen' && this.flags.isBallNight
-            ? 320
-            : npc.y;
+          : npc.id === 'queen' && this.flags.kenilworthComplete
+            ? 440
+            : npc.id === 'queen' && this.flags.isBallNight
+              ? 320
+              : npc.y;
       const dx = nx - px;
       const dy = ny - 10 - py;
       const d = Math.hypot(dx, dy);
