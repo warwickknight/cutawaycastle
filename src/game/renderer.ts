@@ -17,6 +17,7 @@ import {
   WORLD_WIDTH,
 } from './world';
 import { drawCharacter } from './sprites';
+import { drawStMarysInterior } from './stMarysInterior';
 import { HISTORY_CARDS } from './story';
 import { Firework, GameFlags, InteriorId, NPC, PebbleProjectile, PlayerState, PushCrate, RoomDef, RoomId, Staircase, WildlifeAnimal } from './types';
 
@@ -2822,42 +2823,7 @@ function drawInteriorScene(
   }
 
   if (id === 'st_marys_chapel') {
-    // Inside St Mary's & The Beauchamp Chapel (1464) — Vaulted stone, stained glass & Gilded Tomb!
-    px(ctx, 0, 180, 380, 278, '#2b2622');
-    px(ctx, 16, 194, 348, 246, '#423c36');
-    // Vaulted Gothic stone ribs
-    for (let ax = 64; ax < 340; ax += 84) {
-      px(ctx, ax, 194, 8, 246, '#5c544b');
-    }
-    // Radiant Great East Stained-Glass Window casting jewel-toned light!
-    px(ctx, 146, 214, 96, 108, '#1c1521');
-    px(ctx, 152, 220, 84, 96, '#2b4d82');
-    px(ctx, 168, 232, 52, 36, '#a82234');
-    px(ctx, 182, 242, 24, 18, '#f5c851');
-    px(ctx, 193, 220, 2, 96, '#1c1521');
-    px(ctx, 152, 268, 84, 2, '#1c1521');
-    // Coloured stained-glass light shaft across the chapel floor
-    ctx.fillStyle = 'rgba(245, 200, 100, 0.12)';
-    ctx.beginPath();
-    ctx.moveTo(152, 316);
-    ctx.lineTo(236, 316);
-    ctx.lineTo(276, 440);
-    ctx.lineTo(116, 440);
-    ctx.closePath();
-    ctx.fill();
-    // Sunlit churchyard exit portal
-    px(ctx, 24, 392, 32, 48, '#87c4eb');
-    // Flagstone floor & Richard Beauchamp's Gilded Bronze Effigy Tomb (1464)!
-    px(ctx, 0, 440, 380, 18, '#5c544b');
-    px(ctx, 146, 406, 96, 34, '#6e655c'); // Purbeck marble chest tomb
-    px(ctx, 150, 412, 88, 24, '#544d46');
-    for (let wx = 156; wx < 232; wx += 14) {
-      px(ctx, wx, 416, 6, 16, '#d9a441'); // gilded bronze weepers
-    }
-    px(ctx, 154, 398, 80, 8, '#f2c85b');  // gilded bronze knight effigy atop tomb!
-    // Hanging Medieval Bell-Rope (x=306)
-    px(ctx, 306, 194, 4, 224, '#d4bc8b');
-    px(ctx, 303, 404, 10, 14, '#a82234'); // crimson wool sally grip!
+    drawStMarysInterior(ctx, time, flags);
     return;
   }
 

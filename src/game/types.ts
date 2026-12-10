@@ -451,6 +451,11 @@ export interface GameFlags {
   signedKenilworthBook: boolean;
   visitedLeycester: boolean;
   rangStMarysBells: boolean;
+  inspectedBeauchampTomb: boolean;
+  inspectedThomasTomb: boolean;
+  inspectedNormanCrypt: boolean;
+  inspectedStainedGlass: boolean;
+  stMarysHeritageComplete: boolean;
   mysterySolved: boolean;
   rangBell: boolean;
   petCat: boolean;

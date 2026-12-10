@@ -687,6 +687,11 @@ export function createInitialFlags(): GameFlags {
     signedKenilworthBook: false,
     visitedLeycester: false,
     rangStMarysBells: false,
+    inspectedBeauchampTomb: false,
+    inspectedThomasTomb: false,
+    inspectedNormanCrypt: false,
+    inspectedStainedGlass: false,
+    stMarysHeritageComplete: false,
     mysterySolved: false,
     rangBell: false,
     petCat: false,
@@ -2124,14 +2129,50 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
     }
 
     case 'dean': {
+      const heritageCount =
+        (flags.inspectedThomasTomb ? 1 : 0) +
+        (flags.inspectedNormanCrypt ? 1 : 0) +
+        (flags.inspectedBeauchampTomb ? 1 : 0) +
+        (flags.inspectedStainedGlass ? 1 : 0);
+
+      if (flags.stMarysHeritageComplete) {
+        return {
+          speaker: 'Dean Thomas',
+          role: "Dean of St Mary's & Beauchamp Chapel",
+          sprite: 'dean',
+          text: "Bless you, young Pip! You have explored every treasure of our Collegiate Church — from Roger de Newburgh's 1123 Norman Crypt to Richard Beauchamp's 1464 Gilded Bronze Tomb and John Prudde's stained-glass angels. Warwick's heritage lives on through curious minds like yours!",
+          choices: [{ label: "A truly magnificent church, Dean Thomas! ⛪" }],
+        };
+      }
+      if (heritageCount === 4) {
+        return {
+          speaker: 'Dean Thomas',
+          role: "Dean of St Mary's & Beauchamp Chapel",
+          sprite: 'dean',
+          text: 'Marvelous! You inspected all four great heritage treasures of St Mary’s — the 1123 Norman Crypt, Thomas Beauchamp’s 1369 Alabaster Tomb, Richard Beauchamp’s 1464 Gilded Bronze Tomb, and the 1447 Stained-Glass Angels! Accept our Collegiate Heritage Commendation!',
+          choices: [
+            {
+              label: "Receive St Mary's Heritage Commendation! 📜✨",
+              action: () => {
+                flags.stMarysHeritageComplete = true;
+                ctx.addClue({
+                  id: 'clue_st_marys_heritage',
+                  title: "Steward of St Mary's Heritage",
+                  text: "You explored all four historic zones of Warwick's Collegiate Church of St Mary — the West Nave & Belfry, 1123 Norman Crypt, 1394 Chancel, and 1464 Beauchamp Chapel!",
+                });
+                ctx.playSound('secret');
+                ctx.toast("Earned St Mary's Heritage Commendation! ⛪✨");
+              },
+            },
+          ],
+        };
+      }
       return {
         speaker: 'Dean Thomas',
         role: "Dean of St Mary's & Beauchamp Chapel",
         sprite: 'dean',
-        text: flags.rangStMarysBells
-          ? 'What a joyous peal of Warwick’s medieval bells, young Pip! The whole town — from the Castle Keep to Lord Leycester Hospital — heard your salute to Queen Elizabeth I!'
-          : 'Peace be with you, young Pip! Welcome to the Collegiate Church of St Mary, founded in 1123 — four hundred years before Queen Elizabeth’s visit! Step inside our carved South Porch to admire Richard Beauchamp’s gilded tomb in the 1464 Beauchamp Chapel and pull the bell-rope to ring a celebratory peal!',
-        choices: [{ label: "I'll step inside St Mary's & Beauchamp Chapel! ⛪" }],
+        text: `Peace be with you, young Pip! Welcome to the Collegiate Church of St Mary (founded 1123). Explore our 4 historic treasures inside (${heritageCount}/4 inspected): descend into the 1123 Norman Crypt beneath the Chancel, inspect Thomas Beauchamp’s 1369 Alabaster Tomb, visit Richard Beauchamp’s 1464 Gilded Bronze Tomb in the Beauchamp Chapel, and admire John Prudde’s 1447 Stained-Glass Angels!`,
+        choices: [{ label: "I'll explore all 4 heritage treasures! ⛪" }],
       };
     }
 

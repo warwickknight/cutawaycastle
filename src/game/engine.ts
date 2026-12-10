@@ -479,6 +479,13 @@ export class GameEngine {
           this.interactWith({ x: 204, y: 440, label: 'Queen Elizabeth I', type: 'npc', id: 'queen' });
         }
       }
+      if (this.activeInterior === 'st_marys_chapel') {
+        const tapDist = Math.hypot(worldX - 384, worldY - 428);
+        const playerDist = Math.hypot(px - 384, py - 430);
+        if (tapDist <= 24 && playerDist <= 56) {
+          this.interactWith({ x: 384, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' });
+        }
+      }
       return;
     }
 
@@ -1501,6 +1508,12 @@ export class GameEngine {
           best = { x: 204, y: 440, label: 'Queen Elizabeth I', type: 'npc', id: 'queen' };
         }
       }
+      if (this.activeInterior === 'st_marys_chapel') {
+        const d = Math.hypot(384 - px, 430 - py);
+        if (d < bestDist) {
+          best = { x: 384, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' };
+        }
+      }
       this.nearbyTarget = best;
       return;
     }
@@ -2312,6 +2325,62 @@ export class GameEngine {
         break;
       }
 
+      case 'st_marys_thomas_tomb': {
+        this.flags.inspectedThomasTomb = true;
+        sfx.pickup();
+        this.saveGame();
+        this.cb.onOpenDialogue({
+          speaker: '1369 Alabaster Tomb · Chancel',
+          role: 'Thomas Beauchamp (11th Earl) & Katherine Mortimer',
+          sprite: 'dean',
+          text: 'Carved from luminous English alabaster in the heart of St Mary’s 1394 Chancel, Thomas Beauchamp — veteran of Crécy and Poitiers — and his wife Katherine Mortimer are sculpted holding hands for eternity, surrounded by 36 miniature alabaster weepers.',
+          choices: [{ label: 'Remarkable medieval craftsmanship! 🏛️' }],
+        });
+        break;
+      }
+
+      case 'st_marys_crypt_stone': {
+        this.flags.inspectedNormanCrypt = true;
+        sfx.pickup();
+        this.saveGame();
+        this.cb.onOpenDialogue({
+          speaker: '1123 Norman Crypt & Ducking Stool',
+          role: "Oldest Surviving Fabric of St Mary's",
+          sprite: 'dean',
+          text: 'Built by Roger de Newburgh in 1123, these stout scalloped Norman columns and groin vaults survived the Great Fire of Warwick in 1694! Preserved right beside them is Warwick’s rare medieval wooden Ducking Stool — once used on the River Avon.',
+          choices: [{ label: 'Fascinating Warwick history! 🕯️' }],
+        });
+        break;
+      }
+
+      case 'st_marys_beauchamp_tomb': {
+        this.flags.inspectedBeauchampTomb = true;
+        sfx.secret();
+        this.saveGame();
+        this.cb.onOpenDialogue({
+          speaker: "Richard Beauchamp's Tomb (1464)",
+          role: '13th Earl of Warwick · The Beauchamp Chapel',
+          sprite: 'dean',
+          text: 'Considered one of Europe’s finest medieval monuments! Atop a Purbeck marble chest lined with 14 gilded bronze weepers and angels lies the life-size gilded bronze armoured effigy of Richard Beauchamp, hands raised in prayer beneath a curved bronze hearse-frame, with the Bear & Muzzled Griffin at his feet.',
+          choices: [{ label: 'Truly fit for a great Earl! 👑' }],
+        });
+        break;
+      }
+
+      case 'st_marys_stained_glass': {
+        this.flags.inspectedStainedGlass = true;
+        sfx.pickup();
+        this.saveGame();
+        this.cb.onOpenDialogue({
+          speaker: '1447 John Prudde Stained Glass',
+          role: 'Great East Window of the Beauchamp Chapel',
+          sprite: 'dean',
+          text: 'Commissioned in 1447 from John Prudde, Chief Glazier to King Henry VI at Westminster! Its upper tracery preserves rare medieval stained-glass angels playing lutes, organs, and shawms — casting jewel-toned gold, ruby, and sapphire light across the chequered marble floor.',
+          choices: [{ label: 'The colours are breathtaking! ✨' }],
+        });
+        break;
+      }
+
       case 'leycester_charter': {
         this.flags.visitedLeycester = true;
         this.groats += 4;
@@ -2842,12 +2911,19 @@ export class GameEngine {
       } else {
         targetZoom = Math.max(2.2, Math.min(Math.min(vw / 300, vh / 200), 3.2));
       }
+      const def = INTERIORS[this.activeInterior];
+      const intW = def.width ?? 380;
+      const intTop = def.topY ?? 180;
+      const intBot = def.bottomY ?? 458;
       targetX = this.player.x + this.player.w / 2;
       targetY = this.player.y + this.player.h / 2 + (isMobilePortrait ? 18 : -8);
       const halfW = vw / (2 * targetZoom);
       const halfH = vh / (2 * targetZoom);
-      targetX = halfW >= 190 ? 190 : Math.max(halfW, Math.min(380 - halfW, targetX));
-      targetY = halfH >= 140 ? 320 : Math.max(180 + halfH, Math.min(458 - halfH, targetY));
+      targetX = halfW >= intW / 2 ? intW / 2 : Math.max(halfW, Math.min(intW - halfW, targetX));
+      targetY =
+        halfH >= (intBot - intTop) / 2
+          ? (intTop + intBot) / 2
+          : Math.max(intTop + halfH, Math.min(intBot - halfH, targetY));
     } else if (this.showFullCutaway) {
       // Show a comfortable regional slice (~1080px wide) centered near Pip so the map stays readable as it grows!
       const totalW = WORLD_WIDTH - WORLD_MIN_X;

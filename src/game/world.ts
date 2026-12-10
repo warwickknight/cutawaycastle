@@ -2060,6 +2060,9 @@ export interface InteriorDef {
   returnX: number;
   returnY: number;
   mood: 'dungeon' | 'court' | 'grounds';
+  width?: number;
+  topY?: number;
+  bottomY?: number;
   platforms: Platform[];
   hotspots: Hotspot[];
 }
@@ -2265,16 +2268,36 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
   },
   st_marys_chapel: {
     id: 'st_marys_chapel',
-    name: "Inside St Mary's & The Beauchamp Chapel",
+    name: "Collegiate Church of St Mary & Beauchamp Chapel",
     returnX: 3274,
     returnY: 418,
     mood: 'court',
+    width: 920,
+    topY: 120,
+    bottomY: 560,
     platforms: [
-      { x: 0, y: 440, w: 380, h: 18, style: 'stone' },
-      { x: 0, y: 180, w: 16, h: 278, style: 'stone' },
-      { x: 364, y: 180, w: 16, h: 278, style: 'stone' },
-      { x: 0, y: 180, w: 380, h: 14, style: 'stone' },
-      { x: 146, y: 406, w: 96, h: 6, oneWay: true, style: 'stone' },
+      // Outer church walls & vaulted ceiling
+      { x: 0, y: 120, w: 16, h: 338, style: 'stone' },
+      { x: 904, y: 120, w: 16, h: 338, style: 'stone' },
+      { x: 0, y: 120, w: 920, h: 14, style: 'stone' },
+      // Main Nave, Chancel & Beauchamp Chapel flagstone floor (with Crypt Stairway opening at x=286..336!)
+      { x: 0, y: 440, w: 286, h: 16, style: 'stone' },
+      { x: 286, y: 440, w: 50, h: 6, oneWay: true, style: 'stone' },
+      { x: 336, y: 440, w: 584, h: 16, style: 'stone' },
+      // 1123 Norman Crypt (directly beneath the Chancel, x=220..580, y=456..540!)
+      { x: 208, y: 440, w: 14, h: 120, style: 'stone' },
+      { x: 580, y: 440, w: 14, h: 120, style: 'stone' },
+      { x: 208, y: 540, w: 386, h: 20, style: 'stone' },
+      // Stone steps descending/ascending between Chancel & 1123 Norman Crypt
+      { x: 274, y: 506, w: 48, h: 6, oneWay: true, style: 'stone' },
+      { x: 294, y: 473, w: 46, h: 6, oneWay: true, style: 'stone' },
+      // West Tower Belfry & Organ Gallery climbable oak platforms
+      { x: 112, y: 404, w: 52, h: 6, oneWay: true, style: 'wood' },
+      { x: 168, y: 364, w: 58, h: 6, oneWay: true, style: 'wood' },
+      { x: 108, y: 324, w: 62, h: 6, oneWay: true, style: 'wood' },
+      { x: 152, y: 282, w: 92, h: 6, oneWay: true, style: 'rafter' },
+      // Chancel & Beauchamp Chapel subtle tomb/step ledges
+      { x: 520, y: 432, w: 48, h: 8, oneWay: true, style: 'stone' },
     ],
     hotspots: [
       {
@@ -2291,13 +2314,57 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
       {
         id: 'st_marys_bells',
         label: "Ring St Mary's Medieval Bell-Rope 🔔",
-        x: 296,
+        x: 186,
         y: 396,
-        w: 26,
+        w: 28,
         h: 44,
         roomId: 'st_marys',
         kind: 'bell',
         icon: '🔔',
+      },
+      {
+        id: 'st_marys_thomas_tomb',
+        label: 'Thomas & Katherine Beauchamp Tomb (1369) 🏛️',
+        x: 426,
+        y: 400,
+        w: 66,
+        h: 40,
+        roomId: 'st_marys',
+        kind: 'clue',
+        icon: '🏛️',
+      },
+      {
+        id: 'st_marys_crypt_stone',
+        label: '1123 Norman Crypt & Warwick Ducking Stool 🕯️',
+        x: 434,
+        y: 498,
+        w: 58,
+        h: 42,
+        roomId: 'st_marys',
+        kind: 'clue',
+        icon: '🕯️',
+      },
+      {
+        id: 'st_marys_beauchamp_tomb',
+        label: "Richard Beauchamp's Gilded Bronze Tomb (1464) 👑",
+        x: 668,
+        y: 396,
+        w: 84,
+        h: 44,
+        roomId: 'st_marys',
+        kind: 'clue',
+        icon: '👑',
+      },
+      {
+        id: 'st_marys_stained_glass',
+        label: '1447 John Prudde Stained-Glass Angels ✨',
+        x: 806,
+        y: 396,
+        w: 56,
+        h: 44,
+        roomId: 'st_marys',
+        kind: 'clue',
+        icon: '✨',
       },
     ],
   },
