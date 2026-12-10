@@ -744,9 +744,14 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id === 'farm' ||
     room.id === 'woods' ||
     room.id === 'kenilworth_fields' ||
-    room.id === 'island'
+    room.id === 'island' ||
+    room.id === 'market' ||
+    room.id === 'guys_cliffe' ||
+    room.id === 'leycester_hospital' ||
+    room.id === 'st_marys' ||
+    room.id === 'kenilworth'
   ) {
-    // Open-air sunlit Warwick Castle Grounds, Hill Fort, Farm, Woods & River Island!
+    // Open-air sunlit outdoor areas (sky shines straight through — no giant stone wall!)
     if (room.id === 'bailey') {
       // Ethelfleda's Mound (1068 grassy Norman Motte hill!)
       for (let mx = 0; mx < 116; mx += 4) {
@@ -811,6 +816,15 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, hx + 4, 414, 18, 6, '#3d7d44');
         px(ctx, hx + 8, 422, 3, 3, '#f5d965'); // buttercups
         px(ctx, hx + 18, 424, 3, 3, '#f7f2e8'); // hawthorn blossom
+      }
+    } else if (room.id === 'market' || room.id === 'leycester_hospital' || room.id === 'st_marys') {
+      // Low Tudor cobblestone town curbing along the street — open sky above!
+      drawAshlarBlockArea(ctx, x + 4, 430, w - 8, 10, '#625b69', '#756e7d', '#4b4552', '#2e2a33', 10, 5);
+    } else if (room.id === 'guys_cliffe' || room.id === 'kenilworth') {
+      // Low natural grass/moss riverbank verge — open sky above!
+      for (let rx = x + 12; rx < x + w - 16; rx += 28) {
+        px(ctx, rx, 431, 10, 9, '#2c5933');
+        px(ctx, rx + 3, 428, 5, 4, '#3f7846');
       }
     } else {
       // Avon Willow Island mossy river boulders & tall riverbank reeds
@@ -878,7 +892,12 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id !== 'farm' &&
     room.id !== 'woods' &&
     room.id !== 'kenilworth_fields' &&
-    room.id !== 'island'
+    room.id !== 'island' &&
+    room.id !== 'market' &&
+    room.id !== 'guys_cliffe' &&
+    room.id !== 'leycester_hospital' &&
+    room.id !== 'st_marys' &&
+    room.id !== 'kenilworth'
   ) {
     px(ctx, x, y, w, 4.5, '#291a14');
     px(ctx, x, y + 4.5, w, 1, '#543624');
@@ -3209,7 +3228,8 @@ function drawDay3PageantProps(
   px(ctx, 1385 + swing, 409, 7, 7, '#f2c85b');
   px(ctx, 1387 + swing, 411, 3, 3, '#2d4732');
 
-  // 2. 1572 Floating River Avon Dragon Barge!
+  // 2. 1572 Floating River Avon Dragon Barge (sails away once the Day 3 party is over!)
+  if (flags.day3Complete) return;
   const bob = Math.sin(time * 2.6) * 2;
   const bx = flags.launchedRiverPageant
     ? 1720 + Math.sin(time * 0.45) * 70

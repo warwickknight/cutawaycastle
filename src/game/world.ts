@@ -1731,6 +1731,7 @@ export const HOTSPOTS: Hotspot[] = [
     kind: 'lever',
     icon: '🐉',
     hiddenUntilFlag: 'isDay3',
+    removedWhenFlag: 'day3Complete',
   },
   {
     id: 'enter_guys_cave',
