@@ -243,7 +243,7 @@ export function renderWorld(
     if (state.flags.day2Complete && !state.flags.kenilworthComplete) {
       drawRoyalCarriage(ctx, state.time, 1192);
     } else if (state.flags.kenilworthComplete) {
-      drawRoyalCarriage(ctx, state.time, 3824);
+      drawRoyalCarriage(ctx, state.time, 4324);
     }
 
     // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
@@ -289,7 +289,7 @@ export function renderWorld(
         npc.id === 'falcon' && state.flags.returnedFalcon
           ? -124
           : npc.id === 'queen' && state.flags.kenilworthComplete
-            ? 3996
+            ? 4496
             : npc.id === 'queen' && state.flags.isBallNight
               ? 644
               : npc.x;
@@ -386,8 +386,8 @@ export function renderWorld(
   // Guy's Cliffe Cave darkness veil (lifted by Pip's Tudor Brass Lantern!)
   if (state.flags.isMorning) {
     if (!state.flags.hasLantern) {
-      px(ctx, 2876, 276, 174, 82, 'rgba(14, 10, 18, 0.72)');
-    } else if (state.player.x > 2620) {
+      px(ctx, -1796, 276, 176, 82, 'rgba(14, 10, 18, 0.72)');
+    } else if (state.player.x < -1600) {
       const lx = state.player.x + state.player.w / 2;
       const ly = state.player.y + state.player.h / 2 - 4;
       const halo = ctx.createRadialGradient(lx, ly, 4, lx, ly, 52);
@@ -539,8 +539,8 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
     px(ctx, hx, 404 + h2, 5, 96, '#1e2629');
   }
 
-  // Distant Warwick trees on Hill Fort, West Gardens, East Bailey, and Avon Island flanks
-  const treeXs = [-756, -734, -412, -348, -320, -296, 14, 30, 46, 1116, 1134, 1152, 1166, 1834, 1862, 2092];
+  // Distant Warwick trees on Hill Fort, West Gardens, East Bailey, Avon Island & Warwickshire Fields flanks
+  const treeXs = [-756, -734, -412, -348, -320, -296, 14, 30, 46, 1116, 1134, 1152, 1166, 1834, 1862, 2092, 3616, 3768, 3902, 4028];
   for (const tx of treeXs) {
     px(ctx, tx + 3, 424, 3, 18, '#2b1f1c');
     px(ctx, tx - 3, 412, 15, 14, '#1c3326');
@@ -743,6 +743,7 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id === 'hill_fort' ||
     room.id === 'farm' ||
     room.id === 'woods' ||
+    room.id === 'kenilworth_fields' ||
     room.id === 'island'
   ) {
     // Open-air sunlit Warwick Castle Grounds, Hill Fort, Farm, Woods & River Island!
@@ -801,6 +802,15 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         if (fx % 56 === 0) {
           px(ctx, fx + 5, 434, 3, 3, '#6ba6e8'); // woodland bluebells
         }
+      }
+    } else if (room.id === 'kenilworth_fields') {
+      // Sunlit Warwickshire dry-stone hedgerows, wildflowers & country lane verge
+      drawAshlarBlockArea(ctx, x + 6, 428, w - 12, 12, '#69625c', '#7d756e', '#524c47', '#332f2c', 12, 6);
+      for (let hx = x + 18; hx < x + w - 24; hx += 44) {
+        px(ctx, hx, 418, 26, 12, '#2d6134');
+        px(ctx, hx + 4, 414, 18, 6, '#3d7d44');
+        px(ctx, hx + 8, 422, 3, 3, '#f5d965'); // buttercups
+        px(ctx, hx + 18, 424, 3, 3, '#f7f2e8'); // hawthorn blossom
       }
     } else {
       // Avon Willow Island mossy river boulders & tall riverbank reeds
@@ -867,6 +877,7 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
     room.id !== 'hill_fort' &&
     room.id !== 'farm' &&
     room.id !== 'woods' &&
+    room.id !== 'kenilworth_fields' &&
     room.id !== 'island'
   ) {
     px(ctx, x, y, w, 4.5, '#291a14');
@@ -1224,6 +1235,26 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, d.x, d.y + 30, ow, 30, '#286335');
         px(ctx, d.x + 16, d.y + 4, ow - 32, 24, '#367d44');
         px(ctx, d.x + 24, d.y + 10, ow - 48, 12, '#489956');
+        break;
+      }
+      case 'wheat_field': {
+        // Golden Warwickshire harvest wheat & barley stalks
+        const ww = d.w ?? 120;
+        const wh = d.h ?? 28;
+        px(ctx, d.x, d.y + wh - 10, ww, 10, '#a68232');
+        for (let sx = d.x + 2; sx < d.x + ww - 2; sx += 5) {
+          const h = wh - 4 + ((sx * 3) % 6);
+          px(ctx, sx, d.y + wh - h, 3, h, sx % 10 === 0 ? '#e6c25a' : '#cfa642');
+          px(ctx, sx, d.y + wh - h - 2, 3, 3, '#f7dd86');
+        }
+        break;
+      }
+      case 'country_milestone': {
+        // Wooden & stone Tudor country signpost ("To Kenilworth")
+        px(ctx, d.x + 10, d.y + 4, 4, 32, '#5e3a22');
+        px(ctx, d.x + 2, d.y + 8, 22, 9, '#b88446');
+        px(ctx, d.x + 22, d.y + 9, 4, 7, '#d9a452'); // arrow tip pointing east to Kenilworth!
+        px(ctx, d.x + 4, d.y + 11, 14, 2, '#3b2416');
         break;
       }
       case 'stone_bridge': {
@@ -2601,6 +2632,7 @@ function drawRoomFacades(
       room.id === 'guys_cliffe' ||
       room.id === 'leycester_hospital' ||
       room.id === 'st_marys' ||
+      room.id === 'kenilworth_fields' ||
       room.id === 'kenilworth'
     ) {
       continue;
@@ -2840,37 +2872,124 @@ function drawForecourtScene(
   time: number,
   _flags: GameFlags
 ): void {
-  // 1. Imposing Exterior Stone Curtain Wall of Warwick Castle standing BEHIND Pip (x=80..1100)
-  px(ctx, 80, 100, 1020, 340, '#625954');
-  for (let sy = 112; sy < 440; sy += 24) {
-    px(ctx, 80, sy, 1020, 2, '#4d4541');
+  // 1. Iconic Real-World Exterior Silhouette of WARWICK CASTLE standing BEHIND Pip (x=80..1100)!
+  // A) Caesar's Tower (Far Left/West, x=80..186 — towering 147ft tri-lobed medieval stone tower!)
+  drawAshlarBlockArea(ctx, 84, 52, 98, 388, '#6e645c', '#82776d', '#59504a', '#3b3430', 14, 8);
+  // Tri-lobed rounded tower shading (darker outer flanks, brighter central lobe)
+  px(ctx, 84, 52, 20, 388, 'rgba(24, 18, 24, 0.24)');
+  px(ctx, 162, 52, 20, 388, 'rgba(24, 18, 24, 0.2)');
+  px(ctx, 118, 52, 28, 388, 'rgba(255, 240, 210, 0.08)');
+  // Double-tiered corbelled machicolations & crenellated crown
+  px(ctx, 76, 46, 114, 10, '#857a70');
+  px(ctx, 76, 56, 114, 4, '#47403b');
+  for (let cx = 76; cx < 188; cx += 18) {
+    px(ctx, cx, 34, 10, 12, '#8f8479');
+    px(ctx, cx, 34, 10, 3, '#a89c90');
   }
-  for (let bx = 110; bx < 1080; bx += 140) {
-    px(ctx, bx, 100, 16, 340, '#544c47');
-    px(ctx, bx + 2, 100, 4, 340, '#736862');
+  // Caesar's Tower narrow medieval arrow loops & high flagpole
+  for (const ay of [96, 164, 232]) {
+    px(ctx, 130, ay, 5, 22, '#1d1822');
+    px(ctx, 127, ay + 9, 11, 3, '#1d1822');
   }
-  // Crenellated Castle Battlements along top of exterior wall
-  for (let cx = 80; cx < 1100; cx += 24) {
-    px(ctx, cx, 86, 14, 14, '#736862');
-    px(ctx, cx, 86, 14, 3, '#8c8079');
+  px(ctx, 131, 6, 3, 28, '#5e4c3b');
+  const cWave = Math.round(Math.sin(time * 4) * 2);
+  px(ctx, 134, 8, 24, 11, '#a82234');
+  px(ctx, 140 + cWave, 11, 10, 5, '#f2c85b');
+
+  // B) The Great Hall & State Apartments Range (x=182..492 — warm Warwick honey-sandstone & Gothic windows!)
+  drawAshlarBlockArea(ctx, 182, 132, 310, 308, '#756a5f', '#8a7e71', '#5e554d', '#3e3732', 16, 8);
+  // Pitched dark slate roof & Tudor brick chimneys behind parapet
+  px(ctx, 200, 106, 276, 26, '#4a3d45');
+  px(ctx, 212, 98, 252, 10, '#594a54');
+  for (const chX of [254, 348, 434]) {
+    px(ctx, chX, 76, 14, 34, '#7d463b');
+    px(ctx, chX - 2, 74, 18, 4, '#99594b');
   }
-  // High Gothic leaded castle windows & waving red/gold banners
-  for (const wx of [180, 340, 460, 620, 780, 940]) {
-    px(ctx, wx, 152, 22, 38, '#26202e');
-    px(ctx, wx + 3, 155, 16, 32, '#3d5685');
-    px(ctx, wx + 10, 155, 2, 32, '#1c1724');
-    px(ctx, wx + 3, 170, 16, 2, '#1c1724');
-    const wave = Math.round(Math.sin(time * 3 + wx) * 1.5);
-    px(ctx, wx + 6, 206, 10, 32, '#a82234');
-    px(ctx, wx + 8 + wave, 212, 6, 18, '#f2c85b');
+  // Crenellated curtain parapet along Great Hall range
+  for (let cx = 186; cx < 490; cx += 22) {
+    px(ctx, cx, 120, 12, 12, '#877b6f');
+    px(ctx, cx, 120, 12, 3, '#a19486');
+  }
+  // Grand tall pointed Gothic lancet & mullioned Great Hall windows with warm candlelight glow!
+  for (const wx of [220, 286, 352, 418]) {
+    px(ctx, wx - 2, 166, 32, 62, '#4f4640');
+    px(ctx, wx + 4, 158, 20, 10, '#4f4640');
+    px(ctx, wx + 2, 170, 24, 54, '#2a3c5c');
+    px(ctx, wx + 4, 174, 20, 48, '#c79748'); // warm candlelit interior glass!
+    px(ctx, wx + 13, 170, 2, 54, '#362e2a');
+    px(ctx, wx + 2, 194, 24, 2, '#362e2a');
+    px(ctx, wx + 2, 210, 24, 2, '#362e2a');
   }
 
-  // Central Arched Warwick Castle Main Gatehouse Doorway (x=508..568)
-  px(ctx, 508, 366, 60, 74, '#47403d');
-  px(ctx, 516, 374, 44, 66, '#1f181c');
-  for (let pxX = 520; pxX < 558; pxX += 6) {
-    px(ctx, pxX, 374, 2, 14, '#707887');
+  // C) The Grand Barbican Gatehouse (Center, x=492..616 — Twin projecting turrets & arched portcullis!)
+  drawAshlarBlockArea(ctx, 492, 96, 124, 344, '#6b6158', '#80756b', '#544c45', '#36302c', 14, 8);
+  // Twin flanking octagonal Gatehouse turrets
+  drawAshlarBlockArea(ctx, 484, 78, 34, 362, '#786d63', '#8c8075', '#5e554d', '#3a3430', 10, 7);
+  drawAshlarBlockArea(ctx, 590, 78, 34, 362, '#786d63', '#8c8075', '#5e554d', '#3a3430', 10, 7);
+  for (const tx of [480, 586]) {
+    px(ctx, tx, 72, 42, 8, '#8f8378');
+    for (let cx = tx; cx < tx + 40; cx += 14) {
+      px(ctx, cx, 62, 8, 10, '#9c8f83');
+    }
   }
+  // Gatehouse center crenellations & Gilded Bear & Ragged Staff Crest above the main portal!
+  for (let cx = 522; cx < 588; cx += 16) {
+    px(ctx, cx, 86, 10, 10, '#8a7e73');
+  }
+  px(ctx, 540, 326, 28, 22, '#3b241c');
+  px(ctx, 542, 328, 24, 18, '#a82234');
+  px(ctx, 548, 331, 12, 12, '#f2c85b'); // Warwick heraldic crest!
+  // Grand Arched Main Gatehouse Portal (x=518..590) with raised iron portcullis teeth & wall torches!
+  px(ctx, 518, 362, 72, 78, '#47403c');
+  px(ctx, 526, 372, 56, 68, '#1a141c');
+  for (let pxX = 530; pxX < 580; pxX += 8) {
+    px(ctx, pxX, 372, 3, 16, '#757f8f');
+  }
+  px(ctx, 526, 382, 56, 3, '#757f8f');
+  // Flickering gatehouse entrance torches
+  const tFlick = Math.sin(time * 12) > 0 ? '#fff2a6' : '#ff9f43';
+  for (const tx of [512, 594]) {
+    px(ctx, tx, 386, 4, 10, '#4a3525');
+    px(ctx, tx - 1, 380, 6, 6, '#e85d2a');
+    px(ctx, tx, 381, 4, 4, tFlick);
+  }
+
+  // D) East Curtain Wall & Clarence Tower (x=624..974)
+  drawAshlarBlockArea(ctx, 624, 138, 350, 302, '#6b6159', '#7d7269', '#574e48', '#38322e', 16, 8);
+  for (let cx = 626; cx < 972; cx += 22) {
+    px(ctx, cx, 126, 12, 12, '#82776d');
+    px(ctx, cx, 126, 12, 3, '#9c9084');
+  }
+  // Projecting Clarence Tower midway along curtain wall
+  drawAshlarBlockArea(ctx, 766, 104, 72, 336, '#756a61', '#8a7e73', '#5c534b', '#38322e', 12, 7);
+  for (let cx = 764; cx < 838; cx += 16) {
+    px(ctx, cx, 92, 10, 12, '#8f8378');
+  }
+  // Royal crimson & gold banners along the East Curtain Wall
+  for (const bx of [684, 796, 902]) {
+    const wave = Math.round(Math.sin(time * 3 + bx) * 1.5);
+    px(ctx, bx, 178, 12, 36, '#a82234');
+    px(ctx, bx + 2 + wave, 184, 8, 20, '#f2c85b');
+  }
+
+  // E) Guy's Tower (Far Right/East, x=974..1100 — Iconic 12-sided 1394 stone tower!)
+  drawAshlarBlockArea(ctx, 974, 62, 122, 378, '#70665e', '#857a70', '#59504a', '#38322e', 14, 8);
+  // 12-sided faceted shading stripes
+  px(ctx, 974, 62, 22, 378, 'rgba(24, 18, 24, 0.22)');
+  px(ctx, 1074, 62, 22, 378, 'rgba(24, 18, 24, 0.26)');
+  px(ctx, 1018, 62, 34, 378, 'rgba(255, 240, 210, 0.08)');
+  px(ctx, 968, 56, 134, 10, '#8a7e73');
+  for (let cx = 968; cx < 1100; cx += 18) {
+    px(ctx, cx, 44, 10, 12, '#968a7e');
+    px(ctx, cx, 44, 10, 3, '#b0a396');
+  }
+  for (const ay of [106, 178, 250]) {
+    px(ctx, 1032, ay, 5, 22, '#1d1822');
+  }
+  // Dudley blue-and-gold pennant atop Guy's Tower
+  px(ctx, 1033, 18, 3, 26, '#5e4c3b');
+  px(ctx, 1036, 20, 24, 11, '#2b4d82');
+  px(ctx, 1042 - cWave, 23, 10, 5, '#f2c85b');
 
   // 2. Lush Sunlit Forecourt Lawn & Sandy Jousting Track (y=440)
   px(ctx, 70, 438, 1040, 16, '#3b6b38');

@@ -1,7 +1,7 @@
 import { Hotspot, InteriorId, NPC, Platform, PressurePlate, PushCrate, RoomDef, RoomId, SilverGroat, SlingshotTarget, Staircase, WildlifeAnimal } from './types';
 
 export const WORLD_MIN_X = -2060;
-export const WORLD_WIDTH = 4100;
+export const WORLD_WIDTH = 4600;
 export const WORLD_HEIGHT = 610;
 
 export const CASTLE_LEFT = 80;
@@ -335,24 +335,44 @@ export const ROOMS: RoomDef[] = [
       { kind: 'stone_bridge', x: 2116, y: 416, w: 68, h: 36 },
     ],
   },
-  // ---- Day 2 Warwick Town Market Square (East across the Stone Avon Bridge!) ----
+  // ---- Day 2 Lord Leycester Hospital & West Gate (East across the Stone Avon Bridge!) ----
+  {
+    id: 'leycester_hospital',
+    name: 'Lord Leycester Hospital & West Gate',
+    subtitle: "St James's Chapel, West Gate Arch & Tudor Guildhall (1571)",
+    bounds: { x: 2180, y: 180, w: 460, h: 260 },
+    wallColor: '#3d332c',
+    wallAccent: '#52443a',
+    floorColor: '#5e554d',
+    ambientLight: 'rgba(255, 225, 160, 0.09)',
+    torches: [
+      { x: 2240, y: 382 },
+      { x: 2442, y: 388 },
+    ],
+    decor: [
+      { kind: 'leycester_westgate', x: 2190, y: 222, w: 94, h: 218 },
+      { kind: 'leycester_hospital', x: 2284, y: 254, w: 332, h: 186 },
+      { kind: 'banner', x: 2238, y: 326, color: '#2b4d82' },
+    ],
+  },
+  // ---- Day 2 Warwick Town Market Square (East of Lord Leycester Hospital!) ----
   {
     id: 'market',
     name: 'Warwick Town Market Square',
     subtitle: 'Tudor Guild Stalls, Market Cross & Royal Order Board',
-    bounds: { x: 2180, y: 180, w: 440, h: 260 },
+    bounds: { x: 2640, y: 180, w: 440, h: 260 },
     wallColor: '#3d332c',
     wallAccent: '#52443a',
     floorColor: '#665b52',
     ambientLight: 'rgba(255, 225, 160, 0.08)',
     torches: [],
     decor: [
-      { kind: 'bakery_stall', x: 2214, y: 390, w: 58, h: 50 },
-      { kind: 'order_board', x: 2306, y: 400, w: 34, h: 40 },
-      { kind: 'market_cross', x: 2370, y: 348, w: 56, h: 92 },
-      { kind: 'tailor_stall', x: 2456, y: 390, w: 58, h: 50 },
-      { kind: 'merchant_stall', x: 2544, y: 392, w: 50, h: 48 },
-      { kind: 'banner', x: 2398, y: 316, color: '#a82834' },
+      { kind: 'bakery_stall', x: 2674, y: 390, w: 58, h: 50 },
+      { kind: 'order_board', x: 2766, y: 400, w: 34, h: 40 },
+      { kind: 'market_cross', x: 2830, y: 348, w: 56, h: 92 },
+      { kind: 'tailor_stall', x: 2916, y: 390, w: 58, h: 50 },
+      { kind: 'merchant_stall', x: 3004, y: 392, w: 50, h: 48 },
+      { kind: 'banner', x: 2858, y: 316, color: '#a82834' },
     ],
   },
   // ---- Guy's Cliffe Hermitage & Sandstone Caves (Far West beyond Forest of Arden!) ----
@@ -373,26 +393,6 @@ export const ROOMS: RoomDef[] = [
       { kind: 'sandstone_cliff', x: -2024, y: 206, w: 432, h: 234 },
       { kind: 'hermit_chapel', x: -1960, y: 356, w: 108, h: 84 },
       { kind: 'cave_grotto', x: -1796, y: 280, w: 176, h: 160 },
-    ],
-  },
-  // ---- Lord Leycester Hospital & West Gate Chapel (East of Warwick Market Square!) ----
-  {
-    id: 'leycester_hospital',
-    name: 'Lord Leycester Hospital & West Gate',
-    subtitle: "St James's Chapel, West Gate Arch & Tudor Guildhall (1571)",
-    bounds: { x: 2620, y: 180, w: 460, h: 260 },
-    wallColor: '#3d332c',
-    wallAccent: '#52443a',
-    floorColor: '#5e554d',
-    ambientLight: 'rgba(255, 225, 160, 0.09)',
-    torches: [
-      { x: 2680, y: 382 },
-      { x: 2882, y: 388 },
-    ],
-    decor: [
-      { kind: 'leycester_westgate', x: 2630, y: 222, w: 94, h: 218 },
-      { kind: 'leycester_hospital', x: 2724, y: 254, w: 332, h: 186 },
-      { kind: 'banner', x: 2678, y: 326, color: '#2b4d82' },
     ],
   },
   // ---- Secret Underground Wars of the Roses Vault (East of Caesar's Tower Dungeon!) ----
@@ -434,25 +434,45 @@ export const ROOMS: RoomDef[] = [
       { kind: 'st_marys_church', x: 3098, y: 120, w: 444, h: 320 },
     ],
   },
-  // ---- Grand Finale: Kenilworth Causeway & Red-Sandstone Gatehouse (East of St Mary's!) ----
+  // ---- Warwickshire Fields & Country Lane (Between St Mary's & Kenilworth!) ----
+  {
+    id: 'kenilworth_fields',
+    name: 'Warwickshire Fields & Country Lane',
+    subtitle: 'Golden Harvest Meadows, Hedgerows & Ancient Oaks',
+    bounds: { x: 3560, y: 180, w: 500, h: 260 },
+    wallColor: '#324d2c',
+    wallAccent: '#456b3d',
+    floorColor: '#486b34',
+    ambientLight: 'rgba(255, 238, 165, 0.08)',
+    torches: [],
+    decor: [
+      { kind: 'wheat_field', x: 3574, y: 410, w: 132, h: 30 },
+      { kind: 'oak_tree', x: 3688, y: 296, w: 96, h: 144 },
+      { kind: 'country_milestone', x: 3808, y: 404, w: 24, h: 36 },
+      { kind: 'wheat_field', x: 3836, y: 412, w: 112, h: 28 },
+      { kind: 'haystack', x: 3868, y: 412, w: 42, h: 28 },
+      { kind: 'oak_tree', x: 3934, y: 292, w: 106, h: 148 },
+    ],
+  },
+  // ---- Grand Finale: Kenilworth Causeway & Red-Sandstone Gatehouse (East of Warwickshire Fields!) ----
   {
     id: 'kenilworth',
     name: 'Kenilworth Causeway & Gatehouse',
     subtitle: 'The Great Mere Lake & Earl of Leicester’s Towers',
-    bounds: { x: 3560, y: 180, w: 520, h: 260 },
+    bounds: { x: 4060, y: 180, w: 520, h: 260 },
     wallColor: '#4f2a2a',
     wallAccent: '#693838',
     floorColor: '#5c4b42',
     ambientLight: 'rgba(255, 220, 150, 0.09)',
     torches: [
-      { x: 3904, y: 396 },
-      { x: 4018, y: 396 },
+      { x: 4404, y: 396 },
+      { x: 4518, y: 396 },
     ],
     decor: [
-      { kind: 'kenilworth_causeway', x: 3570, y: 396, w: 280, h: 44 },
-      { kind: 'kenilworth_gatehouse', x: 3872, y: 210, w: 196, h: 230 },
-      { kind: 'banner', x: 3920, y: 274, color: '#a82234' },
-      { kind: 'banner', x: 4006, y: 274, color: '#2b4d82' },
+      { kind: 'kenilworth_causeway', x: 4070, y: 396, w: 280, h: 44 },
+      { kind: 'kenilworth_gatehouse', x: 4372, y: 210, w: 196, h: 230 },
+      { kind: 'banner', x: 4420, y: 274, color: '#a82234' },
+      { kind: 'banner', x: 4506, y: 274, color: '#2b4d82' },
     ],
   },
 ];
@@ -469,10 +489,10 @@ export const PLATFORMS: Platform[] = [
   { x: -2050, y: 440, w: 2142, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
   { x: 1740, y: 416, w: 10, h: 36, style: 'wood' },
-  // Avon Willow Island -> Stone Bridge -> Warwick Market -> Lord Leycester -> St Mary's -> Kenilworth ground slab
-  { x: 1800, y: 440, w: 2284, h: 12, style: 'stone' },
+  // Avon Willow Island -> Stone Bridge -> Lord Leycester -> Warwick Market -> St Mary's -> Fields -> Kenilworth ground slab
+  { x: 1800, y: 440, w: 2784, h: 12, style: 'stone' },
   // Sabotaged Kenilworth Drawbridge barrier (blocks Gatehouse side until Slingshot drops the chain!)
-  { x: 3798, y: 382, w: 14, h: 58, style: 'secret_door', solidFlag: 'droppedKenilworthBridge' },
+  { x: 4298, y: 382, w: 14, h: 58, style: 'secret_door', solidFlag: 'droppedKenilworthBridge' },
 
   // Roof ceiling over Queen's Solar (Battlements & Ramparts are open to the sky!)
   { x: 408, y: 88, w: 354, h: 12, style: 'stone' },
@@ -602,10 +622,16 @@ export const PLATFORMS: Platform[] = [
   { x: 1948, y: 386, w: 64, h: 6, oneWay: true, style: 'stone' },
   { x: 1998, y: 358, w: 74, h: 6, oneWay: true, style: 'wood' },
 
+  // Lord Leycester Hospital & West Gate Chapel: chapel balcony & jettied timber overhangs!
+  { x: 2198, y: 354, w: 78, h: 6, oneWay: true, style: 'stone' },
+  { x: 2296, y: 384, w: 92, h: 6, oneWay: true, style: 'wood' },
+  { x: 2404, y: 352, w: 108, h: 6, oneWay: true, style: 'wood' },
+  { x: 2524, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
+
   // Day 2 Warwick Town Market Square: stall awnings & Market Cross roof
-  { x: 2214, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
-  { x: 2368, y: 364, w: 60, h: 6, oneWay: true, style: 'stone' },
-  { x: 2456, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
+  { x: 2674, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
+  { x: 2828, y: 364, w: 60, h: 6, oneWay: true, style: 'stone' },
+  { x: 2916, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
 
   // Guy's Cliffe Hermitage & Sandstone Caves (Far West): carved sandstone terraces!
   { x: -1946, y: 410, w: 68, h: 6, oneWay: true, style: 'stone' },
@@ -613,19 +639,18 @@ export const PLATFORMS: Platform[] = [
   { x: -1766, y: 348, w: 126, h: 6, oneWay: true, style: 'stone' },
   { x: -1712, y: 316, w: 86, h: 6, oneWay: true, style: 'wood' },
 
-  // Lord Leycester Hospital & West Gate Chapel: chapel balcony & jettied timber overhangs!
-  { x: 2638, y: 354, w: 78, h: 6, oneWay: true, style: 'stone' },
-  { x: 2736, y: 384, w: 92, h: 6, oneWay: true, style: 'wood' },
-  { x: 2844, y: 352, w: 108, h: 6, oneWay: true, style: 'wood' },
-  { x: 2964, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
-
   // St Mary's Church stone buttress ledges & Beauchamp Chapel parapet
   { x: 3188, y: 386, w: 66, h: 6, oneWay: true, style: 'stone' },
   { x: 3376, y: 356, w: 124, h: 6, oneWay: true, style: 'stone' },
 
+  // Warwickshire Fields: oak tree boughs & haystack perch before Kenilworth!
+  { x: 3696, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
+  { x: 3866, y: 412, w: 46, h: 6, oneWay: true, style: 'wood' },
+  { x: 3944, y: 378, w: 84, h: 6, oneWay: true, style: 'wood' },
+
   // Kenilworth Causeway lookout platform & Gatehouse rampart
-  { x: 3648, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
-  { x: 3904, y: 368, w: 124, h: 6, oneWay: true, style: 'stone' },
+  { x: 4148, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
+  { x: 4404, y: 368, w: 124, h: 6, oneWay: true, style: 'stone' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [
@@ -988,7 +1013,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Baker Cecily',
     role: 'Spice & Sugarplate Baker',
     sprite: 'baker',
-    x: 2242,
+    x: 2702,
     y: 440,
     facing: 1,
     roomId: 'market',
@@ -998,7 +1023,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Mistress Clara',
     role: 'Royal Haberdasher & Tailor',
     sprite: 'tailor',
-    x: 2484,
+    x: 2944,
     y: 440,
     facing: -1,
     roomId: 'market',
@@ -1008,7 +1033,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Master Geoffrey',
     role: 'Warwick Game & Provisioner',
     sprite: 'merchant',
-    x: 2566,
+    x: 3026,
     y: 440,
     facing: -1,
     roomId: 'market',
@@ -1082,7 +1107,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Master Willem',
     role: 'Brethren of Lord Leycester Hospital (1571)',
     sprite: 'brethren',
-    x: 2792,
+    x: 2352,
     y: 440,
     facing: -1,
     roomId: 'leycester_hospital',
@@ -1104,7 +1129,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Captain Hugh',
     role: 'Kenilworth Causeway Watch',
     sprite: 'barnaby',
-    x: 3622,
+    x: 4122,
     y: 440,
     facing: -1,
     roomId: 'kenilworth',
@@ -1114,7 +1139,7 @@ export const INITIAL_NPCS: NPC[] = [
     name: 'Earl Robert Dudley',
     role: 'Earl of Leicester · Kenilworth 1572',
     sprite: 'earl',
-    x: 3946,
+    x: 4446,
     y: 440,
     facing: -1,
     roomId: 'kenilworth',
@@ -1271,6 +1296,37 @@ export const INITIAL_WILDLIFE: WildlifeAnimal[] = [
     facing: 1,
     roomId: 'woods',
     catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  // Warwickshire Fields wildlife on the road to Kenilworth!
+  {
+    id: 'fields_sheep',
+    kind: 'sheep',
+    name: 'Meadow Sheep',
+    x: 3656,
+    y: 440,
+    minX: 3586,
+    maxX: 3748,
+    speed: 12,
+    facing: 1,
+    roomId: 'kenilworth_fields',
+    catchable: false,
+    stunTimer: 0,
+    respawnTimer: 0,
+  },
+  {
+    id: 'fields_rabbit',
+    kind: 'rabbit',
+    name: 'Hedgerow Rabbit',
+    x: 3918,
+    y: 440,
+    minX: 3844,
+    maxX: 4014,
+    speed: 38,
+    facing: -1,
+    roomId: 'kenilworth_fields',
+    catchable: true,
     stunTimer: 0,
     respawnTimer: 0,
   },
@@ -1604,7 +1660,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'market_order_board',
     label: 'Royal Ball Order Board',
-    x: 2306,
+    x: 2766,
     y: 400,
     w: 34,
     h: 40,
@@ -1654,7 +1710,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'dragon_lantern',
     label: 'Brass Dragon Lantern',
-    x: 2388,
+    x: 2848,
     y: 346,
     w: 18,
     h: 18,
@@ -1691,7 +1747,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'enter_leycester_courtyard',
     label: 'Enter Lord Leycester Courtyard 🏛️',
-    x: 2864,
+    x: 2424,
     y: 396,
     w: 36,
     h: 44,
@@ -1739,7 +1795,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'enter_kenilworth_hall',
     label: 'Enter Kenilworth Castle Hall 🏰',
-    x: 3950,
+    x: 4450,
     y: 396,
     w: 40,
     h: 44,
@@ -1855,7 +1911,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'kenilworth_lookout',
     label: 'Causeway Spyglass Lookout',
-    x: 3670,
+    x: 4170,
     y: 368,
     w: 24,
     h: 28,
@@ -1868,7 +1924,7 @@ export const HOTSPOTS: Hotspot[] = [
   {
     id: 'kenilworth_signal',
     label: "Aurora's Royal Signal Post",
-    x: 3846,
+    x: 4346,
     y: 400,
     w: 24,
     h: 40,
@@ -2131,7 +2187,7 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
   kenilworth_hall: {
     id: 'kenilworth_hall',
     name: 'Inside Kenilworth Castle Great Hall',
-    returnX: 3962,
+    returnX: 4462,
     returnY: 418,
     mood: 'court',
     platforms: [
@@ -2169,7 +2225,7 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
   leycester_courtyard: {
     id: 'leycester_courtyard',
     name: 'Lord Leycester Hospital Courtyard',
-    returnX: 2872,
+    returnX: 2432,
     returnY: 418,
     mood: 'court',
     platforms: [
@@ -2263,20 +2319,22 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_bailey', x: 1210, y: 398, roomId: 'bailey' },
   { id: 'groat_mill', x: 1554, y: 370, roomId: 'mill' },
   { id: 'groat_island', x: 1902, y: 398, roomId: 'island' },
-  { id: 'groat_market_1', x: 2242, y: 374, roomId: 'market' },
-  { id: 'groat_market_2', x: 2484, y: 374, roomId: 'market' },
+  { id: 'groat_leycester_1', x: 2232, y: 338, roomId: 'leycester_hospital' },
+  { id: 'groat_leycester_2', x: 2454, y: 336, roomId: 'leycester_hospital' },
+  { id: 'groat_market_1', x: 2702, y: 374, roomId: 'market' },
+  { id: 'groat_market_2', x: 2944, y: 374, roomId: 'market' },
   { id: 'groat_cliffe_1', x: -1826, y: 364, roomId: 'guys_cliffe' },
   { id: 'groat_cliffe_2', x: -1736, y: 332, roomId: 'guys_cliffe' },
-  { id: 'groat_leycester_1', x: 2672, y: 338, roomId: 'leycester_hospital' },
-  { id: 'groat_leycester_2', x: 2894, y: 336, roomId: 'leycester_hospital' },
   { id: 'groat_stables', x: 320, y: 342, roomId: 'forecourt' },
   { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
   { id: 'groat_vault_1', x: 498, y: 512, roomId: 'kingmaker_vault' },
   { id: 'groat_vault_2', x: 672, y: 512, roomId: 'kingmaker_vault' },
   { id: 'groat_stmarys_1', x: 3212, y: 370, roomId: 'st_marys' },
   { id: 'groat_stmarys_2', x: 3432, y: 340, roomId: 'st_marys' },
-  { id: 'groat_kenilworth_1', x: 3736, y: 404, roomId: 'kenilworth' },
-  { id: 'groat_kenilworth_2', x: 3962, y: 352, roomId: 'kenilworth' },
+  { id: 'groat_fields_1', x: 3726, y: 368, roomId: 'kenilworth_fields' },
+  { id: 'groat_fields_2', x: 3978, y: 362, roomId: 'kenilworth_fields' },
+  { id: 'groat_kenilworth_1', x: 4236, y: 404, roomId: 'kenilworth' },
+  { id: 'groat_kenilworth_2', x: 4462, y: 352, roomId: 'kenilworth' },
 ];
 
 export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
@@ -2338,7 +2396,7 @@ export const SLINGSHOT_TARGETS: SlingshotTarget[] = [
   {
     id: 'target_kenilworth_chain',
     label: 'Kenilworth Drawbridge Chain',
-    x: 3794,
+    x: 4294,
     y: 316,
     w: 20,
     h: 20,

@@ -31,6 +31,7 @@ export type RoomId =
   | 'guys_cliffe'
   | 'leycester_hospital'
   | 'st_marys'
+  | 'kenilworth_fields'
   | 'forecourt'
   | 'kingmaker_vault'
   | 'kenilworth';
@@ -143,7 +144,9 @@ export interface RoomDef {
       | 'kenilworth_gatehouse'
       | 'leycester_westgate'
       | 'leycester_hospital'
-      | 'st_marys_church';
+      | 'st_marys_church'
+      | 'wheat_field'
+      | 'country_milestone';
     x: number;
     y: number;
     w?: number;
