@@ -10,7 +10,7 @@ export function drawInteriorScene(
   player: PlayerState
 ): void {
   if (id === 'st_marys_chapel') {
-    drawStMarysInterior(ctx, time, flags);
+    drawStMarysInterior(ctx, time, flags, player);
     return;
   }
   drawOtherInterior(ctx, id, time, flags, player);

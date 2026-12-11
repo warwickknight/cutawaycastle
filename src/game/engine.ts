@@ -45,6 +45,7 @@ import {
   SILVER_GROATS,
   SLINGSHOT_TARGETS,
   STAIRCASES,
+  STMARYS_CRYPT_STAIR,
   WORLD_HEIGHT,
   WORLD_MIN_X,
   WORLD_WIDTH,
@@ -481,10 +482,10 @@ export class GameEngine {
         }
       }
       if (this.activeInterior === 'st_marys_chapel') {
-        const tapDist = Math.hypot(worldX - 384, worldY - 428);
-        const playerDist = Math.hypot(px - 384, py - 430);
+        const tapDist = Math.hypot(worldX - 96, worldY - 428);
+        const playerDist = Math.hypot(px - 96, py - 430);
         if (tapDist <= 24 && playerDist <= 56) {
-          this.interactWith({ x: 384, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' });
+          this.interactWith({ x: 96, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' });
         }
       }
       return;
@@ -775,11 +776,17 @@ export class GameEngine {
     return !this.flags[solidFlag as keyof GameFlags];
   }
 
+  private getActiveStaircases(): Staircase[] {
+    if (this.activeInterior === 'st_marys_chapel') return [STMARYS_CRYPT_STAIR];
+    if (this.activeInterior || this.onForecourt) return [];
+    return STAIRCASES;
+  }
+
   private findStaircaseToEnter(wantUp: boolean, wantDown: boolean): { stair: Staircase; progress: number } | null {
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h;
 
-    for (const s of STAIRCASES) {
+    for (const s of this.getActiveStaircases()) {
       // Bottom entry (press Up to ascend)
       if (wantUp && Math.abs(px - s.bottomX) <= 22 && Math.abs(py - s.bottomY) <= 12) {
         return { stair: s, progress: 0.02 };
@@ -816,8 +823,8 @@ export class GameEngine {
       this.dropThroughTimer -= dt;
     }
 
-    // Enter staircase first if Up or Down is pressed at a stair entry (only inside Castle, never on Forecourt or Interior!)
-    if (!this.activeInterior && !this.onForecourt && !p.onStairs && (up || down)) {
+    // Enter staircase first if Up or Down is pressed at a stair entry (Castle or St Mary's Crypt!)
+    if (!p.onStairs && (up || down) && this.getActiveStaircases().length > 0) {
       const entry = this.findStaircaseToEnter(up, down);
       if (entry) {
         p.onStairs = true;
@@ -846,7 +853,7 @@ export class GameEngine {
     }
 
     if (p.onStairs) {
-      const stair = STAIRCASES.find((s) => s.id === p.activeStairId);
+      const stair = this.getActiveStaircases().find((s) => s.id === p.activeStairId);
       if (!stair) {
         p.onStairs = false;
         p.activeStairId = null;
@@ -1515,9 +1522,9 @@ export class GameEngine {
         }
       }
       if (this.activeInterior === 'st_marys_chapel') {
-        const d = Math.hypot(384 - px, 430 - py);
+        const d = Math.hypot(96 - px, 430 - py);
         if (d < bestDist) {
-          best = { x: 384, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' };
+          best = { x: 96, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' };
         }
       }
       this.nearbyTarget = best;

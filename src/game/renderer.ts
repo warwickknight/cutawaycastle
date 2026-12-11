@@ -11,6 +11,7 @@ import {
   SILVER_GROATS,
   SLINGSHOT_TARGETS,
   STAIRCASES,
+  STMARYS_CRYPT_STAIR,
   WORLD_HEIGHT,
   WORLD_MIN_X,
   WORLD_WIDTH,
@@ -105,13 +106,17 @@ export function renderWorld(
       y: state.player.y + state.player.h,
       facing: state.player.facing,
       animTime: state.player.animTime,
-      moving: Math.abs(state.player.vx) > 6,
-      jumping: !state.player.onGround,
-      onStairs: false,
+      moving: Math.abs(state.player.vx) > 6 || (state.player.onStairs && Math.abs(state.player.vy) > 6),
+      jumping: !state.player.onGround && !state.player.onStairs,
+      onStairs: state.player.onStairs,
       crouching: state.player.crouching,
       outfit: state.flags.equippedOutfit,
       ridingPony: false,
     });
+
+    if (state.activeInterior === 'st_marys_chapel' && !state.player.onStairs) {
+      drawStairHint(ctx, state.player, state.time, [STMARYS_CRYPT_STAIR]);
+    }
 
     if (state.nearbyTarget) {
       drawPromptBubble(
@@ -1517,12 +1522,17 @@ function drawPressurePlatesAndCrates(
   }
 }
 
-function drawStairHint(ctx: CanvasRenderingContext2D, p: PlayerState, time: number): void {
+function drawStairHint(
+  ctx: CanvasRenderingContext2D,
+  p: PlayerState,
+  time: number,
+  stairs: Staircase[] = STAIRCASES
+): void {
   const pxCenter = p.x + p.w / 2;
   const pyBot = p.y + p.h;
   const bob = Math.sin(time * 6) * 1.5;
 
-  for (const s of STAIRCASES) {
+  for (const s of stairs) {
     if (Math.abs(pxCenter - s.bottomX) <= 20 && Math.abs(pyBot - s.bottomY) <= 10) {
       drawMiniBadge(ctx, s.bottomX, s.bottomY - 28 + bob, '\u25B2 Stairs');
       return;

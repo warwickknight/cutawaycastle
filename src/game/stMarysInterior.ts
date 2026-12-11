@@ -1,5 +1,5 @@
 import { drawCharacter } from './sprites';
-import { GameFlags } from './types';
+import { GameFlags, PlayerState } from './types';
 
 const HI = 2; // 2x sub-pixel density (0.5 world-unit crisp heritage pixel art!)
 const SCENE_W = 920;
@@ -510,7 +510,8 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
 export function drawStMarysInterior(
   ctx: CanvasRenderingContext2D,
   time: number,
-  flags: GameFlags
+  flags: GameFlags,
+  player: PlayerState
 ): void {
   // 1. Blit pre-baked 2x sub-pixel St Mary's architectural masterpiece!
   const bg = getStMarysStaticCanvas();
@@ -603,19 +604,20 @@ export function drawStMarysInterior(
     px(ctx, fx - 0.5, fy - 1, 1.5, 2.5, fl);
   }
 
-  // 4. Dean Thomas guiding visitors inside the 1394 Chancel (x=384, y=440)!
+  // 4. Dean Thomas greeting visitors near the West Churchyard Entrance (x=96, y=440)!
   drawCharacter(ctx, 'dean', {
-    x: 384,
+    x: 96,
     y: 440,
-    facing: 1,
+    facing: -1,
     animTime: time,
     moving: false,
   });
 
   // Subtle gilded heritage sparkle over uninspected monuments!
+  const inCrypt = player.y + player.h > 446 || player.onStairs;
   const monuments: Array<[boolean, number, number]> = [
     [flags.inspectedThomasTomb, 458, 392],
-    [flags.inspectedNormanCrypt, 464, 494],
+    [flags.inspectedNormanCrypt || !inCrypt, 464, 494],
     [flags.inspectedBeauchampTomb, 708, 368],
     [flags.inspectedStainedGlass, 834, 376],
   ];
@@ -625,5 +627,11 @@ export function drawStMarysInterior(
     const pulse = Math.sin(time * 7 + mx) > 0 ? '#ffffff' : '#f5c851';
     px(ctx, mx - 2, my + bob, 4, 4, '#1c1518');
     px(ctx, mx - 1, my + 1 + bob, 2, 2, pulse);
+  }
+
+  // Hide the 1123 Norman Crypt behind solid stone masonry until Pip walks down the stairs into it!
+  if (!inCrypt) {
+    drawStoneAshlar(ctx, 208, 456, 386, 104, '#241f26', '#2e2830', '#1c181e', '#141117', 16, 8);
+    px(ctx, 286, 456, 50, 10, '#18141a'); // subtle shadowy hint of steps descending
   }
 }

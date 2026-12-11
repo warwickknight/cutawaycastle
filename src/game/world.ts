@@ -2067,6 +2067,16 @@ export interface InteriorDef {
   hotspots: Hotspot[];
 }
 
+export const STMARYS_CRYPT_STAIR: Staircase = {
+  id: 'stmarys_crypt_stair',
+  bottomX: 274,
+  bottomY: 540,
+  topX: 326,
+  topY: 440,
+  style: 'stone',
+  steps: 10,
+};
+
 export const INTERIORS: Record<InteriorId, InteriorDef> = {
   guys_cave: {
     id: 'guys_cave',
@@ -2288,9 +2298,6 @@ export const INTERIORS: Record<InteriorId, InteriorDef> = {
       { x: 208, y: 440, w: 14, h: 120, style: 'stone' },
       { x: 580, y: 440, w: 14, h: 120, style: 'stone' },
       { x: 208, y: 540, w: 386, h: 20, style: 'stone' },
-      // Stone steps descending/ascending between Chancel & 1123 Norman Crypt
-      { x: 274, y: 506, w: 48, h: 6, oneWay: true, style: 'stone' },
-      { x: 294, y: 473, w: 46, h: 6, oneWay: true, style: 'stone' },
       // West Tower Belfry & Organ Gallery climbable oak platforms
       { x: 112, y: 404, w: 52, h: 6, oneWay: true, style: 'wood' },
       { x: 168, y: 364, w: 58, h: 6, oneWay: true, style: 'wood' },
