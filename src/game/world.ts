@@ -639,9 +639,9 @@ export const PLATFORMS: Platform[] = [
   { x: -1766, y: 348, w: 126, h: 6, oneWay: true, style: 'sandstone' },
   { x: -1712, y: 316, w: 86, h: 6, oneWay: true, style: 'roof_eave' },
 
-  // St Mary's Church carved stone buttress ledges & Beauchamp Chapel parapet
-  { x: 3188, y: 386, w: 66, h: 6, oneWay: true, style: 'window_ledge' },
-  { x: 3376, y: 356, w: 124, h: 6, oneWay: true, style: 'window_ledge' },
+  // St Mary's Church carved stone window sills (flush with bottom of Nave lancet & Great East Window at y=394!)
+  { x: 3200, y: 394, w: 50, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 3392, y: 394, w: 68, h: 6, oneWay: true, style: 'window_ledge' },
 
   // Warwickshire Fields: leafy oak tree branches & golden haystack perch before Kenilworth!
   { x: 3696, y: 384, w: 78, h: 6, oneWay: true, style: 'branch' },
@@ -2419,8 +2419,8 @@ export const SILVER_GROATS: SilverGroat[] = [
   { id: 'groat_joust', x: 744, y: 358, roomId: 'forecourt' },
   { id: 'groat_vault_1', x: 498, y: 512, roomId: 'kingmaker_vault' },
   { id: 'groat_vault_2', x: 672, y: 512, roomId: 'kingmaker_vault' },
-  { id: 'groat_stmarys_1', x: 3212, y: 370, roomId: 'st_marys' },
-  { id: 'groat_stmarys_2', x: 3432, y: 340, roomId: 'st_marys' },
+  { id: 'groat_stmarys_1', x: 3214, y: 376, roomId: 'st_marys' },
+  { id: 'groat_stmarys_2', x: 3422, y: 376, roomId: 'st_marys' },
   { id: 'groat_fields_1', x: 3726, y: 368, roomId: 'kenilworth_fields' },
   { id: 'groat_fields_2', x: 3978, y: 362, roomId: 'kenilworth_fields' },
   { id: 'groat_kenilworth_1', x: 4236, y: 404, roomId: 'kenilworth' },

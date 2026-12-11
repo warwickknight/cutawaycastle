@@ -95,6 +95,7 @@ export interface EngineCallbacks {
   onToast: (msg: string) => void;
   onVictory: () => void;
   onZoomChange: (fullCutaway: boolean) => void;
+  onInteriorChange?: (inInterior: boolean) => void;
 }
 
 export class GameEngine {
@@ -584,6 +585,7 @@ export class GameEngine {
   }
 
   public toggleFullCutaway(): void {
+    if (this.activeInterior) return;
     this.showFullCutaway = !this.showFullCutaway;
     this.mapZoomScale = 1;
     const totalW = WORLD_WIDTH - WORLD_MIN_X;
@@ -2477,6 +2479,7 @@ export class GameEngine {
     this.ridingPony = false;
     this.showFullCutaway = false;
     this.cb.onZoomChange(false);
+    this.cb.onInteriorChange?.(true);
     this.player.x = 44;
     this.player.y = 418;
     this.player.vx = 0;
@@ -2491,6 +2494,7 @@ export class GameEngine {
     if (!this.activeInterior) return;
     const def = INTERIORS[this.activeInterior];
     this.activeInterior = null;
+    this.cb.onInteriorChange?.(false);
     this.player.x = def.returnX;
     this.player.y = def.returnY;
     this.player.vx = 0;
@@ -2507,6 +2511,7 @@ export class GameEngine {
     this.boatX = 1680;
     this.showFullCutaway = false;
     this.cb.onZoomChange(false);
+    this.cb.onInteriorChange?.(false);
     this.player.x = 560;
     this.player.y = 298;
     this.player.vx = 0;
@@ -3058,6 +3063,7 @@ export class GameEngine {
     this.cb.onHistoryChange(HISTORY_CARDS.filter((c) => this.collectedHistoryIds.has(c.id)));
     this.cb.onGroatsChange(this.groats);
     this.cb.onGearChange(this.flags.hasSlingshot);
+    this.cb.onInteriorChange?.(Boolean(this.activeInterior));
   }
 
   private updateMusicMood(roomId: RoomId): void {

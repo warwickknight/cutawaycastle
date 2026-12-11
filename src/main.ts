@@ -1913,6 +1913,10 @@ const engine = new GameEngine(canvas, {
       showToast('Cutaway Map: Drag to pan · Pinch/scroll to zoom · Tap any zone to Fast Travel! ⚡');
     }
   },
+  onInteriorChange: (inInterior) => {
+    (btnZoom as HTMLButtonElement).disabled = inInterior;
+    btnZoom.classList.toggle('disabled', inInterior);
+  },
 });
 
 // Check for existing auto-save on load

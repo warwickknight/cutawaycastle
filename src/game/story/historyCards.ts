@@ -241,7 +241,7 @@ export const HISTORY_CARDS: HistoryCard[] = [
     year: 'Founded 1123',
     fact: 'Founded by Roger de Beaumont in 1123, St Mary’s has towered over Warwick for centuries! In 1572 its medieval nave, Norman crypt, and soaring spire welcomed Earl Ambrose Dudley, Earl Robert Dudley, and royal visitors from Warwick Castle.',
     x: 3220,
-    y: 370,
+    y: 376,
     roomId: 'st_marys',
   },
   {
@@ -249,8 +249,8 @@ export const HISTORY_CARDS: HistoryCard[] = [
     title: 'The Beauchamp Chapel',
     year: 'Completed 1464',
     fact: 'Built onto St Mary’s Church to house the gilded bronze effigy tomb of Richard Beauchamp, 13th Earl of Warwick, the Beauchamp Chapel is one of England’s greatest masterpieces of medieval stained glass and stone carving — and later became the resting place of Earls Ambrose & Robert Dudley too!',
-    x: 3440,
-    y: 340,
+    x: 3430,
+    y: 376,
     roomId: 'st_marys',
   },
   {

@@ -680,10 +680,12 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
           px(ctx, bx, sy + 140, 10, 8, '#b5a891');
         }
         for (const wx of [sx + 112, sx + 154, sx + 196, sx + 236]) {
-          px(ctx, wx, sy + 174, 22, 48, '#241c29');
-          px(ctx, wx + 3, sy + 177, 16, 42, '#3b5c9c'); // stained-glass nave lancets
+          const isPorchAbove = wx === sx + 154 || wx === sx + 196;
+          const wh = isPorchAbove ? 56 : 100; // Tall lancets reach down to sill at y=394; center pair clears South Porch!
+          px(ctx, wx, sy + 174, 22, wh, '#241c29');
+          px(ctx, wx + 3, sy + 177, 16, wh - 6, '#3b5c9c'); // stained-glass nave lancets
           px(ctx, wx + 7, sy + 184, 8, 14, '#f2c85b');
-          px(ctx, wx + 10, sy + 177, 2, 42, '#1c1521');
+          px(ctx, wx + 10, sy + 177, 2, wh - 6, '#1c1521');
         }
         // Carved South Porch Entrance Doorway (x=3266, y=396)
         px(ctx, 3260, 384, 50, 56, '#7a705f');
@@ -696,13 +698,13 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
           px(ctx, pxX, sy + 156, 6, 20, '#c2b49b'); // ornate Perpendicular pinnacles!
           px(ctx, pxX + 2, sy + 150, 2, 6, '#f2c85b');
         }
-        // Radiant Great East Stained-Glass Window of the Beauchamp Chapel!
-        px(ctx, sx + 300, sy + 198, 56, 72, '#241c29');
-        px(ctx, sx + 304, sy + 202, 48, 64, '#2b4d82');
+        // Radiant Great East Stained-Glass Window of the Beauchamp Chapel (bottom sits flush on sill at y=394!)
+        px(ctx, sx + 300, sy + 198, 56, 76, '#241c29');
+        px(ctx, sx + 304, sy + 202, 48, 68, '#2b4d82');
         px(ctx, sx + 314, sy + 210, 28, 24, '#a82234');
         px(ctx, sx + 322, sy + 216, 12, 12, '#f5c851');
-        px(ctx, sx + 327, sy + 202, 2, 64, '#1c1521');
-        px(ctx, sx + 304, sy + 234, 48, 2, '#1c1521');
+        px(ctx, sx + 327, sy + 202, 2, 68, '#1c1521');
+        px(ctx, sx + 304, sy + 236, 48, 2, '#1c1521');
         break;
       }
       case 'mews': {

@@ -136,6 +136,14 @@ body {
   line-height: 1;
 }
 
+.hud-btn:disabled,
+.hud-btn.disabled {
+  opacity: 0.36;
+  filter: grayscale(1);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .count-badge {
   background: var(--crimson);
   color: #fff;
