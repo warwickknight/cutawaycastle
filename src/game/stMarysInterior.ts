@@ -441,6 +441,7 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
     [420, 152, '1394 CHOIR & CHANCEL'],
     [400, 466, '1123 NORMAN CRYPT'],
     [736, 162, '1464 BEAUCHAMP CHAPEL'],
+    [311, 434, '▼ CRYPT STAIRS'],
   ];
   for (const [lx, ly, text] of labels) {
     const tw = ctx.measureText(text).width + 10;
