@@ -232,7 +232,6 @@ export const ROOMS: RoomDef[] = [
       { kind: 'merchant_stall', x: 1098, y: 392, w: 42, h: 48 },
       { kind: 'forge', x: 1146, y: 400, w: 46, h: 40 },
       { kind: 'pavilion', x: 1226, y: 368, w: 86, h: 72 },
-      { kind: 'banner', x: 1364, y: 382, color: '#a82834' },
     ],
   },
   {

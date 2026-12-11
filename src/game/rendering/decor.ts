@@ -250,9 +250,20 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         break;
       }
       case 'forge': {
-        // Castle Forge stone furnace & iron anvil
+        // Castle Forge stone furnace, timber lean-to shelter posts (supports roof eave at x=1188..1242!), iron anvil & quench barrel
         drawAshlarBlockArea(ctx, d.x, d.y, 32, 40, '#4f4959', '#625b6e', '#3a3542', '#231f29', 8, 5);
         px(ctx, d.x + 6, d.y + 18, 20, 14, '#1c1218');
+        // Sturdy timber lean-to shelter posts holding up the terracotta forge canopy (y=414..440)
+        px(ctx, d.x + 46, d.y + 16, 4, 24, '#4d2f1c');
+        px(ctx, d.x + 47, d.y + 16, 2, 24, '#6e4526');
+        px(ctx, d.x + 88, d.y + 16, 4, 24, '#4d2f1c');
+        px(ctx, d.x + 89, d.y + 16, 2, 24, '#6e4526');
+        // Diagonal timber knee-braces & oak quenching barrel under the lean-to
+        px(ctx, d.x + 50, d.y + 18, 6, 3, '#5c3920');
+        px(ctx, d.x + 82, d.y + 18, 6, 3, '#5c3920');
+        px(ctx, d.x + 68, d.y + 26, 12, 14, '#5e3a22');
+        px(ctx, d.x + 68, d.y + 29, 12, 2, '#474f5c'); // iron barrel hoop
+        px(ctx, d.x + 68, d.y + 36, 12, 2, '#474f5c');
         px(ctx, d.x + 36, d.y + 28, 14, 12, '#3d424f'); // anvil
         px(ctx, d.x + 33, d.y + 25, 20, 5, '#697282');
         break;
@@ -813,21 +824,45 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         break;
       }
       case 'pavilion': {
-        // Striped crimson & gold Tudor Jousting Pavilion Tent!
+        // Striped crimson & gold Tudor Jousting Pavilion Tent with timber stakes, guy-ropes & draped entrance!
         const pw = d.w ?? 86;
         const ph = d.h ?? 72;
+        // Grounded guy-ropes & oak tent pegs flanking the pavilion
+        px(ctx, d.x - 4, d.y + ph - 6, 3, 6, '#5c3a21');
+        px(ctx, d.x + pw + 1, d.y + ph - 6, 3, 6, '#5c3a21');
+        ctx.strokeStyle = 'rgba(130, 102, 72, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(d.x + 4, d.y + 22);
+        ctx.lineTo(d.x - 3, d.y + ph - 4);
+        ctx.moveTo(d.x + pw - 4, d.y + 22);
+        ctx.lineTo(d.x + pw + 2, d.y + ph - 4);
+        ctx.stroke();
+
+        // Striped canvas tent walls
         px(ctx, d.x + 4, d.y + 22, pw - 8, ph - 22, '#f2e6cf');
         for (let sx = d.x + 4; sx < d.x + pw - 8; sx += 16) {
           px(ctx, sx, d.y + 22, 8, ph - 22, '#a82834');
         }
-        // Conical striped roof
+        // Shadowed draped tent entrance opening with gold cord tie-backs
+        px(ctx, d.x + pw / 2 - 12, d.y + 34, 24, ph - 34, '#24151e');
+        px(ctx, d.x + pw / 2 - 13, d.y + 34, 4, ph - 34, '#8c1d28');
+        px(ctx, d.x + pw / 2 + 9, d.y + 34, 4, ph - 34, '#8c1d28');
+        px(ctx, d.x + pw / 2 - 13, d.y + 52, 4, 2, '#f5c851');
+        px(ctx, d.x + pw / 2 + 9, d.y + 52, 4, 2, '#f5c851');
+
+        // Conical striped roof & scalloped gold valance trim
         for (let r = 0; r < 11; r++) {
           const rw = pw - r * 7;
           px(ctx, d.x + (pw - rw) / 2, d.y + 20 - r * 2, rw, 2.5, r % 2 === 0 ? '#a82834' : '#f5c851');
         }
-        // Pennant flag at peak
-        px(ctx, d.x + pw / 2 - 1, d.y - 12, 2, 14, '#c89b46');
-        px(ctx, d.x + pw / 2 + 1, d.y - 12, 12, 5, '#f5c851');
+        for (let vx = d.x + 2; vx < d.x + pw - 4; vx += 8) {
+          px(ctx, vx, d.y + 22, 6, 3, vx % 16 === 0 ? '#f5c851' : '#a82834');
+        }
+        // Tall gilded spire finial pole (anchors center of tournament bunting at x=1269, y=346!)
+        px(ctx, d.x + pw / 2 - 1, d.y - 24, 2, 26, '#c89b46');
+        px(ctx, d.x + pw / 2 - 2, d.y - 26, 4, 4, '#f5c851');
+        px(ctx, d.x + pw / 2 + 1, d.y - 22, 13, 5, '#f5c851');
         break;
       }
       case 'mill_house': {

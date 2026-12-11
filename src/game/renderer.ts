@@ -739,14 +739,51 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
   ) {
     // Open-air sunlit outdoor areas (sky shines straight through â€” no giant stone wall!)
     if (room.id === 'bailey') {
-      // Ethelfleda's Mound (1068 grassy Norman Motte hill — rises cleanly to crest platform at y=358!)
-      for (let mx = 0; mx < 128; mx += 4) {
-        const mh = Math.sin((mx / 128) * Math.PI) * 84;
-        px(ctx, 1288 + mx, 440 - mh, 5, mh, '#2d5431');
-        px(ctx, 1288 + mx, 440 - mh, 5, 4, '#477d46');
+      // Ethelfleda's Mound (914 AD Saxon-Norman flat-topped grassy Motte hill — plateau seamlessly meets y=358!)
+      for (let mx = 0; mx <= 140; mx += 2) {
+        const worldX = 1278 + mx;
+        // Flat summit plateau across x=1314..1390 (mx=36..112), smooth curved slopes on left & right!
+        let mh = 82;
+        if (mx < 36) {
+          mh = Math.sin((mx / 36) * (Math.PI / 2)) * 82;
+        } else if (mx > 112) {
+          mh = Math.cos(((mx - 112) / 28) * (Math.PI / 2)) * 82;
+        }
+        const topY = Math.round(440 - mh);
+        px(ctx, worldX, topY, 3, 440 - topY, '#294f2e');
+        px(ctx, worldX, topY, 3, Math.min(18, 440 - topY), '#386b3a');
+        px(ctx, worldX, topY, 3, 4, '#52914c');
+        if (mx % 8 === 0 && mh > 18) {
+          px(ctx, worldX, topY + 12 + (mx % 16), 4, 2, '#1f3d23'); // subtle turf contour shadow
+        }
       }
-      // Low stone bailey fence
-      drawAshlarBlockArea(ctx, x, 426, w, 14, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
+      // Natural limestone outcrops & wildflowers embedded in Ethelfleda's Mound slope
+      px(ctx, 1300, 404, 14, 7, '#6b656e');
+      px(ctx, 1302, 403, 10, 3, '#8a828e');
+      px(ctx, 1368, 392, 16, 8, '#6b656e');
+      px(ctx, 1370, 391, 11, 3, '#8a828e');
+      for (const [fx, fy, fc] of [
+        [1308, 386, '#f5e076'],
+        [1326, 374, '#f7f2dc'],
+        [1352, 380, '#f5e076'],
+        [1378, 372, '#f29cb0'],
+        [1396, 398, '#f7f2dc'],
+      ] as [number, number, string][]) {
+        px(ctx, fx, fy, 2, 2, fc);
+      }
+      // Low Saxon timber lookout fence along summit edge & tall grounded banner pole at x=1372!
+      for (let pxX = 1318; pxX <= 1364; pxX += 11) {
+        px(ctx, pxX, 349, 3, 10, '#5c3b22');
+        px(ctx, pxX, 349, 3, 2, '#855835');
+      }
+      px(ctx, 1317, 352, 50, 2, '#734a2b');
+      // Tall grounded timber tournament banner standard planted firmly into Ethelfleda's Mound!
+      px(ctx, 1371, 322, 4, 38, '#54351e');
+      px(ctx, 1372, 322, 2, 38, '#7d5230');
+      px(ctx, 1369, 319, 8, 4, '#d9a43b'); // gilded finial spearhead
+      px(ctx, 1360, 332, 26, 3, '#6b4326'); // carved wooden cross-arm for banner & bunting!
+      // Low stone bailey kerb wall
+      drawAshlarBlockArea(ctx, x, 428, w, 12, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
     } else if (room.id === 'mill') {
       // Timber wharf pilings along the Avon Mill
       px(ctx, x, 432, w, 8, '#6e472b');
@@ -1254,9 +1291,45 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
       px(ctx, h.x + 6, h.y + 1 + bob, 6, 3, '#a82834');
     } else if (h.id === 'outer_royal_gate') {
       const fixed = flags.repairedOuterGate;
-      px(ctx, h.x + 4, h.y, 20, 44, '#4d2f1c');
-      px(ctx, h.x + 6, h.y + 4, 16, 36, fixed ? '#6e472b' : '#2e1d16');
-      px(ctx, h.x + 10, h.y + 18, 8, 8, fixed ? '#4cd97b' : '#d94148');
+      // Ornate Warwick sandstone archway gate piers & crenellated stone lintel (x=1378..1418)
+      drawAshlarBlockArea(ctx, h.x - 6, h.y - 12, 10, 56, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 6, 6);
+      drawAshlarBlockArea(ctx, h.x + 24, h.y - 12, 10, 56, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 6, 6);
+      // Stone archway lintel & crenellations
+      drawAshlarBlockArea(ctx, h.x - 8, h.y - 18, 44, 12, '#917f68', '#a8947a', '#756653', '#453b30', 8, 6);
+      for (let cx = h.x - 8; cx <= h.x + 28; cx += 11) {
+        px(ctx, cx, h.y - 24, 7, 6, '#a38f74');
+        px(ctx, cx, h.y - 24, 7, 2, '#bfb095');
+      }
+      // Warwick crimson-and-gold keystone shield
+      px(ctx, h.x + 10, h.y - 16, 8, 8, '#a82234');
+      px(ctx, h.x + 12, h.y - 14, 4, 4, '#f5c851');
+      // Arched gateway opening
+      px(ctx, h.x + 4, h.y - 6, 20, 50, '#1c151f');
+      if (fixed) {
+        // Repaired: iron-studded oak doors swung neatly open + raised portcullis teeth + warm gate lantern!
+        px(ctx, h.x + 4, h.y - 2, 5, 46, '#6e4526');
+        px(ctx, h.x + 19, h.y - 2, 5, 46, '#6e4526');
+        for (let tx = h.x + 6; tx < h.x + 22; tx += 4) {
+          px(ctx, tx, h.y - 6, 2, 7, '#7e8a9c');
+        }
+        // Warm glowing pier lantern confirming the Royal Gate is repaired & open!
+        const lGlow = Math.sin(time * 8) > 0 ? '#fff2a6' : '#f5c851';
+        px(ctx, h.x - 3, h.y + 4, 4, 6, '#3b291a');
+        px(ctx, h.x - 2, h.y + 5, 2, 4, lGlow);
+      } else {
+        // Broken: jammed oak gate leaves with iron straps, crooked cross-beam & dangling snapped winch chain!
+        px(ctx, h.x + 4, h.y - 2, 20, 46, '#4d2f1c');
+        px(ctx, h.x + 6, h.y, 7, 42, '#5e3a22');
+        px(ctx, h.x + 15, h.y + 1, 7, 41, '#54331d');
+        // Iron strap hinges & crooked wooden cross-bar
+        px(ctx, h.x + 4, h.y + 8, 20, 3, '#383d47');
+        px(ctx, h.x + 4, h.y + 28, 20, 3, '#383d47');
+        px(ctx, h.x + 5, h.y + 16, 18, 4, '#7a4b29');
+        // Dangling broken winch chain & subtle amber pulse on the missing pin socket
+        px(ctx, h.x + 13, h.y - 4, 2, 12, '#8b95a6');
+        const pulse = Math.sin(time * 5) > 0 ? '#f5c851' : '#d96b38';
+        px(ctx, h.x + 12, h.y + 17, 4, 4, pulse);
+      }
     } else if (h.id === 'archery_target') {
       // Wooden tripod legs
       px(ctx, h.x + 4, h.y + 20, 2, 10, '#5c3a21');
@@ -1445,16 +1518,45 @@ function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: num
 }
 
 function drawTournamentBunting(ctx: CanvasRenderingContext2D, time: number): void {
-  // Festive crimson & gold pennants strung across the Outer Bailey Pavilion
+  // Anchored festive bunting in two catenary arcs:
+  // Arc 1: Castle East Gate wall bracket (1105, 344) -> Pavilion peak finial (1269, 346)
+  // Arc 2: Pavilion peak finial (1269, 346) -> Ethelfleda's Mound timber banner pole (1372, 334)
   const colors = ['#a82834', '#f5c851', '#2b589c', '#f5c851'];
-  for (let i = 0; i < 12; i++) {
-    const bx = 1136 + i * 22;
-    const sag = Math.round(Math.sin((i / 11) * Math.PI) * 8);
-    const sway = Math.round(Math.sin(time * 4 + i * 0.7) * 1);
-    px(ctx, bx, 338 + sag, 22, 1, '#5e3c24');
-    px(ctx, bx + 4 + sway, 339 + sag, 8, 6, colors[i % colors.length]);
-    px(ctx, bx + 6 + sway, 345 + sag, 4, 3, colors[i % colors.length]);
-  }
+
+  // Carved oak wall bracket & iron ring on the Castle East Gate wall (left anchor)
+  px(ctx, 1102, 342, 6, 4, '#54351e');
+  px(ctx, 1106, 343, 3, 3, '#8f99a8');
+
+  const drawBuntingArc = (x1: number, y1: number, x2: number, y2: number, count: number, maxSag: number, seed: number) => {
+    const step = (x2 - x1) / count;
+    for (let i = 0; i < count; i++) {
+      const t0 = i / count;
+      const t1 = (i + 1) / count;
+      const tm = (t0 + t1) / 2;
+      const sx0 = x1 + i * step;
+      const sy0 = y1 + (y2 - y1) * t0 + Math.sin(t0 * Math.PI) * maxSag;
+      const sy1 = y1 + (y2 - y1) * t1 + Math.sin(t1 * Math.PI) * maxSag;
+      const sym = y1 + (y2 - y1) * tm + Math.sin(tm * Math.PI) * maxSag;
+      const sway = Math.round(Math.sin(time * 4 + (i + seed) * 0.7) * 1);
+      // Crisp rope segment connecting anchor-to-anchor
+      px(ctx, sx0, (sy0 + sy1) / 2, step + 1, 1.5, '#5e3c24');
+      // Pennant triangle hanging cleanly from rope
+      const col = colors[(i + seed) % colors.length];
+      px(ctx, sx0 + step * 0.25 + sway, sym + 1, 7, 5, col);
+      px(ctx, sx0 + step * 0.25 + 2 + sway, sym + 6, 3, 3, col);
+    }
+  };
+
+  drawBuntingArc(1108, 344, 1269, 346, 8, 12, 0);
+  drawBuntingArc(1269, 346, 1372, 334, 5, 9, 8);
+
+  // Fluttering Warwick crimson-and-gold banner hanging from the Mound standard cross-arm (x=1372, y=335)!
+  const bWave = Math.round(Math.sin(time * 3.2) * 1.5);
+  px(ctx, 1365, 335, 16, 22, '#a82834');
+  px(ctx, 1367, 335, 12, 20, '#c4323f');
+  px(ctx, 1369 + bWave, 339, 8, 10, '#f5c851');
+  px(ctx, 1367, 357, 12, 4, '#a82834');
+  px(ctx, 1371, 361, 4, 3, '#a82834');
 }
 
 function drawRoyalCarriage(ctx: CanvasRenderingContext2D, time: number, cx = 1192): void {
