@@ -1074,7 +1074,13 @@ export class GameEngine {
       }
     }
 
-    for (const plat of activePlatforms) {
+    // Re-evaluate activePlatforms in case Pip just crossed into/out of the Forecourt on X-move!
+    const yPlatforms = this.activeInterior
+      ? INTERIORS[this.activeInterior].platforms
+      : this.onForecourt
+        ? FORECOURT_PLATFORMS
+        : PLATFORMS;
+    for (const plat of yPlatforms) {
       if (!this.isPlatformSolid(plat.solidFlag)) continue;
 
       if (plat.oneWay) {
@@ -2150,6 +2156,8 @@ export class GameEngine {
         this.onForecourt = true;
         this.player.x = 548;
         this.player.y = 418;
+        this.cameraX = 554;
+        this.cameraY = 385;
         sfx.pickup();
         ctx.toast('Stepped out through the Main Doorway into Warwick Castle Courtyard! 🏰');
         this.saveGame();
@@ -2161,6 +2169,8 @@ export class GameEngine {
         this.ridingPony = false;
         this.player.x = 924;
         this.player.y = 418;
+        this.cameraX = 930;
+        this.cameraY = 385;
         sfx.pickup();
         ctx.toast('Entered Warwick Castle (Peacock Courtyard)! 🏰');
         this.saveGame();
@@ -2970,7 +2980,17 @@ export class GameEngine {
       targetX = this.player.x + this.player.w / 2;
       // Anchor Pip ~65% down the viewport so castle towers, roofs & sky get more vertical room
       targetY = this.player.y + this.player.h / 2 - halfH * 0.3;
-      targetX = Math.max(WORLD_MIN_X + halfW, Math.min(WORLD_WIDTH - halfW, targetX));
+      const isInsideCastle = !this.onForecourt && targetX >= 80 && targetX <= 1100;
+      if (isInsideCastle) {
+        // Containerise Warwick Castle cutaway camera (never peek outside castle walls into Bailey/Gardens!)
+        const cLeft = 56;
+        const cRight = 1124;
+        targetX = halfW >= (cRight - cLeft) / 2
+          ? (cLeft + cRight) / 2
+          : Math.max(cLeft + halfW, Math.min(cRight - halfW, targetX));
+      } else {
+        targetX = Math.max(WORLD_MIN_X + halfW, Math.min(WORLD_WIDTH - halfW, targetX));
+      }
       targetY = Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, targetY));
     }
 

@@ -134,62 +134,98 @@ export function renderWorld(
     return;
   }
 
-  // Sky backdrop: Starlit Twilight (Day 1 & Ball Night) vs Golden Elizabethan Morning (Day 2)
+  const playerCenterX = state.player.x + state.player.w / 2;
+  const isInsideCastle =
+    !state.onForecourt &&
+    !state.showFullCutaway &&
+    playerCenterX >= CASTLE_LEFT &&
+    playerCenterX <= CASTLE_RIGHT;
+  const showCastleExterior =
+    !state.showFullCutaway &&
+    (state.onForecourt ||
+      (state.flags.isMorning && (playerCenterX < CASTLE_LEFT || playerCenterX > CASTLE_RIGHT)));
+
+  // Sky backdrop: Containerised dark cutaway frame when inside Warwick Castle, sunlit/twilight sky outdoors!
   const isDaylight = state.flags.isMorning && !state.flags.isBallNight;
-  const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-  if (isDaylight) {
-    grad.addColorStop(0, '#3a78bd');
-    grad.addColorStop(0.55, '#78b8e8');
-    grad.addColorStop(0.86, '#f2d9a2');
-    grad.addColorStop(1, '#4b7048');
-  } else if (state.flags.isBallNight) {
-    grad.addColorStop(0, '#130c24');
-    grad.addColorStop(0.5, '#2b1940');
-    grad.addColorStop(0.84, '#592940');
-    grad.addColorStop(1, '#1b1322');
+  if (isInsideCastle) {
+    ctx.fillStyle = '#120d16';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   } else {
-    grad.addColorStop(0, '#0f0b1c');
-    grad.addColorStop(0.5, '#201633');
-    grad.addColorStop(0.82, '#3b2338');
-    grad.addColorStop(1, '#181320');
+    const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+    if (isDaylight) {
+      grad.addColorStop(0, '#3a78bd');
+      grad.addColorStop(0.55, '#78b8e8');
+      grad.addColorStop(0.86, '#f2d9a2');
+      grad.addColorStop(1, '#4b7048');
+    } else if (state.flags.isBallNight) {
+      grad.addColorStop(0, '#130c24');
+      grad.addColorStop(0.5, '#2b1940');
+      grad.addColorStop(0.84, '#592940');
+      grad.addColorStop(1, '#1b1322');
+    } else {
+      grad.addColorStop(0, '#0f0b1c');
+      grad.addColorStop(0.5, '#201633');
+      grad.addColorStop(0.82, '#3b2338');
+      grad.addColorStop(1, '#181320');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
   ctx.save();
   ctx.translate(Math.round(canvasWidth / 2), Math.round(canvasHeight / 2));
   ctx.scale(state.zoom, state.zoom);
   ctx.translate(-Math.round(state.cameraX), -Math.round(state.cameraY));
 
-  // Animated sky elements (stars/moon on Day 1 & Ball Night, golden sun & white clouds on Day 2)
-  drawAnimatedSky(ctx, state.time, isDaylight);
-  drawAmbientBirds(ctx, state.time, isDaylight);
+  if (isInsideCastle) {
+    // Clip strictly to Warwick Castle's own cutaway container (just like St Mary's Church & interiors!)
+    ctx.beginPath();
+    ctx.rect(56, 0, 1068, WORLD_HEIGHT);
+    ctx.clip();
+    // Draw sky only above the open-air battlements inside the castle bounds
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 212);
+    if (isDaylight) {
+      skyGrad.addColorStop(0, '#3a78bd');
+      skyGrad.addColorStop(1, '#8cc8eb');
+    } else {
+      skyGrad.addColorStop(0, '#0f0b1c');
+      skyGrad.addColorStop(1, '#2b1d3d');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(56, 0, 1068, 212);
+    drawAnimatedSky(ctx, state.time, isDaylight);
+  } else {
+    // Animated sky elements (stars/moon on Day 1 & Ball Night, golden sun & white clouds on Day 2)
+    drawAnimatedSky(ctx, state.time, isDaylight);
+    drawAmbientBirds(ctx, state.time, isDaylight);
+  }
 
   // Blit pre-baked 2x high-res cutaway castle architecture & staircases
   const castleBg = getStaticCastleCanvas();
   ctx.drawImage(castleBg, WORLD_MIN_X, 0, WORLD_WIDTH - WORLD_MIN_X, WORLD_HEIGHT);
 
-  // Animated River Avon shimmer & reflections
-  drawAnimatedRiver(ctx, state.time, isDaylight);
+  // When containerised inside the Castle, mask the outdoor river below Peacock Courtyard (x=762..1124)
+  if (isInsideCastle) {
+    px(ctx, 762, 452, 362, WORLD_HEIGHT - 452, '#120d16');
+  }
+
+  // Animated River Avon shimmer & reflections (outdoors only)
+  if (!isInsideCastle) {
+    drawAnimatedRiver(ctx, state.time, isDaylight);
+  }
 
   // Festive candlelit chandeliers & golden bunting inside the Great Hall during the Queen's Ball!
   if (state.flags.isBallNight) {
     drawBallDecorations(ctx, state.time);
   }
 
-  // Dynamic Royal River Avon Boat (glides between Mill Wharf & Avon Willow Island!)
-  drawRiverBoat(ctx, state.boatX, state.time, state.sailing);
-
-  // Day 3 Royal Tilting Ring Post (Bailey) & 1572 Floating Dragon Barge (River Avon)!
-  if (state.flags.isDay3) {
-    drawDay3PageantProps(ctx, state.time, state.flags);
+  // Dynamic Royal River Avon Boat & Day 3 outdoor props (outdoors only)
+  if (!isInsideCastle) {
+    drawRiverBoat(ctx, state.boatX, state.time, state.sailing);
+    if (state.flags.isDay3) {
+      drawDay3PageantProps(ctx, state.time, state.flags);
+    }
   }
-
-  const playerCenterX = state.player.x + state.player.w / 2;
-  const showCastleExterior =
-    !state.showFullCutaway &&
-    (state.onForecourt ||
-      (state.flags.isMorning && (playerCenterX < CASTLE_LEFT || playerCenterX > CASTLE_RIGHT)));
 
   if (state.onForecourt && !state.showFullCutaway) {
     // ---- FRONT-OF-CASTLE FORECOURT LAYER (Stables & Grand Jousting Arena!) ----
@@ -647,24 +683,24 @@ function drawRiverBoat(
 
 
 function drawStaticCastleShell(ctx: CanvasRenderingContext2D): void {
-  // Left & right solid exterior fortress walls (exit Castle via Main Doorway to Courtyard!)
-  drawAshlarBlockArea(ctx, 64, 76, 16, 496, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
-  drawAshlarBlockArea(ctx, 1100, 76, 16, 376, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
+  // Left & right solid exterior fortress walls in warm Warwick honey-sandstone
+  drawAshlarBlockArea(ctx, 64, 76, 16, 496, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 8, 6);
+  drawAshlarBlockArea(ctx, 1100, 76, 16, 376, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 8, 6);
 
   // Turret crowns & machicolations
-  px(ctx, 60, 68, 24, 9, '#595266');
-  px(ctx, 60, 68, 24, 2, '#787087');
-  px(ctx, 1096, 68, 24, 9, '#595266');
-  px(ctx, 1096, 68, 24, 2, '#787087');
+  px(ctx, 60, 68, 24, 9, '#9c8970');
+  px(ctx, 60, 68, 24, 2, '#bda88b');
+  px(ctx, 1096, 68, 24, 9, '#9c8970');
+  px(ctx, 1096, 68, 24, 2, '#bda88b');
 
   // Detailed Battlement Crenellations along Guy's Tower (left) AND Barbican Ramparts (right)!
   for (let cx = 60; cx <= 398; cx += 22) {
-    drawAshlarBlockArea(ctx, cx, 77, 13, 15, '#5b5466', '#6e667a', '#494352', '#2a2530', 6, 5);
-    px(ctx, cx - 1, 76, 15, 2, '#827991');
+    drawAshlarBlockArea(ctx, cx, 77, 13, 15, '#948168', '#ab977a', '#7a6953', '#473d31', 6, 5);
+    px(ctx, cx - 1, 76, 15, 2, '#c4b092');
   }
   for (let cx = 762; cx <= 1094; cx += 22) {
-    drawAshlarBlockArea(ctx, cx, 77, 13, 15, '#5b5466', '#6e667a', '#494352', '#2a2530', 6, 5);
-    px(ctx, cx - 1, 76, 15, 2, '#827991');
+    drawAshlarBlockArea(ctx, cx, 77, 13, 15, '#948168', '#ab977a', '#7a6953', '#473d31', 6, 5);
+    px(ctx, cx - 1, 76, 15, 2, '#c4b092');
   }
 
   // Pitched Tudor slate roof over Queen's Solar with individual shingles
@@ -686,7 +722,7 @@ function drawStaticCastleShell(ctx: CanvasRenderingContext2D): void {
   px(ctx, 464, 17, 24, 2, '#b07464');
 
   // Outer cutaway cross-section border frame
-  ctx.strokeStyle = '#857b91';
+  ctx.strokeStyle = '#b39f82';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(CASTLE_LEFT, CASTLE_TOP, CASTLE_RIGHT - CASTLE_LEFT, CASTLE_BOTTOM - CASTLE_TOP);
 }
@@ -782,8 +818,8 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
       px(ctx, 1372, 322, 2, 38, '#7d5230');
       px(ctx, 1369, 319, 8, 4, '#d9a43b'); // gilded finial spearhead
       px(ctx, 1360, 332, 26, 3, '#6b4326'); // carved wooden cross-arm for banner & bunting!
-      // Low stone bailey kerb wall
-      drawAshlarBlockArea(ctx, x, 428, w, 12, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
+      // Low warm Warwick sandstone bailey kerb wall (matches Castle East Gate & Outer Royal Gate!)
+      drawAshlarBlockArea(ctx, x, 428, w, 12, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 12, 6);
     } else if (room.id === 'mill') {
       // Timber wharf pilings along the Avon Mill
       px(ctx, x, 432, w, 8, '#6e472b');
@@ -792,8 +828,8 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
         px(ctx, wx, 438, 6, 20, '#4a2e1b');
       }
     } else if (room.id === 'west_grounds') {
-      // Low Tudor garden wall & blooming rose hedges
-      drawAshlarBlockArea(ctx, x, 426, w, 14, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
+      // Low warm Warwick sandstone garden wall & blooming rose hedges
+      drawAshlarBlockArea(ctx, x, 426, w, 14, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 12, 6);
       for (let hx = x + 18; hx < x + w - 30; hx += 48) {
         px(ctx, hx, 418, 28, 10, '#2a5934');
         px(ctx, hx + 4, 420, 3, 3, '#d93848'); // Tudor red roses
@@ -1984,12 +2020,12 @@ function getRoomFacadeCanvas(room: RoomDef): HTMLCanvasElement {
   ctx.imageSmoothingEnabled = false;
   ctx.scale(HI_SCALE, HI_SCALE);
 
-  // Solid medieval Warwick Castle exterior stone wall
-  drawAshlarBlockArea(ctx, 0, 0, w, h, '#4c4557', '#5e566b', '#3a3545', '#231f2b', 14, 7);
+  // Solid medieval Warwick Castle exterior honey-sandstone wall
+  drawAshlarBlockArea(ctx, 0, 0, w, h, '#877660', '#9e8b72', '#6e5f4d', '#453b30', 14, 7);
 
-  // Top & bottom recessed stone stringcourse trim
-  px(ctx, 0, 0, w, 3, '#6e667d');
-  px(ctx, 0, h - 3, w, 3, '#2d2836');
+  // Top & bottom recessed sandstone stringcourse trim
+  px(ctx, 0, 0, w, 3, '#b5a184');
+  px(ctx, 0, h - 3, w, 3, '#54483a');
 
   // Room-appropriate exterior windows / arrow slits / ivy
   if (room.id === 'battlements' || room.id === 'ramparts') {
