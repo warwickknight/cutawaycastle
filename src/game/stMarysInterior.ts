@@ -311,10 +311,63 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
       ctx.stroke();
     }
   }
-  // Stone Crypt Stairway steps & timber handrail (x=274..340)
-  px(ctx, 286, 440, 50, 16, '#211d1c'); // open stair shaft
-  px(ctx, 294, 473, 46, 6, '#756c63');
-  px(ctx, 274, 506, 48, 6, '#756c63');
+  // =========================================================================
+  // CARVED MEDIEVAL STONE CRYPT STAIRCASE ENTRANCE (x=270..342, y=404..540)
+  // =========================================================================
+  // 1. Carved limestone Gothic stair surround & wrought-iron balustrade on the Chancel floor (y=406..440)
+  px(ctx, 280, 404, 62, 36, '#5c534a');     // recessed stone portal surround on back wall
+  px(ctx, 285, 410, 52, 30, '#262120');     // shadowy Gothic arch heading down
+  px(ctx, 290, 407, 42, 6, '#262120');
+  px(ctx, 282, 402, 58, 4, '#857a6d');      // dressed stone hood-moulding
+  px(ctx, 299, 403, 24, 2, '#d9a441');      // gilded "1123" lintel accent
+  // Wrought-iron Tudor safety balustrade & brass finial posts framing the stairwell opening
+  px(ctx, 282, 422, 3, 18, '#262229');      // left newel post
+  px(ctx, 281.5, 420, 4, 3, '#d9a441');     // brass finial
+  px(ctx, 337, 422, 3, 18, '#262229');      // right newel post
+  px(ctx, 336.5, 420, 4, 3, '#d9a441');     // brass finial
+  px(ctx, 282, 424, 58, 2, '#3a3440');      // top wrought-iron rail
+  for (let bx = 290; bx <= 330; bx += 8) {
+    px(ctx, bx, 426, 1.5, 14, '#3a3440');   // slender iron balusters
+  }
+
+  // 2. Open stairwell shaft through floor slab with dressed stone coping curbs
+  px(ctx, 286, 440, 50, 18, '#1c1818');
+  px(ctx, 282, 440, 4, 16, '#857a6d');      // west stone curb
+  px(ctx, 336, 440, 4, 16, '#857a6d');      // east stone curb
+
+  // 3. Continuous stepped limestone staircase descending diagonally into the 1123 Norman Crypt!
+  const stepCount = 10;
+  for (let i = 0; i < stepCount; i++) {
+    const t = i / (stepCount - 1);
+    const sx = Math.round(316 - t * 44);    // descends smoothly from x=316 down-left to x=272
+    const sy = Math.round(446 + t * 88);    // y=446 down to y=534
+    const sw = 28;
+    // Solid masonry spandrel support beneath step
+    px(ctx, sx, sy + 6, sw, 540 - (sy + 6), '#3d3733');
+    // Carved limestone step riser & sunlit tread bevel
+    px(ctx, sx - 1, sy, sw + 2, 7, '#24201e');
+    px(ctx, sx, sy, sw, 6, '#6e655c');
+    px(ctx, sx, sy, sw, 2, '#968b7e');      // bright worn limestone tread edge
+  }
+  // Diagonal carved oak handrail & balusters following the descent
+  ctx.strokeStyle = '#6e4527';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(338, 434);
+  ctx.lineTo(274, 520);
+  ctx.stroke();
+  ctx.strokeStyle = '#9c6840';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(338, 433);
+  ctx.lineTo(274, 519);
+  ctx.stroke();
+  for (let b = 0; b < 5; b++) {
+    const bt = b / 4;
+    const bx = Math.round(332 - bt * 52);
+    const by = Math.round(442 + bt * 70);
+    px(ctx, bx, by, 2, 16, '#54331d');
+  }
 
   // Warwick's Famous Historic Medieval Ducking Stool (preserved in St Mary's Crypt, x=436..494!)
   px(ctx, 456, 518, 8, 22, '#54331d'); // central oak fulcrum post
