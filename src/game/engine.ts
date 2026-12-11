@@ -2957,10 +2957,11 @@ export class GameEngine {
       const intW = def.width ?? 380;
       const intTop = def.topY ?? 180;
       const intBot = def.bottomY ?? 458;
-      targetX = this.player.x + this.player.w / 2;
-      targetY = this.player.y + this.player.h / 2 + (isMobilePortrait ? 18 : -8);
       const halfW = vw / (2 * targetZoom);
       const halfH = vh / (2 * targetZoom);
+      targetX = this.player.x + this.player.w / 2;
+      // Anchor Pip ~65% down the viewport so tall architecture & upper floors get more screen space
+      targetY = this.player.y + this.player.h / 2 - halfH * 0.3;
       targetX = halfW >= intW / 2 ? intW / 2 : Math.max(halfW, Math.min(intW - halfW, targetX));
       targetY =
         halfH >= (intBot - intTop) / 2
@@ -2986,12 +2987,11 @@ export class GameEngine {
         targetZoom = Math.max(2.2, Math.min(Math.min(vw / 300, vh / 200), 3.2));
       }
 
-      targetX = this.player.x + this.player.w / 2;
-      // On mobile portrait, shift camera target slightly down so Pip sits cleanly above touch buttons
-      targetY = this.player.y + this.player.h / 2 + (isMobilePortrait ? 18 : -8);
-
       const halfW = vw / (2 * targetZoom);
       const halfH = vh / (2 * targetZoom);
+      targetX = this.player.x + this.player.w / 2;
+      // Anchor Pip ~65% down the viewport so castle towers, roofs & sky get more vertical room
+      targetY = this.player.y + this.player.h / 2 - halfH * 0.3;
       targetX = Math.max(WORLD_MIN_X + halfW, Math.min(WORLD_WIDTH - halfW, targetX));
       targetY = Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, targetY));
     }
