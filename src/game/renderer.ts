@@ -616,9 +616,8 @@ function drawRiverBoat(
 
 
 function drawStaticCastleShell(ctx: CanvasRenderingContext2D): void {
-  // Left & right exterior fortress turrets (Guy's Tower with West Postern Arch & Barbican Tower)
-  drawAshlarBlockArea(ctx, 64, 76, 16, 318, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
-  drawAshlarBlockArea(ctx, 64, 440, 16, 132, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
+  // Left & right solid exterior fortress walls (exit Castle via Main Doorway to Courtyard!)
+  drawAshlarBlockArea(ctx, 64, 76, 16, 496, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
   drawAshlarBlockArea(ctx, 1100, 76, 16, 376, '#484252', '#575063', '#3a3542', '#26222c', 8, 6);
 
   // Turret crowns & machicolations

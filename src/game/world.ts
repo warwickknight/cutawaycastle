@@ -477,13 +477,9 @@ export const ROOMS: RoomDef[] = [
 ];
 
 export const PLATFORMS: Platform[] = [
-  // Outer castle walls (left wall has Day 2 West Postern Gate at y=394..440; east wall has Grounds Gate!)
-  { x: 80, y: 80, w: 12, h: 314, style: 'stone' },
-  { x: 80, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
-  { x: 80, y: 440, w: 12, h: 132, style: 'stone' },
-  { x: 1088, y: 80, w: 12, h: 314, style: 'stone' },
-  // Castle Grounds Gate (opens when Pip wakes up on Day 2 Morning!)
-  { x: 1088, y: 394, w: 12, h: 46, style: 'secret_door', solidFlag: 'isMorning' },
+  // Outer castle walls (solid left & right walls — exit Castle via Main Doorway to Courtyard!)
+  { x: 80, y: 80, w: 12, h: 492, style: 'stone' },
+  { x: 1088, y: 80, w: 12, h: 360, style: 'stone' },
   // West Rose Gardens, Hill Fort, Tudor Farm, Forest of Arden & Guy's Cliffe ground slab (extends to x = -2050!)
   { x: -2050, y: 440, w: 2142, h: 12, style: 'stone' },
   // Low wooden Wharf bollard railing at edge of Avon Mill Wharf (shortened so it looks natural!)
@@ -1805,41 +1801,17 @@ export const HOTSPOTS: Hotspot[] = [
     icon: '🏰',
     hiddenUntilFlag: 'droppedKenilworthBridge',
   },
-  // ---- Front-of-Castle Forecourt Entry Portals (connects East & West sides in front of Castle!) ----
-  {
-    id: 'forecourt_from_west',
-    label: 'Castle Forecourt (Stables & Jousting) 🐴',
-    x: 32,
-    y: 396,
-    w: 32,
-    h: 44,
-    roomId: 'west_grounds',
-    kind: 'lever',
-    icon: '🐴',
-    hiddenUntilFlag: 'isMorning',
-  },
-  {
-    id: 'forecourt_from_east',
-    label: 'Castle Forecourt (Stables & Jousting) 🐴',
-    x: 1108,
-    y: 396,
-    w: 32,
-    h: 44,
-    roomId: 'bailey',
-    kind: 'lever',
-    icon: '🐴',
-    hiddenUntilFlag: 'isMorning',
-  },
+  // ---- Main Castle Doorway out to the Castle Courtyard / Forecourt ----
   {
     id: 'forecourt_from_courtyard',
-    label: 'Step Out to Castle Forecourt 🐴',
+    label: 'Step Out to Castle Courtyard 🏰',
     x: 924,
     y: 396,
     w: 30,
     h: 44,
     roomId: 'courtyard',
     kind: 'lever',
-    icon: '🐴',
+    icon: '🏰',
     hiddenUntilFlag: 'isMorning',
   },
   // ---- Travelling Players Missing Stage Props (v0.19.0) ----
@@ -1939,8 +1911,8 @@ export const HOTSPOTS: Hotspot[] = [
 
 // ---- Front-of-Castle Forecourt Plane (x = 80..1100, right in front of Warwick Castle's exterior!) ----
 export const FORECOURT_PLATFORMS: Platform[] = [
-  // Lush sunlit Forecourt tournament lawn connecting West Rose Gardens <-> Outer Bailey
-  { x: 60, y: 440, w: 1060, h: 16, style: 'stone' },
+  // Lush sunlit Forecourt tournament lawn & cobbled Gatehouse / East Gate approaches
+  { x: -24, y: 440, w: 1144, h: 16, style: 'stone' },
   // Royal Stables hay bale -> saddle beam -> hayloft rafters (holds Sweet Oats & Bridle!)
   { x: 144, y: 412, w: 44, h: 6, oneWay: true, style: 'wood' },
   { x: 186, y: 386, w: 66, h: 6, oneWay: true, style: 'rafter' },

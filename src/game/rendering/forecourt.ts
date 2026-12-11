@@ -7,136 +7,275 @@ export function drawForecourtScene(
   time: number,
   _flags: GameFlags
 ): void {
-  // 1. Iconic Real-World Exterior Silhouette of WARWICK CASTLE standing BEHIND Pip (x=80..1100)!
-  // A) Caesar's Tower (Far Left/West, x=80..186 â€” towering 147ft tri-lobed medieval stone tower!)
-  drawAshlarBlockArea(ctx, 84, 52, 98, 388, '#6e645c', '#82776d', '#59504a', '#3b3430', 14, 8);
-  // Tri-lobed rounded tower shading (darker outer flanks, brighter central lobe)
-  px(ctx, 84, 52, 20, 388, 'rgba(24, 18, 24, 0.24)');
-  px(ctx, 162, 52, 20, 388, 'rgba(24, 18, 24, 0.2)');
-  px(ctx, 118, 52, 28, 388, 'rgba(255, 240, 210, 0.08)');
-  // Double-tiered corbelled machicolations & crenellated crown
-  px(ctx, 76, 46, 114, 10, '#857a70');
-  px(ctx, 76, 56, 114, 4, '#47403b');
-  for (let cx = 76; cx < 188; cx += 18) {
-    px(ctx, cx, 34, 10, 12, '#8f8479');
-    px(ctx, cx, 34, 10, 3, '#a89c90');
-  }
-  // Caesar's Tower narrow medieval arrow loops & high flagpole
-  for (const ay of [96, 164, 232]) {
-    px(ctx, 130, ay, 5, 22, '#1d1822');
-    px(ctx, 127, ay + 9, 11, 3, '#1d1822');
-  }
-  px(ctx, 131, 6, 3, 28, '#5e4c3b');
+  // 1. Iconic Real-World Exterior of WARWICK CASTLE standing BEHIND Pip (x=-24..1106)!
+  // Palette: Warm Warwick honey-sandstone (#948168 base, #ab977a highlight, #7a6953 shadow, #4f4437 mortar)
   const cWave = Math.round(Math.sin(time * 4) * 2);
-  px(ctx, 134, 8, 24, 11, '#a82234');
-  px(ctx, 140 + cWave, 11, 10, 5, '#f2c85b');
+  const tFlick = Math.sin(time * 12) > 0 ? '#fff2a6' : '#ff9f43';
 
-  // B) The Great Hall & State Apartments Range (x=182..492 â€” warm Warwick honey-sandstone & Gothic windows!)
-  drawAshlarBlockArea(ctx, 182, 132, 310, 308, '#756a5f', '#8a7e71', '#5e554d', '#3e3732', 16, 8);
-  // Pitched dark slate roof & Tudor brick chimneys behind parapet
-  px(ctx, 200, 106, 276, 26, '#4a3d45');
-  px(ctx, 212, 98, 252, 10, '#594a54');
-  for (const chX of [254, 348, 434]) {
+  // ---- A) LEFT WING: Grand Barbican Gatehouse, West Curtain Wall & Guy's Tower (x=-20..208) ----
+
+  // Lush Warwickshire trees rising behind the West Curtain Wall (just like real Warwick Castle!)
+  for (const [tx, ty, tw, th] of [
+    [70, 82, 26, 76],
+    [94, 96, 22, 62],
+    [60, 108, 18, 48],
+  ]) {
+    px(ctx, tx, ty, tw, th, '#27472b');
+    px(ctx, tx + 3, ty + 4, tw - 6, th - 14, '#36613b');
+    px(ctx, tx + 6, ty + 2, tw - 12, 16, '#487a4a');
+  }
+
+  // A1. Grand Barbican Gatehouse (Main Entrance into Courtyard from West, x=-20..62)
+  // Recessed central gatehouse shaft
+  drawAshlarBlockArea(ctx, -4, 78, 50, 362, '#8c7a62', '#a38f74', '#73634e', '#4c4135', 12, 7);
+  // Twin flanking projecting square Gatehouse turrets
+  drawAshlarBlockArea(ctx, -20, 66, 20, 374, '#99866c', '#b09b7e', '#7d6c56', '#524638', 10, 7);
+  drawAshlarBlockArea(ctx, 42, 66, 20, 374, '#99866c', '#b09b7e', '#7d6c56', '#524638', 10, 7);
+  // Gatehouse turret crowns & battlements
+  for (const tx of [-22, 40]) {
+    px(ctx, tx, 62, 24, 6, '#ab9679');
+    for (let cx = tx; cx < tx + 22; cx += 10) {
+      px(ctx, cx, 54, 6, 8, '#b8a386');
+      px(ctx, cx, 54, 6, 2, '#cfc0a5');
+    }
+  }
+  for (let cx = 2; cx < 40; cx += 12) {
+    px(ctx, cx, 70, 8, 8, '#a69276');
+  }
+  // Gatehouse upper diamond heraldic plaque / clock & mullioned lancet windows
+  px(ctx, 15, 114, 12, 14, '#241d26');
+  px(ctx, 17, 116, 8, 10, '#809ab8');
+  px(ctx, 14, 148, 14, 14, '#4c4135');
+  px(ctx, 16, 150, 10, 10, '#c7b89c');
+  px(ctx, 19, 153, 4, 4, '#a82234');
+  // Narrow defensive arrow loops on both Gatehouse turrets
+  for (const ay of [110, 168, 228, 288]) {
+    px(ctx, -12, ay, 4, 18, '#1d1822');
+    px(ctx, 50, ay, 4, 18, '#1d1822');
+  }
+  // Tall pointed Gothic Gatehouse Archway (walk-through portal to West Rose Gardens, x=2..40)
+  px(ctx, -2, 362, 46, 78, '#5e5245');
+  px(ctx, 4, 354, 34, 12, '#5e5245');
+  px(ctx, 2, 370, 38, 70, '#18131c');
+  px(ctx, 8, 362, 26, 10, '#18131c');
+  // Raised iron portcullis grid inside Gatehouse Arch
+  for (let pxX = 6; pxX < 38; pxX += 6) {
+    px(ctx, pxX, 370, 2, 16, '#7a8494');
+  }
+  px(ctx, 2, 380, 38, 2, '#7a8494');
+  // Gatehouse archway wall torches
+  for (const tx of [-7, 45]) {
+    px(ctx, tx, 388, 3, 10, '#4a3525');
+    px(ctx, tx - 1, 382, 5, 6, '#e85d2a');
+    px(ctx, tx, 383, 3, 4, tFlick);
+  }
+
+  // A2. West Curtain Wall & Rampart Walk connecting Gatehouse <-> Guy's Tower (x=62..118)
+  drawAshlarBlockArea(ctx, 62, 152, 56, 288, '#8f7c64', '#a69277', '#756550', '#4d4236', 14, 8);
+  px(ctx, 62, 150, 56, 4, '#b5a184');
+  for (let cx = 64; cx < 118; cx += 16) {
+    px(ctx, cx, 140, 10, 10, '#a38f74');
+    px(ctx, cx, 140, 10, 2, '#c2ae91');
+  }
+  px(ctx, 88, 208, 4, 20, '#1d1822');
+  px(ctx, 88, 286, 4, 20, '#1d1822');
+
+  // A3. Guy's Tower (Towering 12-sided 1394 crenellated drum tower, x=118..208)
+  drawAshlarBlockArea(ctx, 118, 42, 90, 398, '#96836a', '#ad987c', '#7c6b55', '#4f4437', 14, 8);
+  // 12-sided cylindrical faceted lighting (shadowed outer flanks, sunlit warm center)
+  px(ctx, 118, 42, 16, 398, 'rgba(28, 20, 18, 0.24)');
+  px(ctx, 192, 42, 16, 398, 'rgba(28, 20, 18, 0.28)');
+  px(ctx, 146, 42, 28, 398, 'rgba(255, 244, 214, 0.12)');
+  // Corbelled machicolation ring & crenellated crown
+  px(ctx, 112, 34, 102, 10, '#ad997c');
+  px(ctx, 112, 44, 102, 4, '#5c4f40');
+  for (let mx = 114; mx < 212; mx += 10) {
+    px(ctx, mx, 44, 5, 5, '#42382e'); // machicolation corbel shadows
+  }
+  for (let cx = 112; cx < 214; cx += 16) {
+    px(ctx, cx, 22, 10, 12, '#b8a386');
+    px(ctx, cx, 22, 10, 3, '#d1be9f');
+  }
+  // Guy's Tower narrow arrow slits & high Warwick flagpole
+  for (const ay of [82, 148, 214, 280]) {
+    px(ctx, 161, ay, 5, 22, '#1d1822');
+    px(ctx, 158, ay + 9, 11, 3, '#1d1822');
+  }
+  px(ctx, 162, 0, 3, 22, '#5e4c3b');
+  px(ctx, 165, 2, 24, 11, '#a82234');
+  px(ctx, 171 + cWave, 5, 10, 5, '#f2c85b');
+
+  // ---- B) CENTER: Main Warwick Castle Residential Building (Great Hall & State Rooms, x=208..934) ----
+
+  // B1. West State Wing & Flanking Square Turret (x=208..336)
+  drawAshlarBlockArea(ctx, 208, 86, 56, 354, '#8f7d65', '#a69277', '#756550', '#4d4236', 12, 7);
+  px(ctx, 204, 80, 64, 7, '#ab977a');
+  for (let cx = 204; cx < 268; cx += 14) {
+    px(ctx, cx, 70, 9, 10, '#b5a184');
+  }
+  px(ctx, 234, 118, 5, 18, '#1d1822');
+  px(ctx, 234, 174, 5, 18, '#1d1822');
+  // Stepped honey-sandstone residential wing (x=264..336)
+  drawAshlarBlockArea(ctx, 264, 124, 72, 316, '#96836a', '#ad997c', '#7c6b55', '#4f4437', 14, 8);
+  for (let cx = 266; cx < 336; cx += 18) {
+    px(ctx, cx, 114, 10, 10, '#ad997c');
+    px(ctx, cx, 114, 10, 2, '#c7b395');
+  }
+  // Tall Gothic window on West State Wing + lush green ivy climbing the corner (like Photo 1!)
+  px(ctx, 286, 158, 28, 52, '#574c40');
+  px(ctx, 290, 162, 20, 44, '#c79748');
+  px(ctx, 299, 162, 2, 44, '#3d332a');
+  px(ctx, 290, 182, 20, 2, '#3d332a');
+  px(ctx, 256, 250, 16, 110, '#2a522d');
+  px(ctx, 260, 264, 12, 92, '#3b703d');
+
+  // B2. Central Great Hall & Main Castle Entrance Range (x=336..696)
+  drawAshlarBlockArea(ctx, 336, 132, 360, 308, '#96836a', '#ad997c', '#7c6b55', '#4f4437', 16, 8);
+  // Pitched dark slate roof & Tudor brick chimneys behind crenellated parapet
+  px(ctx, 352, 106, 328, 26, '#4a3d45');
+  px(ctx, 366, 98, 300, 10, '#5c4c57');
+  for (const chX of [394, 476, 622]) {
     px(ctx, chX, 76, 14, 34, '#7d463b');
     px(ctx, chX - 2, 74, 18, 4, '#99594b');
   }
-  // Crenellated curtain parapet along Great Hall range
-  for (let cx = 186; cx < 490; cx += 22) {
-    px(ctx, cx, 120, 12, 12, '#877b6f');
-    px(ctx, cx, 120, 12, 3, '#a19486');
+  for (let cx = 338; cx < 696; cx += 22) {
+    px(ctx, cx, 120, 12, 12, '#ad997c');
+    px(ctx, cx, 120, 12, 3, '#c7b395');
   }
   // Grand tall pointed Gothic lancet & mullioned Great Hall windows with warm candlelight glow!
-  for (const wx of [220, 286, 352, 418]) {
-    px(ctx, wx - 2, 166, 32, 62, '#4f4640');
-    px(ctx, wx + 4, 158, 20, 10, '#4f4640');
-    px(ctx, wx + 2, 170, 24, 54, '#2a3c5c');
-    px(ctx, wx + 4, 174, 20, 48, '#c79748'); // warm candlelit interior glass!
-    px(ctx, wx + 13, 170, 2, 54, '#362e2a');
-    px(ctx, wx + 2, 194, 24, 2, '#362e2a');
-    px(ctx, wx + 2, 210, 24, 2, '#362e2a');
+  for (const wx of [362, 424, 608, 650]) {
+    px(ctx, wx - 2, 166, 30, 62, '#574c40');
+    px(ctx, wx + 4, 158, 18, 10, '#574c40');
+    px(ctx, wx + 2, 170, 22, 54, '#2a3c5c');
+    px(ctx, wx + 4, 174, 18, 48, '#c79748');
+    px(ctx, wx + 12, 170, 2, 54, '#362e2a');
+    px(ctx, wx + 2, 194, 22, 2, '#362e2a');
+    px(ctx, wx + 2, 210, 22, 2, '#362e2a');
   }
 
-  // C) The Grand Barbican Gatehouse (Center, x=492..616 â€” Twin projecting turrets & arched portcullis!)
-  drawAshlarBlockArea(ctx, 492, 96, 124, 344, '#6b6158', '#80756b', '#544c45', '#36302c', 14, 8);
-  // Twin flanking octagonal Gatehouse turrets
-  drawAshlarBlockArea(ctx, 484, 78, 34, 362, '#786d63', '#8c8075', '#5e554d', '#3a3430', 10, 7);
-  drawAshlarBlockArea(ctx, 590, 78, 34, 362, '#786d63', '#8c8075', '#5e554d', '#3a3430', 10, 7);
-  for (const tx of [480, 586]) {
-    px(ctx, tx, 72, 42, 8, '#8f8378');
-    for (let cx = tx; cx < tx + 40; cx += 14) {
-      px(ctx, cx, 62, 8, 10, '#9c8f83');
-    }
+  // Grand Central Main Castle Doorway (x=504..604 — sole entrance into the Cutaway Castle!)
+  drawAshlarBlockArea(ctx, 504, 114, 100, 326, '#8a775f', '#a18c72', '#70604c', '#4a3f34', 14, 8);
+  for (let cx = 504; cx < 604; cx += 18) {
+    px(ctx, cx, 102, 11, 12, '#ab977a');
+    px(ctx, cx, 102, 11, 3, '#c7b395');
   }
-  // Gatehouse center crenellations & Gilded Bear & Ragged Staff Crest above the main portal!
-  for (let cx = 522; cx < 588; cx += 16) {
-    px(ctx, cx, 86, 10, 10, '#8a7e73');
-  }
+  // Upper State Window & Gilded Bear & Ragged Staff Crest above Main Doorway
+  px(ctx, 536, 156, 36, 56, '#574c40');
+  px(ctx, 540, 160, 28, 48, '#c79748');
+  px(ctx, 553, 160, 2, 48, '#362e2a');
+  px(ctx, 540, 182, 28, 2, '#362e2a');
   px(ctx, 540, 326, 28, 22, '#3b241c');
   px(ctx, 542, 328, 24, 18, '#a82234');
-  px(ctx, 548, 331, 12, 12, '#f2c85b'); // Warwick heraldic crest!
-  // Grand Arched Main Gatehouse Portal (x=518..590) with raised iron portcullis teeth & wall torches!
-  px(ctx, 518, 362, 72, 78, '#47403c');
+  px(ctx, 548, 331, 12, 12, '#f2c85b');
+  // Grand Arched Main Castle Portal (x=518..590) with raised portcullis & wall torches
+  px(ctx, 518, 362, 72, 78, '#574c40');
   px(ctx, 526, 372, 56, 68, '#1a141c');
   for (let pxX = 530; pxX < 580; pxX += 8) {
     px(ctx, pxX, 372, 3, 16, '#757f8f');
   }
   px(ctx, 526, 382, 56, 3, '#757f8f');
-  // Flickering gatehouse entrance torches
-  const tFlick = Math.sin(time * 12) > 0 ? '#fff2a6' : '#ff9f43';
   for (const tx of [512, 594]) {
     px(ctx, tx, 386, 4, 10, '#4a3525');
     px(ctx, tx - 1, 380, 6, 6, '#e85d2a');
     px(ctx, tx, 381, 4, 4, tFlick);
   }
 
-  // D) East Curtain Wall & Clarence Tower (x=624..974)
-  drawAshlarBlockArea(ctx, 624, 138, 350, 302, '#6b6159', '#7d7269', '#574e48', '#38322e', 16, 8);
-  for (let cx = 626; cx < 972; cx += 22) {
-    px(ctx, cx, 126, 12, 12, '#82776d');
-    px(ctx, cx, 126, 12, 3, '#9c9084');
+  // B3. East State Apartments Wing & Gothic Mullioned Bay Windows (x=696..934)
+  drawAshlarBlockArea(ctx, 696, 134, 192, 306, '#948168', '#ab977a', '#7a6953', '#4d4236', 16, 8);
+  for (let cx = 698; cx < 888; cx += 22) {
+    px(ctx, cx, 122, 12, 12, '#ab977a');
+    px(ctx, cx, 122, 12, 3, '#c7b395');
   }
-  // Projecting Clarence Tower midway along curtain wall
-  drawAshlarBlockArea(ctx, 766, 104, 72, 336, '#756a61', '#8a7e73', '#5c534b', '#38322e', 12, 7);
-  for (let cx = 764; cx < 838; cx += 16) {
-    px(ctx, cx, 92, 10, 12, '#8f8378');
+  // Two-story Gothic mullioned bay windows (like the right-hand range in Photo 1!)
+  for (const bx of [722, 804]) {
+    px(ctx, bx - 4, 162, 46, 56, '#574c40');
+    px(ctx, bx, 166, 38, 48, '#c79748');
+    px(ctx, bx + 12, 166, 2, 48, '#362e2a');
+    px(ctx, bx + 24, 166, 2, 48, '#362e2a');
+    px(ctx, bx, 190, 38, 2, '#362e2a');
+    // Lower story bay window
+    px(ctx, bx - 4, 240, 46, 48, '#574c40');
+    px(ctx, bx, 244, 38, 40, '#a8803c');
+    px(ctx, bx + 12, 244, 2, 40, '#362e2a');
+    px(ctx, bx + 24, 244, 2, 40, '#362e2a');
   }
-  // Royal crimson & gold banners along the East Curtain Wall
-  for (const bx of [684, 796, 902]) {
+  // East corner turret of main building (x=886..934)
+  drawAshlarBlockArea(ctx, 886, 98, 48, 342, '#8c7a62', '#a38f74', '#73634e', '#4a3f34', 12, 7);
+  px(ctx, 882, 92, 56, 7, '#ab977a');
+  for (let cx = 882; cx < 936; cx += 14) {
+    px(ctx, cx, 82, 8, 10, '#b5a184');
+  }
+  px(ctx, 908, 134, 4, 20, '#1d1822');
+
+  // ---- C) RIGHT WING: East Curtain Wall, Octagonal Turret & East Stone Gate (x=934..1106) ----
+
+  // C1. East Curtain Wall (x=934..996)
+  drawAshlarBlockArea(ctx, 934, 154, 62, 286, '#8c7a62', '#a38f74', '#73634e', '#4c4135', 14, 8);
+  px(ctx, 934, 152, 62, 4, '#b5a184');
+  for (let cx = 936; cx < 996; cx += 16) {
+    px(ctx, cx, 142, 10, 10, '#a38f74');
+    px(ctx, cx, 142, 10, 2, '#c2ae91');
+  }
+  // Royal Dudley & Warwick banners on East Curtain Wall
+  for (const [bx, col] of [
+    [950, '#a82234'],
+    [974, '#2b4d82'],
+  ] as [number, string][]) {
     const wave = Math.round(Math.sin(time * 3 + bx) * 1.5);
-    px(ctx, bx, 178, 12, 36, '#a82234');
-    px(ctx, bx + 2 + wave, 184, 8, 20, '#f2c85b');
+    px(ctx, bx, 184, 12, 34, col);
+    px(ctx, bx + 2 + wave, 190, 8, 18, '#f2c85b');
   }
 
-  // E) Guy's Tower (Far Right/East, x=974..1100 â€” Iconic 12-sided 1394 stone tower!)
-  drawAshlarBlockArea(ctx, 974, 62, 122, 378, '#70665e', '#857a70', '#59504a', '#38322e', 14, 8);
-  // 12-sided faceted shading stripes
-  px(ctx, 974, 62, 22, 378, 'rgba(24, 18, 24, 0.22)');
-  px(ctx, 1074, 62, 22, 378, 'rgba(24, 18, 24, 0.26)');
-  px(ctx, 1018, 62, 34, 378, 'rgba(255, 240, 210, 0.08)');
-  px(ctx, 968, 56, 134, 10, '#8a7e73');
-  for (let cx = 968; cx < 1100; cx += 18) {
-    px(ctx, cx, 44, 10, 12, '#968a7e');
-    px(ctx, cx, 44, 10, 3, '#b0a396');
+  // C2. Octagonal Curtain-Wall Turret (inspired by Photo 2's foreground turret, x=996..1040)
+  drawAshlarBlockArea(ctx, 996, 106, 44, 334, '#96836a', '#ad997c', '#7c6b55', '#4f4437', 10, 7);
+  px(ctx, 996, 106, 10, 334, 'rgba(24, 18, 24, 0.22)');
+  px(ctx, 1030, 106, 10, 334, 'rgba(24, 18, 24, 0.24)');
+  px(ctx, 992, 100, 52, 7, '#b09b7e');
+  for (let cx = 992; cx < 1044; cx += 13) {
+    px(ctx, cx, 90, 8, 10, '#bdab8e');
   }
-  for (const ay of [106, 178, 250]) {
-    px(ctx, 1032, ay, 5, 22, '#1d1822');
-  }
-  // Dudley blue-and-gold pennant atop Guy's Tower
-  px(ctx, 1033, 18, 3, 26, '#5e4c3b');
-  px(ctx, 1036, 20, 24, 11, '#2b4d82');
-  px(ctx, 1042 - cWave, 23, 10, 5, '#f2c85b');
+  px(ctx, 1016, 146, 4, 20, '#1d1822');
+  px(ctx, 1016, 214, 4, 20, '#1d1822');
+  // Blue-and-gold pennant atop East Turret
+  px(ctx, 1017, 68, 3, 22, '#5e4c3b');
+  px(ctx, 1020, 70, 20, 9, '#2b4d82');
+  px(ctx, 1025 - cWave, 72, 8, 4, '#f2c85b');
 
-  // 2. Lush Sunlit Forecourt Lawn & Sandy Jousting Track (y=440)
-  px(ctx, 70, 438, 1040, 16, '#3b6b38');
-  px(ctx, 70, 438, 1040, 4, '#528f4d');
-  px(ctx, 580, 438, 470, 8, '#c9a66b');
+  // C3. East Courtyard Stone Gate (walk-through portal to Outer Bailey, x=1040..1106)
+  drawAshlarBlockArea(ctx, 1040, 146, 66, 294, '#8f7d65', '#a69277', '#756550', '#4d4236', 14, 8);
+  px(ctx, 1040, 144, 66, 4, '#b5a184');
+  for (let cx = 1042; cx < 1104; cx += 16) {
+    px(ctx, cx, 134, 10, 10, '#ab977a');
+    px(ctx, cx, 134, 10, 2, '#c7b395');
+  }
+  // Pointed Gothic East Gate Archway (x=1054..1094)
+  px(ctx, 1050, 364, 48, 76, '#5e5245');
+  px(ctx, 1056, 356, 36, 12, '#5e5245');
+  px(ctx, 1054, 372, 40, 68, '#18131c');
+  px(ctx, 1060, 364, 28, 10, '#18131c');
+  for (let pxX = 1058; pxX < 1090; pxX += 6) {
+    px(ctx, pxX, 372, 2, 14, '#7a8494');
+  }
+  px(ctx, 1054, 381, 40, 2, '#7a8494');
+  for (const tx of [1045, 1098]) {
+    px(ctx, tx, 388, 3, 10, '#4a3525');
+    px(ctx, tx - 1, 382, 5, 6, '#e85d2a');
+    px(ctx, tx, 383, 3, 4, tFlick);
+  }
+
+  // 2. Lush Sunlit Courtyard Lawn, Cobbled Gate Approaches & Sandy Jousting Track (y=440)
+  px(ctx, -28, 438, 1146, 16, '#3b6b38');
+  px(ctx, -28, 438, 1146, 4, '#528f4d');
+  px(ctx, -24, 438, 76, 8, '#9c8f7d'); // cobbled approach through West Gatehouse
+  px(ctx, 1046, 438, 66, 8, '#9c8f7d'); // cobbled approach through East Gate
+  px(ctx, 580, 438, 466, 8, '#c9a66b');
 
   // 2b. 100% Opaque River Avon flowing in front of the Castle (hides underground Dungeon & Vault!)
   const isDaylight = _flags.isMorning && !_flags.isBallNight;
-  px(ctx, 50, 452, 1080, 158, isDaylight ? '#286f99' : '#162638');
-  px(ctx, 50, 452, 1080, 5, isDaylight ? '#4298c4' : '#213952');
-  for (let i = 0; i < 28; i++) {
-    const rx = 60 + ((i * 42 + Math.floor(time * (10 + (i % 3) * 3))) % 1040);
+  px(ctx, -32, 452, 1156, 158, isDaylight ? '#286f99' : '#162638');
+  px(ctx, -32, 452, 1156, 5, isDaylight ? '#4298c4' : '#213952');
+  for (let i = 0; i < 30; i++) {
+    const rx = -24 + ((i * 42 + Math.floor(time * (10 + (i % 3) * 3))) % 1140);
     const ry = 464 + (i % 6) * 18;
     const col = isDaylight ? (i % 3 === 0 ? '#c4f0ff' : '#5cb6db') : '#2a4866';
     px(ctx, rx, ry, 14, 2, col);
@@ -228,12 +367,6 @@ export function drawForecourtScene(
 
   // LIVE FULL-SIZE MOUNTED KNIGHTS JOUSTING BACK & FORTH (with breaking shields & lances!)
   drawLiveForecourtJoust(ctx, time);
-
-  // West & East Edge Signposts connecting to West Rose Gardens & Outer Bailey
-  px(ctx, 88, 408, 4, 32, '#5e3a1f');
-  px(ctx, 74, 410, 28, 9, '#b88446');
-  px(ctx, 1084, 408, 4, 32, '#5e3a1f');
-  px(ctx, 1072, 410, 28, 9, '#b88446');
 }
 
 function drawLiveForecourtJoust(ctx: CanvasRenderingContext2D, time: number): void {

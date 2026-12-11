@@ -985,15 +985,15 @@ export class GameEngine {
       if (p.x < 18) p.x = 18;
       if (p.x > interiorW - 18 - p.w) p.x = interiorW - 18 - p.w;
     } else if (this.onForecourt) {
-      if (p.x < 76) {
+      if (p.x < 4) {
         this.onForecourt = false;
-        p.x = 64;
-        this.cb.onToast('Entered West Rose Gardens! 🌹');
+        p.x = 42;
+        this.cb.onToast('Passed through the Main Gatehouse to West Rose Gardens! 🌹');
         this.saveGame();
-      } else if (p.x > 1094) {
+      } else if (p.x > 1084) {
         this.onForecourt = false;
-        p.x = 1108;
-        this.cb.onToast('Entered Outer Bailey! 🏰');
+        p.x = 1106;
+        this.cb.onToast('Passed through the East Gate to Outer Bailey! 🏰');
         this.saveGame();
       }
     } else if (prevX >= 1790) {
@@ -1007,17 +1007,17 @@ export class GameEngine {
       }
     } else {
       // On Mainland (Castle, West Rose Gardens, Hill Fort, Farm, Forest of Arden, Guy's Cliffe, Bailey & Avon Mill Wharf)
-      // When approaching Warwick Castle from the outside (West Rose Gardens or Outer Bailey) on Day 2+,
-      // seamlessly walk along the realistic exterior Castle Forecourt (enter the Cutaway via the Main Gatehouse!).
-      if (this.flags.isMorning && prevX + p.w <= 82 && p.x + p.w > 82) {
+      // When approaching Warwick Castle from West Rose Gardens or Outer Bailey on Day 2+,
+      // walk seamlessly through the Grand Gatehouse (left) or East Gate (right) into the Castle Courtyard!
+      if (this.flags.isMorning && prevX + p.w <= 64 && p.x + p.w > 64) {
         this.onForecourt = true;
-        p.x = 84;
-        this.cb.onToast('Warwick Castle Exterior — enter through the Grand Gatehouse! 🏰');
+        p.x = 18;
+        this.cb.onToast('Entered Warwick Castle Courtyard via the Grand Gatehouse! 🏰');
         this.saveGame();
       } else if (this.flags.isMorning && prevX >= 1094 && p.x < 1094) {
         this.onForecourt = true;
-        p.x = 1082;
-        this.cb.onToast('Warwick Castle Exterior — enter through the Grand Gatehouse! 🏰');
+        p.x = 1066;
+        this.cb.onToast('Entered Warwick Castle Courtyard via the East Gate! 🏰');
         this.saveGame();
       } else {
         const minWorldX = this.flags.isMorning ? -2036 : 92;
@@ -2148,32 +2148,12 @@ export class GameEngine {
         break;
       }
 
-      case 'forecourt_from_west': {
-        this.onForecourt = true;
-        this.player.x = 104;
-        this.player.y = 418;
-        sfx.pickup();
-        ctx.toast('Stepped onto the Castle Forecourt (Stables & Grand Jousting Arena)! 🐴⚔️');
-        this.saveGame();
-        break;
-      }
-
-      case 'forecourt_from_east': {
-        this.onForecourt = true;
-        this.player.x = 1044;
-        this.player.y = 418;
-        sfx.pickup();
-        ctx.toast('Stepped onto the Castle Forecourt (Grand Jousting Arena & Stables)! ⚔️🐴');
-        this.saveGame();
-        break;
-      }
-
       case 'forecourt_from_courtyard': {
         this.onForecourt = true;
-        this.player.x = 532;
+        this.player.x = 548;
         this.player.y = 418;
         sfx.pickup();
-        ctx.toast('Stepped out onto the Castle Forecourt in front of Warwick Castle! 🐴🏰');
+        ctx.toast('Stepped out through the Main Doorway into Warwick Castle Courtyard! 🏰');
         this.saveGame();
         break;
       }
