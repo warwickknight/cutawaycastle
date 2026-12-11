@@ -985,12 +985,11 @@ export class GameEngine {
       if (p.x < 18) p.x = 18;
       if (p.x > interiorW - 18 - p.w) p.x = interiorW - 18 - p.w;
     } else if (this.onForecourt) {
-      if (p.x < 4) {
+      if (p.x < -8) {
         this.onForecourt = false;
-        p.x = 42;
         this.cb.onToast('Passed through the Main Gatehouse to West Rose Gardens! 🌹');
         this.saveGame();
-      } else if (p.x > 1084) {
+      } else if (p.x > 1104) {
         this.onForecourt = false;
         p.x = 1106;
         this.cb.onToast('Passed through the East Gate to Outer Bailey! 🏰');
@@ -1009,14 +1008,13 @@ export class GameEngine {
       // On Mainland (Castle, West Rose Gardens, Hill Fort, Farm, Forest of Arden, Guy's Cliffe, Bailey & Avon Mill Wharf)
       // When approaching Warwick Castle from West Rose Gardens or Outer Bailey on Day 2+,
       // walk seamlessly through the Grand Gatehouse (left) or East Gate (right) into the Castle Courtyard!
-      if (this.flags.isMorning && prevX + p.w <= 64 && p.x + p.w > 64) {
+      if (this.flags.isMorning && prevX <= 0 && p.x > -4 && p.vx > 0) {
         this.onForecourt = true;
-        p.x = 18;
         this.cb.onToast('Entered Warwick Castle Courtyard via the Grand Gatehouse! 🏰');
         this.saveGame();
-      } else if (this.flags.isMorning && prevX >= 1094 && p.x < 1094) {
+      } else if (this.flags.isMorning && prevX >= 1100 && p.x < 1102 && p.vx < 0) {
         this.onForecourt = true;
-        p.x = 1066;
+        p.x = 1096;
         this.cb.onToast('Entered Warwick Castle Courtyard via the East Gate! 🏰');
         this.saveGame();
       } else {

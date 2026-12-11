@@ -185,6 +185,12 @@ export function renderWorld(
     drawDay3PageantProps(ctx, state.time, state.flags);
   }
 
+  const playerCenterX = state.player.x + state.player.w / 2;
+  const showCastleExterior =
+    !state.showFullCutaway &&
+    (state.onForecourt ||
+      (state.flags.isMorning && (playerCenterX < CASTLE_LEFT || playerCenterX > CASTLE_RIGHT)));
+
   if (state.onForecourt && !state.showFullCutaway) {
     // ---- FRONT-OF-CASTLE FORECOURT LAYER (Stables & Grand Jousting Arena!) ----
     drawForecourtScene(ctx, state.time, state.flags);
@@ -209,22 +215,38 @@ export function renderWorld(
       drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
     }
 
-    // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
-    drawSlidingBookcase(ctx, state.bookcaseSlide);
+    if (showCastleExterior) {
+      // Outdoors beside Warwick Castle: keep the realistic Castle exterior, Gatehouse & East Gate visible seamlessly!
+      drawForecourtScene(ctx, state.time, state.flags);
+      drawForecourtHotspots(ctx, state.flags, state.time);
+      for (const npc of FORECOURT_NPCS) {
+        if (npc.id === 'pony' && state.ridingPony) continue;
+        drawCharacter(ctx, npc.sprite, {
+          x: npc.x,
+          y: npc.y,
+          facing: npc.facing,
+          animTime: state.time + npc.x * 0.05,
+          moving: false,
+        });
+      }
+    } else {
+      // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
+      drawSlidingBookcase(ctx, state.bookcaseSlide);
 
-    // Pressure-plate flagstones & pushable oak crates
-    drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
+      // Pressure-plate flagstones & pushable oak crates
+      drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
 
-    // Secret doors & iron portcullis grate (dynamic state)
-    drawDynamicDoors(ctx, state.flags, state.time);
+      // Secret doors & iron portcullis grate (dynamic state)
+      drawDynamicDoors(ctx, state.flags, state.time);
 
-    // Secret priest-hole shadow veil until grate is unlocked
-    if (!state.flags.unlockedGrate) {
-      px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
-    }
-    // Secret Kingmaker's Vault shadow veil until Dungeon wall is opened
-    if (!state.flags.openedVaultWall) {
-      px(ctx, 422, 452, 326, 104, 'rgba(12, 8, 18, 0.78)');
+      // Secret priest-hole shadow veil until grate is unlocked
+      if (!state.flags.unlockedGrate) {
+        px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
+      }
+      // Secret Kingmaker's Vault shadow veil until Dungeon wall is opened
+      if (!state.flags.openedVaultWall) {
+        px(ctx, 422, 452, 326, 104, 'rgba(12, 8, 18, 0.78)');
+      }
     }
 
     // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet, Archery Target)
@@ -250,6 +272,7 @@ export function renderWorld(
 
     // High-res 16-bit NPCs
     for (const npc of state.npcs) {
+      if (showCastleExterior && npc.x >= CASTLE_LEFT && npc.x <= CASTLE_RIGHT) continue;
       if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
       if (npc.id === 'tom' && state.flags.freedTom && state.flags.gotFlintFuse) continue;
       if (npc.id === 'queen' && !state.flags.day2Complete) continue;
@@ -398,7 +421,7 @@ export function renderWorld(
   }
 
   // Exterior Warwick Castle stone facades covering undiscovered rooms/floors!
-  if (!state.onForecourt || state.showFullCutaway) {
+  if (!showCastleExterior || state.showFullCutaway) {
     drawRoomFacades(ctx, state.roomFacadeAlpha, state.time);
   }
 

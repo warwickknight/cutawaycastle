@@ -264,16 +264,16 @@ export function drawForecourtScene(
   }
 
   // 2. Lush Sunlit Courtyard Lawn, Cobbled Gate Approaches & Sandy Jousting Track (y=440)
-  px(ctx, -28, 438, 1146, 16, '#3b6b38');
-  px(ctx, -28, 438, 1146, 4, '#528f4d');
+  px(ctx, -24, 438, 1130, 16, '#3b6b38');
+  px(ctx, -24, 438, 1130, 4, '#528f4d');
   px(ctx, -24, 438, 76, 8, '#9c8f7d'); // cobbled approach through West Gatehouse
-  px(ctx, 1046, 438, 66, 8, '#9c8f7d'); // cobbled approach through East Gate
+  px(ctx, 1046, 438, 60, 8, '#9c8f7d'); // cobbled approach through East Gate
   px(ctx, 580, 438, 466, 8, '#c9a66b');
 
   // 2b. 100% Opaque River Avon flowing in front of the Castle (hides underground Dungeon & Vault!)
   const isDaylight = _flags.isMorning && !_flags.isBallNight;
-  px(ctx, -32, 452, 1156, 158, isDaylight ? '#286f99' : '#162638');
-  px(ctx, -32, 452, 1156, 5, isDaylight ? '#4298c4' : '#213952');
+  px(ctx, -24, 452, 1130, 158, isDaylight ? '#286f99' : '#162638');
+  px(ctx, -24, 452, 1130, 5, isDaylight ? '#4298c4' : '#213952');
   for (let i = 0; i < 30; i++) {
     const rx = -24 + ((i * 42 + Math.floor(time * (10 + (i % 3) * 3))) % 1140);
     const ry = 464 + (i % 6) * 18;
