@@ -709,11 +709,11 @@ function drawStaticRoomWalls(ctx: CanvasRenderingContext2D, room: RoomDef): void
   ) {
     // Open-air sunlit outdoor areas (sky shines straight through â€” no giant stone wall!)
     if (room.id === 'bailey') {
-      // Ethelfleda's Mound (1068 grassy Norman Motte hill!)
-      for (let mx = 0; mx < 116; mx += 4) {
-        const mh = Math.sin((mx / 116) * Math.PI) * 74;
-        px(ctx, 1296 + mx, 440 - mh, 5, mh, '#2d5431');
-        px(ctx, 1296 + mx, 440 - mh, 5, 4, '#477d46');
+      // Ethelfleda's Mound (1068 grassy Norman Motte hill — rises cleanly to crest platform at y=358!)
+      for (let mx = 0; mx < 128; mx += 4) {
+        const mh = Math.sin((mx / 128) * Math.PI) * 84;
+        px(ctx, 1288 + mx, 440 - mh, 5, mh, '#2d5431');
+        px(ctx, 1288 + mx, 440 - mh, 5, 4, '#477d46');
       }
       // Low stone bailey fence
       drawAshlarBlockArea(ctx, x, 426, w, 14, '#595366', '#6e677d', '#433e4d', '#2b2733', 12, 6);
@@ -929,13 +929,22 @@ function drawStaticPlatforms(ctx: CanvasRenderingContext2D): void {
         px(ctx, ax + 1, p.y + 4.5, Math.max(2, aw - 2), 2, isAlt ? '#7a1b24' : '#d9caa8');
       }
     } else if (p.style === 'grass_ledge') {
-      // Natural terraced grassy earthwork / mossy mound ledge!
-      px(ctx, p.x + 2, p.y + 2, p.w - 4, 4.5, '#4f3a27'); // rich soil bank
-      px(ctx, p.x + 4, p.y + 5, p.w - 8, 2.5, '#3b2b1d');
-      px(ctx, p.x, p.y, p.w, 3, '#3b733c');               // lush grass turf lip
-      px(ctx, p.x + 2, p.y, p.w - 4, 1.5, '#599c56');     // sunlit grass highlight
-      for (let gx = p.x + 6; gx < p.x + p.w - 6; gx += 12) {
-        px(ctx, gx, p.y + 3, 4, 2, '#2d5c2f');            // overhanging turf blades
+      if (p.y >= 404) {
+        // Low riverbank / island mossy earth & boulder mound anchored all the way to the ground (y=440)!
+        const dropH = Math.max(8, 440 - p.y);
+        px(ctx, p.x - 4, p.y + 4, p.w + 8, dropH - 4, '#4b4752'); // mossy boulder base
+        px(ctx, p.x, p.y + 2, p.w, dropH - 2, '#5c5763');
+        px(ctx, p.x + 2, p.y + 6, p.w - 4, dropH - 8, '#3d3942');
+        px(ctx, p.x - 2, p.y, p.w + 4, 4, '#3b733c');             // lush mossy turf cap
+        px(ctx, p.x, p.y, p.w, 2, '#599c56');
+      } else {
+        // Hillside turf terrace step embedded naturally into the mound/hill slope (no floating block!)
+        px(ctx, p.x + 2, p.y + 2, p.w - 4, 3, '#3b2b1d');         // tucked timber/earth retaining lip
+        px(ctx, p.x, p.y, p.w, 2.5, '#468245');                   // blended grass tread
+        px(ctx, p.x + 2, p.y, p.w - 4, 1.5, '#63ab5e');
+        for (let sx = p.x + 8; sx < p.x + p.w - 8; sx += 16) {
+          px(ctx, sx, p.y + 2, 3, 4, '#543822');                  // wooden terrace stakes
+        }
       }
     } else if (p.style === 'hay') {
       // Soft rounded golden haystack / straw bale top!

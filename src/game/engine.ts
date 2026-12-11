@@ -967,10 +967,11 @@ export class GameEngine {
       }
     }
 
-    // Seamless East <-> West connection when walking off the edges of the Castle Forecourt!
+    // Interior X bounds (respects wide interiors like 920px St Mary's & Beauchamp Chapel!)
     if (this.activeInterior) {
+      const interiorW = INTERIORS[this.activeInterior].width ?? 380;
       if (p.x < 18) p.x = 18;
-      if (p.x > 362 - p.w) p.x = 362 - p.w;
+      if (p.x > interiorW - 18 - p.w) p.x = interiorW - 18 - p.w;
     } else if (this.onForecourt) {
       if (p.x < 76) {
         this.onForecourt = false;
@@ -2336,6 +2337,28 @@ export class GameEngine {
           text: 'Carved from luminous English alabaster in the heart of St Mary’s 1394 Chancel, Thomas Beauchamp — veteran of Crécy and Poitiers — and his wife Katherine Mortimer are sculpted holding hands for eternity, surrounded by 36 miniature alabaster weepers.',
           choices: [{ label: 'Remarkable medieval craftsmanship! 🏛️' }],
         });
+        break;
+      }
+
+      case 'st_marys_crypt_down': {
+        this.player.x = 304;
+        this.player.y = 518;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this.player.onGround = true;
+        sfx.step();
+        this.cb.onToast('Descended into the 1123 Norman Crypt! 🕯️');
+        break;
+      }
+
+      case 'st_marys_crypt_up': {
+        this.player.x = 304;
+        this.player.y = 418;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this.player.onGround = true;
+        sfx.step();
+        this.cb.onToast("Climbed back up to St Mary's Chancel! ⛪");
         break;
       }
 
