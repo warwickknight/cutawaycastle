@@ -352,7 +352,6 @@ export const ROOMS: RoomDef[] = [
     decor: [
       { kind: 'leycester_westgate', x: 2190, y: 222, w: 94, h: 218 },
       { kind: 'leycester_hospital', x: 2284, y: 254, w: 332, h: 186 },
-      { kind: 'banner', x: 2238, y: 326, color: '#2b4d82' },
     ],
   },
   // ---- Day 2 Warwick Town Market Square (East of Lord Leycester Hospital!) ----
@@ -623,10 +622,11 @@ export const PLATFORMS: Platform[] = [
   { x: 1998, y: 358, w: 74, h: 6, oneWay: true, style: 'branch' },
 
   // Lord Leycester Hospital & West Gate Chapel: chapel balcony & jettied Tudor window ledges!
-  { x: 2198, y: 354, w: 78, h: 6, oneWay: true, style: 'window_ledge' },
-  { x: 2296, y: 384, w: 92, h: 6, oneWay: true, style: 'window_ledge' },
-  { x: 2404, y: 352, w: 108, h: 6, oneWay: true, style: 'roof_eave' },
-  { x: 2524, y: 384, w: 78, h: 6, oneWay: true, style: 'window_ledge' },
+  // Lord Leycester Hospital & West Gate Chapel: aligned flush with stone stringcourse, oak jetty beam & upper window rail!
+  { x: 2194, y: 350, w: 86, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 2288, y: 378, w: 112, h: 6, oneWay: true, style: 'wood' },
+  { x: 2396, y: 350, w: 108, h: 6, oneWay: true, style: 'wood' },
+  { x: 2480, y: 378, w: 124, h: 6, oneWay: true, style: 'wood' },
 
   // Day 2 Warwick Town Market Square: striped stall awnings & Market Cross roof eave
   { x: 2674, y: 390, w: 58, h: 6, oneWay: true, style: 'awning' },

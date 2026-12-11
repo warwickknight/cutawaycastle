@@ -548,29 +548,45 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         const gy = d.y;
         const gw = d.w ?? 94;
         const gh = d.h ?? 218;
-        // Lower 12th-century dressed sandstone West Gate piers & vaulted arch (Pip walks right through!)
+        // Lower 12th-century dressed sandstone West Gate piers
         px(ctx, gx, gy + 128, gw, gh - 128, '#8a7a65');
-        px(ctx, gx + 4, gy + 128, gw - 8, 6, '#a3927a'); // stringcourse ledge
-        px(ctx, gx + 18, gy + 150, gw - 36, gh - 150, '#292226'); // deep arched gateway tunnel
-        px(ctx, gx + 24, gy + 144, gw - 48, 12, '#292226');
-        // Stone voussoirs framing the West Gate arch
-        px(ctx, gx + 14, gy + 146, 5, gh - 146, '#6e604f');
-        px(ctx, gx + gw - 19, gy + 146, 5, gh - 146, '#6e604f');
-        px(ctx, gx + 18, gy + 140, gw - 36, 5, '#a8977e');
         // Upper Chantry Chapel of St James (perched right on top of the West Gate!)
         px(ctx, gx + 4, gy + 38, gw - 8, 90, '#968670');
-        px(ctx, gx + 4, gy + 38, 10, 90, '#7d6e5b'); // west sandstone buttress
-        px(ctx, gx + gw - 14, gy + 38, 10, 90, '#7d6e5b'); // east sandstone buttress
-        // Crenellated chapel parapet battlements
-        for (let bx = gx + 4; bx < gx + gw - 4; bx += 14) {
-          px(ctx, bx, gy + 30, 9, 8, '#aba08b');
+        // Subtle sandstone ashlar course lines across Gate & Chapel
+        for (let sy = gy + 48; sy < gy + gh - 8; sy += 14) {
+          px(ctx, sy < gy + 128 ? gx + 4 : gx, sy, sy < gy + 128 ? gw - 8 : gw, 1.5, '#7a6b58');
+        }
+        // Corner sandstone buttresses
+        px(ctx, gx + 4, gy + 38, 10, 90, '#7d6e5b');
+        px(ctx, gx + gw - 14, gy + 38, 10, 90, '#7d6e5b');
+        px(ctx, gx, gy + 128, 10, gh - 128, '#736452');
+        px(ctx, gx + gw - 10, gy + 128, 10, gh - 128, '#736452');
+        // Stringcourse stone ledge separating Gate & Chapel (y = 350)
+        px(ctx, gx + 2, gy + 128, gw - 4, 5, '#b0a087');
+        px(ctx, gx + 2, gy + 133, gw - 4, 2, '#695b4b');
+        // Pointed medieval Gothic West Gate archway tunnel (Pip walks right through!)
+        px(ctx, gx + 18, gy + 158, gw - 36, gh - 158, '#261f24');
+        px(ctx, gx + 22, gy + 150, gw - 44, 10, '#261f24');
+        px(ctx, gx + 28, gy + 144, gw - 56, 8, '#261f24');
+        px(ctx, gx + 36, gy + 140, gw - 72, 6, '#261f24');
+        // Dressed stone voussoir arch surround
+        px(ctx, gx + 14, gy + 156, 4, gh - 156, '#695b4b');
+        px(ctx, gx + gw - 18, gy + 156, 4, gh - 156, '#695b4b');
+        px(ctx, gx + 18, gy + 148, 5, 8, '#aba08b');
+        px(ctx, gx + gw - 23, gy + 148, 5, 8, '#aba08b');
+        px(ctx, gx + 26, gy + 141, gw - 52, 4, '#aba08b');
+        // Crenellated chapel parapet battlements (neatly fitted inside gx+4..gx+gw-4!)
+        for (let i = 0; i < 6; i++) {
+          px(ctx, gx + 5 + i * 15, gy + 30, 9, 8, '#aba08b');
         }
         // Tall Gothic stained-glass lancet chapel window!
-        px(ctx, gx + 31, gy + 54, 32, 54, '#241c29');
-        px(ctx, gx + 34, gy + 57, 26, 48, '#36558f');
+        px(ctx, gx + 31, gy + 54, 32, 56, '#241c29');
+        px(ctx, gx + 35, gy + 49, 24, 6, '#241c29'); // pointed Gothic lancet top
+        px(ctx, gx + 34, gy + 56, 26, 51, '#36558f');
+        px(ctx, gx + 37, gy + 52, 20, 6, '#36558f');
         px(ctx, gx + 40, gy + 64, 14, 24, '#f2c85b'); // glowing golden rose pane
-        px(ctx, gx + 46, gy + 57, 2, 48, '#1c1521'); // stone mullion
-        px(ctx, gx + 34, gy + 80, 26, 2, '#1c1521');
+        px(ctx, gx + 46, gy + 53, 2, 54, '#1c1521'); // stone mullion
+        px(ctx, gx + 34, gy + 82, 26, 2, '#1c1521');
         // Gothic Bell-Cote Turret & gilded cross finial!
         px(ctx, gx + 36, gy + 10, 22, 22, '#8c7d68');
         px(ctx, gx + 41, gy + 14, 12, 14, '#292126');
@@ -585,33 +601,42 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         const hy = d.y;
         const hw = d.w ?? 332;
         const hh = d.h ?? 186;
-        // Ground-floor sandstone plinth & timber arcade
-        px(ctx, hx, hy + 126, hw, hh - 126, '#dfd3bc');
-        px(ctx, hx, hy + hh - 16, hw, 16, '#877a68'); // sandstone base plinth
-        // First overhanging jettied upper story (extends outward with dark oak corbels!)
-        px(ctx, hx - 4, hy + 68, hw + 8, 60, '#f2ead9');
-        px(ctx, hx - 4, hy + 124, hw + 8, 5, '#332218'); // heavy oak jetty beam
-        for (let cx = hx + 6; cx < hx + hw; cx += 24) {
-          px(ctx, cx, hy + 129, 5, 7, '#332218'); // carved oak jetty corbels
+        // Ground-floor limewashed plaster & sandstone plinth
+        px(ctx, hx, hy + 126, hw, hh - 126, '#e3d8c1');
+        px(ctx, hx, hy + hh - 14, hw, 14, '#877a68'); // sandstone base plinth
+        px(ctx, hx, hy + hh - 16, hw, 2, '#a39580');
+        // Overhanging jettied upper story (projects outward with heavy oak jetty beam & carved corbels!)
+        px(ctx, hx - 4, hy + 68, hw + 8, 58, '#f5eee0');
+        px(ctx, hx - 4, hy + 124, hw + 8, 5, '#332218'); // heavy oak jetty beam (y = 378)
+        for (let cx = hx + 6; cx < hx + hw; cx += 22) {
+          px(ctx, cx, hy + 129, 5, 6, '#332218'); // carved oak jetty corbels
         }
         // Authentic dense vertical Tudor close-studding & dark-oak timber framing!
         for (let tx = hx; tx <= hx + hw; tx += 18) {
           px(ctx, tx, hy + 68, 4, 58, '#2b1c14');
-          px(ctx, tx + 2, hy + 129, 4, 42, '#332218');
+          px(ctx, tx + 2, hy + 129, 4, 41, '#332218');
         }
-        px(ctx, hx - 4, hy + 68, hw + 8, 5, '#2b1c14');
-        px(ctx, hx - 4, hy + 96, hw + 8, 4, '#2b1c14');
-        // Diagonal herringbone oak braces
-        for (let bx = hx + 20; bx < hx + hw - 24; bx += 54) {
-          px(ctx, bx, hy + 74, 4, 18, '#3b261b');
-          px(ctx, bx + 6, hy + 78, 4, 14, '#3b261b');
+        px(ctx, hx - 4, hy + 68, hw + 8, 5, '#2b1c14'); // upper wall plate
+        px(ctx, hx - 4, hy + 96, hw + 8, 4, '#2b1c14'); // mid-rail (y = 350)
+        // Diagonal Tudor corner braces under upper wall plate
+        for (const bx of [hx + 18, hx + 126, hx + 234]) {
+          px(ctx, bx + 4, hy + 74, 4, 4, '#3b261b');
+          px(ctx, bx + 8, hy + 78, 4, 4, '#3b261b');
+          px(ctx, bx + 12, hy + 82, 4, 4, '#3b261b');
         }
-        // Glowing diamond-leaded Tudor bay windows!
+        // Glowing diamond-leaded upper Tudor bay windows (aligned neatly on the y=350 mid-rail!)
         for (const wx of [hx + 34, hx + 104, hx + 196, hx + 266]) {
-          px(ctx, wx, hy + 76, 26, 20, '#241a18');
-          px(ctx, wx + 2, hy + 78, 22, 16, '#f5d27a');
-          px(ctx, wx + 12, hy + 78, 2, 16, '#2b1c14');
-          px(ctx, wx + 2, hy + 85, 22, 2, '#2b1c14');
+          px(ctx, wx, hy + 74, 28, 22, '#241a18');
+          px(ctx, wx + 2, hy + 76, 24, 18, '#f5d27a');
+          px(ctx, wx + 13, hy + 76, 2, 18, '#2b1c14');
+          px(ctx, wx + 2, hy + 84, 24, 2, '#2b1c14');
+        }
+        // Glowing ground-floor Tudor mullioned windows flanking the central oak archway!
+        for (const wx of [hx + 34, hx + 266]) {
+          px(ctx, wx, hy + 136, 30, 22, '#241a18');
+          px(ctx, wx + 2, hy + 138, 26, 18, '#e8bf68');
+          px(ctx, wx + 14, hy + 138, 2, 18, '#2b1c14');
+          px(ctx, wx + 2, hy + 146, 26, 2, '#2b1c14');
         }
         // Tall twisted red-brick Tudor chimneys rising solidly out of the roof valleys!
         px(ctx, hx + 100, hy + 8, 12, 62, '#8c3b30');
@@ -620,29 +645,43 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         px(ctx, hx + 216, hy + 10, 12, 60, '#8c3b30');
         px(ctx, hx + 218, hy + 12, 4, 56, '#a64b3e');
         px(ctx, hx + 214, hy + 8, 16, 4, '#a64b3e');
-        // Three steep gabled terracotta Tudor roofs & carved bargeboards!
+        // Three steep triangular half-timbered gables with terracotta tile roofs & oak bargeboards!
         const gables = [
           { gx: hx + 2, gw: 102 },
           { gx: hx + 112, gw: 108 },
           { gx: hx + 226, gw: 102 },
         ];
         for (const g of gables) {
+          // Outer pitched terracotta roof
           for (let r = 0; r < 14; r++) {
             const inset = r * 3.5;
             px(ctx, g.gx + inset, hy + 64 - r * 4.5, g.gw - inset * 2, 5, r % 2 === 0 ? '#7a332a' : '#8f3e34');
           }
-          // Cream half-timbered gable triangle inside roof
-          px(ctx, g.gx + 22, hy + 38, g.gw - 44, 30, '#f2ead9');
+          // True triangular cream plaster gable nestled cleanly INSIDE the roof pitch!
+          for (let r = 0; r < 10; r++) {
+            const inset = 12 + r * 3.6;
+            const span = g.gw - inset * 2;
+            if (span > 4) {
+              px(ctx, g.gx + inset, hy + 64 - r * 4.5, span, 5, '#f5eee0');
+              // Dark-oak bargeboard trim framing the sloped gable edges!
+              px(ctx, g.gx + inset - 3, hy + 64 - r * 4.5, 3, 5, '#2b1c14');
+              px(ctx, g.gx + inset + span, hy + 64 - r * 4.5, 3, 5, '#2b1c14');
+            }
+          }
+          // Crisp vertical king-post & tie-beam inside each triangular gable
           px(ctx, g.gx + g.gw / 2 - 2, hy + 24, 4, 44, '#2b1c14');
-          px(ctx, g.gx + 22, hy + 52, g.gw - 44, 3, '#2b1c14');
+          px(ctx, g.gx + 22, hy + 48, g.gw - 44, 3, '#2b1c14');
         }
-        // Gilded Bear & Ragged Staff Heraldic Plaque on central gable!
+        // Gilded Bear & Ragged Staff Heraldic Plaque centered on the middle gable!
         px(ctx, hx + 152, hy + 42, 28, 18, '#2b4d82');
         px(ctx, hx + 156, hy + 45, 20, 12, '#f2c85b');
-        // Arched Carved Oak Entrance Archway into the famous Courtyard (x=2864, y=396)
-        px(ctx, 2858, 386, 48, 54, '#332218');
-        px(ctx, 2864, 394, 36, 46, '#1c1416');
-        px(ctx, 2870, 390, 24, 4, '#f2c85b');
+        // Grand Carved Oak Entrance Archway into the famous Courtyard (aligned at hx+134 = 2418!)
+        const doorX = hx + 134;
+        px(ctx, doorX, hy + 132, 48, 54, '#2b1c14');       // heavy carved oak surround
+        px(ctx, doorX + 6, hy + 140, 36, 46, '#1a1216');   // recessed dark archway opening
+        px(ctx, doorX + 10, hy + 136, 28, 6, '#1a1216');   // arched top
+        px(ctx, doorX + 12, hy + 133, 24, 3, '#f2c85b');   // gilded 1571 lintel crest!
+        px(ctx, doorX - 2, hy + 182, 52, 4, '#a39580');    // worn stone threshold step
         break;
       }
       case 'st_marys_church': {
