@@ -1,4 +1,4 @@
-﻿import {
+import {
   CASTLE_BOTTOM,
   CASTLE_LEFT,
   CASTLE_RIGHT,
@@ -588,12 +588,12 @@ function drawRiverBoat(
 ): void {
   const bob = Math.round(Math.sin(time * (sailing ? 7 : 3)) * 1.5);
   const bx = Math.round(boatX);
-  const by = 432 + bob;
+  const by = 442 + bob;
 
-  // Water ripples under keel
-  px(ctx, bx - 4, 449, 60, 2, 'rgba(196, 240, 255, 0.55)');
+  // Water ripples under keel (aligned with y=454 River Avon waterline!)
+  px(ctx, bx - 4, 456, 60, 2, 'rgba(196, 240, 255, 0.55)');
   if (sailing) {
-    px(ctx, bx - 12, 447, 14, 2, 'rgba(255, 255, 255, 0.72)');
+    px(ctx, bx - 12, 455, 14, 2, 'rgba(255, 255, 255, 0.72)');
   }
   // Curved oak Tudor ferry boat hull
   px(ctx, bx, by + 4, 52, 12, '#1a1118');

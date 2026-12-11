@@ -643,7 +643,7 @@ export class GameEngine {
       const ease = t * t * (3 - 2 * t);
       this.boatX = this.boatCrossing.fromX + (this.boatCrossing.toX - this.boatCrossing.fromX) * ease;
       this.player.x = this.boatX + 20;
-      this.player.y = 418;
+      this.player.y = 428;
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.onGround = true;
