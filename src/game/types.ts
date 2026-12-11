@@ -45,7 +45,21 @@ export interface Rect {
 
 export interface Platform extends Rect {
   oneWay?: boolean;
-  style?: 'stone' | 'wood' | 'rafter' | 'table' | 'crate' | 'battlement' | 'secret_door';
+  style?:
+    | 'stone'
+    | 'wood'
+    | 'rafter'
+    | 'table'
+    | 'crate'
+    | 'battlement'
+    | 'secret_door'
+    | 'branch'
+    | 'roof_eave'
+    | 'window_ledge'
+    | 'awning'
+    | 'grass_ledge'
+    | 'hay'
+    | 'sandstone';
   solidFlag?: string; // If set, platform is solid ONLY when this flag is false (e.g. secret door)
 }
 

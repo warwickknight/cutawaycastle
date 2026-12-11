@@ -580,77 +580,77 @@ export const PLATFORMS: Platform[] = [
   { x: 472, y: 388, w: 60, h: 6, oneWay: true, style: 'rafter' },
   { x: 546, y: 362, w: 94, h: 6, oneWay: true, style: 'rafter' },
 
-  // Peacock Courtyard: fountain rim -> topiary arch -> cloister balcony (holds Silver Clasp!)
-  { x: 868, y: 414, w: 56, h: 6, oneWay: true, style: 'stone' },
-  { x: 804, y: 388, w: 52, h: 6, oneWay: true, style: 'wood' },
-  { x: 866, y: 362, w: 76, h: 6, oneWay: true, style: 'stone' },
+  // Peacock Courtyard: fountain rim -> leafy topiary -> cloister balcony (holds Silver Clasp!)
+  { x: 868, y: 414, w: 56, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 804, y: 388, w: 52, h: 6, oneWay: true, style: 'branch' },
+  { x: 866, y: 362, w: 76, h: 6, oneWay: true, style: 'window_ledge' },
 
-  // Day 2 Outer Bailey & Ethelfleda's Mound: forge -> pavilion beam -> Mound crest (holds Forged Winch Pin!)
-  { x: 1188, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
-  { x: 1244, y: 386, w: 68, h: 6, oneWay: true, style: 'rafter' },
-  { x: 1316, y: 358, w: 72, h: 6, oneWay: true, style: 'stone' },
+  // Day 2 Outer Bailey & Ethelfleda's Mound: forge roof -> pavilion awning -> grassy Mound crest (holds Forged Winch Pin!)
+  { x: 1188, y: 414, w: 54, h: 6, oneWay: true, style: 'roof_eave' },
+  { x: 1244, y: 386, w: 68, h: 6, oneWay: true, style: 'awning' },
+  { x: 1316, y: 358, w: 72, h: 6, oneWay: true, style: 'grass_ledge' },
 
-  // Day 2 Avon Castle Mill: mill porch -> waterwheel pier -> high grain loft (holds Royal Feast Basket!)
-  { x: 1472, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
-  { x: 1538, y: 386, w: 62, h: 6, oneWay: true, style: 'rafter' },
-  { x: 1478, y: 358, w: 78, h: 6, oneWay: true, style: 'rafter' },
+  // Day 2 Avon Castle Mill: mill porch eave -> waterwheel pier -> high grain loft roof (holds Royal Feast Basket!)
+  { x: 1472, y: 414, w: 54, h: 6, oneWay: true, style: 'roof_eave' },
+  { x: 1538, y: 386, w: 62, h: 6, oneWay: true, style: 'wood' },
+  { x: 1478, y: 358, w: 78, h: 6, oneWay: true, style: 'roof_eave' },
 
-  // Day 2 West Rose Gardens & Falconer's Mews: garden bench -> rose arbour -> Mews roof perch (holds Silver Lure!)
-  { x: -86, y: 414, w: 54, h: 6, oneWay: true, style: 'wood' },
-  { x: -162, y: 386, w: 66, h: 6, oneWay: true, style: 'wood' },
-  { x: -248, y: 358, w: 78, h: 6, oneWay: true, style: 'rafter' },
+  // Day 2 West Rose Gardens & Falconer's Mews: rose arbour boughs -> Mews roof eave (holds Silver Lure!)
+  { x: -86, y: 414, w: 54, h: 6, oneWay: true, style: 'branch' },
+  { x: -162, y: 386, w: 66, h: 6, oneWay: true, style: 'branch' },
+  { x: -248, y: 358, w: 78, h: 6, oneWay: true, style: 'roof_eave' },
 
-  // Day 2 Old Hill Fort terraced earthworks climbing up to the Timber Watchtower summit!
-  { x: -468, y: 414, w: 74, h: 6, oneWay: true, style: 'stone' },
-  { x: -556, y: 386, w: 82, h: 6, oneWay: true, style: 'stone' },
-  { x: -644, y: 358, w: 84, h: 6, oneWay: true, style: 'wood' },
+  // Day 2 Old Hill Fort grassy terraced earthworks climbing up to the Timber Watchtower summit!
+  { x: -468, y: 414, w: 74, h: 6, oneWay: true, style: 'grass_ledge' },
+  { x: -556, y: 386, w: 82, h: 6, oneWay: true, style: 'grass_ledge' },
+  { x: -644, y: 358, w: 84, h: 6, oneWay: true, style: 'grass_ledge' },
   { x: -732, y: 312, w: 136, h: 6, oneWay: true, style: 'wood' },
-  { x: -704, y: 274, w: 76, h: 6, oneWay: true, style: 'rafter' },
+  { x: -704, y: 274, w: 76, h: 6, oneWay: true, style: 'roof_eave' },
 
-  // Day 2 Tudor Castle Farm: haystack -> barn loft beam -> barn roof ridge
-  { x: -920, y: 414, w: 46, h: 6, oneWay: true, style: 'wood' },
-  { x: -992, y: 386, w: 62, h: 6, oneWay: true, style: 'rafter' },
-  { x: -1076, y: 354, w: 96, h: 6, oneWay: true, style: 'rafter' },
+  // Day 2 Tudor Castle Farm: golden haystack -> barn loft window ledge -> barn roof eave
+  { x: -920, y: 414, w: 46, h: 6, oneWay: true, style: 'hay' },
+  { x: -992, y: 386, w: 62, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: -1076, y: 354, w: 96, h: 6, oneWay: true, style: 'roof_eave' },
 
-  // Day 2 Forest of Arden: oak tree boughs (home to nimble Red Squirrels!)
-  { x: -1274, y: 386, w: 84, h: 6, oneWay: true, style: 'wood' },
-  { x: -1412, y: 358, w: 98, h: 6, oneWay: true, style: 'wood' },
-  { x: -1544, y: 386, w: 76, h: 6, oneWay: true, style: 'wood' },
+  // Day 2 Forest of Arden: leafy oak tree branches (home to nimble Red Squirrels!)
+  { x: -1274, y: 386, w: 84, h: 6, oneWay: true, style: 'branch' },
+  { x: -1412, y: 358, w: 98, h: 6, oneWay: true, style: 'branch' },
+  { x: -1544, y: 386, w: 76, h: 6, oneWay: true, style: 'branch' },
 
-  // Day 2 Avon Willow Island: mossy stones -> Norman ruin arch -> Weeping Willow bough (Aurora's perch!)
-  { x: 1882, y: 414, w: 54, h: 6, oneWay: true, style: 'stone' },
-  { x: 1948, y: 386, w: 64, h: 6, oneWay: true, style: 'stone' },
-  { x: 1998, y: 358, w: 74, h: 6, oneWay: true, style: 'wood' },
+  // Day 2 Avon Willow Island: grassy bank -> mossy ruin arch -> Weeping Willow branch (Aurora's perch!)
+  { x: 1882, y: 414, w: 54, h: 6, oneWay: true, style: 'grass_ledge' },
+  { x: 1948, y: 386, w: 64, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 1998, y: 358, w: 74, h: 6, oneWay: true, style: 'branch' },
 
-  // Lord Leycester Hospital & West Gate Chapel: chapel balcony & jettied timber overhangs!
-  { x: 2198, y: 354, w: 78, h: 6, oneWay: true, style: 'stone' },
-  { x: 2296, y: 384, w: 92, h: 6, oneWay: true, style: 'wood' },
-  { x: 2404, y: 352, w: 108, h: 6, oneWay: true, style: 'wood' },
-  { x: 2524, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
+  // Lord Leycester Hospital & West Gate Chapel: chapel balcony & jettied Tudor window ledges!
+  { x: 2198, y: 354, w: 78, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 2296, y: 384, w: 92, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 2404, y: 352, w: 108, h: 6, oneWay: true, style: 'roof_eave' },
+  { x: 2524, y: 384, w: 78, h: 6, oneWay: true, style: 'window_ledge' },
 
-  // Day 2 Warwick Town Market Square: stall awnings & Market Cross roof
-  { x: 2674, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
-  { x: 2828, y: 364, w: 60, h: 6, oneWay: true, style: 'stone' },
-  { x: 2916, y: 390, w: 58, h: 6, oneWay: true, style: 'wood' },
+  // Day 2 Warwick Town Market Square: striped stall awnings & Market Cross roof eave
+  { x: 2674, y: 390, w: 58, h: 6, oneWay: true, style: 'awning' },
+  { x: 2828, y: 364, w: 60, h: 6, oneWay: true, style: 'roof_eave' },
+  { x: 2916, y: 390, w: 58, h: 6, oneWay: true, style: 'awning' },
 
-  // Guy's Cliffe Hermitage & Sandstone Caves (Far West): carved sandstone terraces!
-  { x: -1946, y: 410, w: 68, h: 6, oneWay: true, style: 'stone' },
-  { x: -1852, y: 380, w: 74, h: 6, oneWay: true, style: 'stone' },
-  { x: -1766, y: 348, w: 126, h: 6, oneWay: true, style: 'stone' },
-  { x: -1712, y: 316, w: 86, h: 6, oneWay: true, style: 'wood' },
+  // Guy's Cliffe Hermitage & Sandstone Caves (Far West): warm sandstone cliff terraces & chapel eave!
+  { x: -1946, y: 410, w: 68, h: 6, oneWay: true, style: 'sandstone' },
+  { x: -1852, y: 380, w: 74, h: 6, oneWay: true, style: 'sandstone' },
+  { x: -1766, y: 348, w: 126, h: 6, oneWay: true, style: 'sandstone' },
+  { x: -1712, y: 316, w: 86, h: 6, oneWay: true, style: 'roof_eave' },
 
-  // St Mary's Church stone buttress ledges & Beauchamp Chapel parapet
-  { x: 3188, y: 386, w: 66, h: 6, oneWay: true, style: 'stone' },
-  { x: 3376, y: 356, w: 124, h: 6, oneWay: true, style: 'stone' },
+  // St Mary's Church carved stone buttress ledges & Beauchamp Chapel parapet
+  { x: 3188, y: 386, w: 66, h: 6, oneWay: true, style: 'window_ledge' },
+  { x: 3376, y: 356, w: 124, h: 6, oneWay: true, style: 'window_ledge' },
 
-  // Warwickshire Fields: oak tree boughs & haystack perch before Kenilworth!
-  { x: 3696, y: 384, w: 78, h: 6, oneWay: true, style: 'wood' },
-  { x: 3866, y: 412, w: 46, h: 6, oneWay: true, style: 'wood' },
-  { x: 3944, y: 378, w: 84, h: 6, oneWay: true, style: 'wood' },
+  // Warwickshire Fields: leafy oak tree branches & golden haystack perch before Kenilworth!
+  { x: 3696, y: 384, w: 78, h: 6, oneWay: true, style: 'branch' },
+  { x: 3866, y: 412, w: 46, h: 6, oneWay: true, style: 'hay' },
+  { x: 3944, y: 378, w: 84, h: 6, oneWay: true, style: 'branch' },
 
-  // Kenilworth Causeway lookout platform & Gatehouse rampart
+  // Kenilworth Causeway lookout platform & Gatehouse stone rampart ledge
   { x: 4148, y: 396, w: 68, h: 6, oneWay: true, style: 'wood' },
-  { x: 4404, y: 368, w: 124, h: 6, oneWay: true, style: 'stone' },
+  { x: 4404, y: 368, w: 124, h: 6, oneWay: true, style: 'window_ledge' },
 ];
 
 export const INITIAL_CRATES: PushCrate[] = [

@@ -885,6 +885,71 @@ function drawStaticPlatforms(ctx: CanvasRenderingContext2D): void {
       }
     } else if (p.style === 'table' || p.style === 'crate') {
       px(ctx, p.x, p.y, p.w, 2.5, '#a87043');
+    } else if (p.style === 'branch') {
+      // Natural gnarled oak/willow tree branch with bark shading & leaf tufts!
+      px(ctx, p.x + 3, p.y + 1, p.w - 6, 4.5, '#4a2f1d');
+      px(ctx, p.x + 5, p.y, p.w - 10, 2, '#734b2e'); // sunlit upper bark
+      px(ctx, p.x + 1, p.y + 2, 4, 2.5, '#593923'); // tapered left twig
+      px(ctx, p.x + p.w - 5, p.y + 2, 4, 2.5, '#593923'); // tapered right twig
+      // Subtle bark knots & emerald leaf clusters sprouting along the bough
+      for (let lx = p.x + 8; lx < p.x + p.w - 12; lx += 20) {
+        px(ctx, lx, p.y - 2, 8, 3, '#2d6b38');
+        px(ctx, lx + 2, p.y - 3, 5, 2, '#479452');
+        px(ctx, lx + 9, p.y + 4, 6, 3, '#24572d');
+      }
+    } else if (p.style === 'roof_eave') {
+      // Sloped terracotta Tudor house eave / small roof overhang with timber brackets!
+      px(ctx, p.x + 2, p.y - 2, p.w - 4, 3, '#7a332a'); // upper tile course
+      px(ctx, p.x, p.y, p.w, 3.5, '#964035'); // lower shingle eave
+      for (let sx = p.x + 4; sx < p.x + p.w - 4; sx += 8) {
+        px(ctx, sx, p.y, 4, 3, '#ab4d40'); // individual terracotta tiles
+      }
+      px(ctx, p.x + 1, p.y + 3.5, p.w - 2, 2.5, '#3d2518'); // dark oak fascia beam
+      // Carved wooden support brackets underneath
+      px(ctx, p.x + 8, p.y + 6, 4, 4, '#4d2f1c');
+      px(ctx, p.x + p.w - 12, p.y + 6, 4, 4, '#4d2f1c');
+    } else if (p.style === 'window_ledge') {
+      // Carved stone/timber window sill or balcony ledge supported by sculpted corbels!
+      px(ctx, p.x - 1, p.y, p.w + 2, 2.5, '#b5ac9c'); // crisp top sill highlight
+      px(ctx, p.x, p.y + 2.5, p.w, 3, '#787064');     // molded sill body
+      px(ctx, p.x + 1, p.y + 5.5, p.w - 2, 1.5, '#47423c');
+      // Sculpted stone corbel brackets underneath
+      for (let cx = p.x + 8; cx < p.x + p.w - 8; cx += Math.max(22, Math.floor((p.w - 16) / 2))) {
+        px(ctx, cx, p.y + 6, 5, 5, '#635c52');
+        px(ctx, cx + 1, p.y + 10, 3, 2, '#47423c');
+      }
+    } else if (p.style === 'awning') {
+      // Striped scalloped Tudor market stall / pavilion canvas awning!
+      for (let ax = p.x; ax < p.x + p.w; ax += 8) {
+        const aw = Math.min(8, p.x + p.w - ax);
+        const isAlt = Math.floor((ax - p.x) / 8) % 2 === 0;
+        px(ctx, ax, p.y, aw, 4.5, isAlt ? '#a82834' : '#f2e6cf');
+        px(ctx, ax, p.y, aw, 1.5, isAlt ? '#c93846' : '#ffffff');
+        // Scalloped fabric fringe tab
+        px(ctx, ax + 1, p.y + 4.5, Math.max(2, aw - 2), 2, isAlt ? '#7a1b24' : '#d9caa8');
+      }
+    } else if (p.style === 'grass_ledge') {
+      // Natural terraced grassy earthwork / mossy mound ledge!
+      px(ctx, p.x + 2, p.y + 2, p.w - 4, 4.5, '#4f3a27'); // rich soil bank
+      px(ctx, p.x + 4, p.y + 5, p.w - 8, 2.5, '#3b2b1d');
+      px(ctx, p.x, p.y, p.w, 3, '#3b733c');               // lush grass turf lip
+      px(ctx, p.x + 2, p.y, p.w - 4, 1.5, '#599c56');     // sunlit grass highlight
+      for (let gx = p.x + 6; gx < p.x + p.w - 6; gx += 12) {
+        px(ctx, gx, p.y + 3, 4, 2, '#2d5c2f');            // overhanging turf blades
+      }
+    } else if (p.style === 'hay') {
+      // Soft rounded golden haystack / straw bale top!
+      px(ctx, p.x + 3, p.y, p.w - 6, 2.5, '#e8c56b');
+      px(ctx, p.x + 1, p.y + 2, p.w - 2, 3.5, '#c9a049');
+      px(ctx, p.x + 4, p.y + 5, p.w - 8, 1.5, '#9c7830');
+    } else if (p.style === 'sandstone') {
+      // Layered warm Warwickshire sandstone cliff terrace (Guy's Cliffe)!
+      px(ctx, p.x, p.y, p.w, 2, '#c99b6b');
+      px(ctx, p.x + 1, p.y + 2, p.w - 2, 3.5, '#9e6f46');
+      px(ctx, p.x + 3, p.y + 5.5, p.w - 6, 2, '#6e4a2c');
+      for (let sx = p.x + 10; sx < p.x + p.w - 10; sx += 18) {
+        px(ctx, sx, p.y, 6, 1.5, '#3d7042'); // tiny cliff-moss tufts
+      }
     }
   }
 }
