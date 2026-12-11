@@ -697,9 +697,12 @@ export class GameEngine {
       }
       this.saveGame();
     }
+    const pxCenter = this.player.x + this.player.w / 2;
     const isOutdoorNow =
       !this.activeInterior &&
       (this.onForecourt ||
+        pxCenter < 80 ||
+        pxCenter > 1100 ||
         room.id === 'bailey' ||
         room.id === 'mill' ||
         room.id === 'west_grounds' ||
@@ -2533,22 +2536,26 @@ export class GameEngine {
       this.cb.onToast('Dismounted Bramble the Pony. 🐴');
       return;
     }
-    const room = getRoomAt(this.player.x + this.player.w / 2, this.player.y + this.player.h / 2);
+    const pxCenter = this.player.x + this.player.w / 2;
+    const room = getRoomAt(pxCenter, this.player.y + this.player.h / 2);
     const isOutdoor =
-      this.onForecourt ||
-      room.id === 'bailey' ||
-      room.id === 'mill' ||
-      room.id === 'west_grounds' ||
-      room.id === 'hill_fort' ||
-      room.id === 'farm' ||
-      room.id === 'woods' ||
-      room.id === 'island' ||
-      room.id === 'market' ||
-      room.id === 'guys_cliffe' ||
-      room.id === 'leycester_hospital' ||
-      room.id === 'st_marys' ||
-      room.id === 'kenilworth_fields' ||
-      room.id === 'kenilworth';
+      !this.activeInterior &&
+      (this.onForecourt ||
+        pxCenter < 80 ||
+        pxCenter > 1100 ||
+        room.id === 'bailey' ||
+        room.id === 'mill' ||
+        room.id === 'west_grounds' ||
+        room.id === 'hill_fort' ||
+        room.id === 'farm' ||
+        room.id === 'woods' ||
+        room.id === 'island' ||
+        room.id === 'market' ||
+        room.id === 'guys_cliffe' ||
+        room.id === 'leycester_hospital' ||
+        room.id === 'st_marys' ||
+        room.id === 'kenilworth_fields' ||
+        room.id === 'kenilworth');
     if (!isOutdoor) {
       sfx.error();
       this.cb.onToast('Step outside onto the Forecourt or Castle Grounds to ride Bramble! 🐴');

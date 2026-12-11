@@ -321,9 +321,9 @@ export const ROOMS: RoomDef[] = [
   // ---- River Avon Island (Accessible by Royal Barge from Mill Wharf!) ----
   {
     id: 'island',
-    name: 'Avon Willow Island',
+    name: 'Avon Willow Island & Stone Bridge',
     subtitle: 'Secluded Sanctuary in the River Avon',
-    bounds: { x: 1800, y: 200, w: 320, h: 240 },
+    bounds: { x: 1740, y: 180, w: 440, h: 260 },
     wallColor: '#254236',
     wallAccent: '#325949',
     floorColor: '#365e36',

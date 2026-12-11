@@ -1382,38 +1382,67 @@ function drawStablemaster(ctx: CanvasRenderingContext2D, bob: number): void {
 }
 
 function drawPony(ctx: CanvasRenderingContext2D, time: number, moving: boolean): void {
-  const gallop = moving ? Math.round(Math.sin(time * 16) * 4) : 0;
+  const stride = moving ? Math.round(Math.sin(time * 16) * 5) : 0;
   const bob = moving ? Math.round(Math.abs(Math.sin(time * 16)) * -2) : 0;
-  // Four nimble pony legs & dark hooves
-  px(ctx, -13 + gallop, -12, 4, 12, OUT);
-  px(ctx, -12 + gallop, -11, 2, 9, '#7a4222');
-  px(ctx, -7 - gallop, -12, 4, 12, OUT);
-  px(ctx, -6 - gallop, -11, 2, 9, '#63341a');
-  px(ctx, 6 - gallop, -12, 4, 12, OUT);
-  px(ctx, 7 - gallop, -11, 2, 9, '#7a4222');
-  px(ctx, 11 + gallop, -12, 4, 12, OUT);
-  px(ctx, 12 + gallop, -11, 2, 9, '#63341a');
 
-  // Flowing chestnut tail
-  px(ctx, -19, -22 + bob, 6, 12, OUT);
-  px(ctx, -18, -21 + bob, 4, 10, '#3b2010');
+  // Back legs (darker chestnut for depth) & iron-shod dark hooves
+  px(ctx, -13 - stride, -13, 4, 11, OUT);
+  px(ctx, -12 - stride, -12, 2, 8, '#5c2e16');
+  px(ctx, -13 - stride, -3, 4, 3, '#1e171c');
+  px(ctx, 8 + stride, -13, 4, 11, OUT);
+  px(ctx, 9 + stride, -12, 2, 8, '#5c2e16');
+  px(ctx, 8 + stride, -3, 4, 3, '#1e171c');
 
-  // Plump chestnut Tudor pony body & crimson Warwick saddlecloth!
-  px(ctx, -15, -26 + bob, 31, 16, OUT);
-  px(ctx, -14, -25 + bob, 29, 14, '#8f4d26');
-  px(ctx, -12, -24 + bob, 25, 5, '#a85d30');
-  px(ctx, -6, -26 + bob, 13, 10, '#a82234'); // crimson saddlecloth
-  px(ctx, -6, -17 + bob, 13, 2, '#f2c85b'); // gold trim
+  // Flowing arched horse tail (swishes slightly when galloping!)
+  const swish = moving ? Math.round(Math.sin(time * 14) * 2) : 0;
+  px(ctx, -21, -24 + bob, 6, 5, OUT);
+  px(ctx, -23 + swish, -20 + bob, 6, 11, OUT);
+  px(ctx, -20, -23 + bob, 4, 4, '#2b160c');
+  px(ctx, -22 + swish, -19 + bob, 4, 9, '#3d2012');
 
-  // Arched neck, dark mane & friendly pony head with white blaze
-  px(ctx, 11, -36 + bob, 9, 14, OUT);
-  px(ctx, 12, -35 + bob, 7, 12, '#8f4d26');
-  px(ctx, 10, -35 + bob, 3, 10, '#3b2010'); // mane
-  px(ctx, 14, -40 + bob, 11, 8, OUT);
-  px(ctx, 15, -39 + bob, 9, 6, '#9c562c');
-  px(ctx, 21, -39 + bob, 3, 4, '#f5ebd6'); // cute white blaze on nose
-  px(ctx, 18, -38 + bob, 2, 2, '#18101a'); // eye
-  px(ctx, 14, -43 + bob, 3, 4, '#7a4222'); // perky ear
+  // Muscular chestnut horse barrel, rounded rump & strong chest
+  px(ctx, -17, -27 + bob, 34, 15, OUT);
+  px(ctx, -16, -26 + bob, 32, 13, '#8f4a24');
+  px(ctx, -15, -26 + bob, 30, 5, '#ab5d30'); // sunlit back highlight
+  px(ctx, -14, -15 + bob, 28, 2, '#6b3417'); // belly shading
+
+  // Front legs (brighter chestnut) & hooves
+  px(ctx, -15 + stride, -14, 4, 12, OUT);
+  px(ctx, -14 + stride, -13, 2, 9, '#854421');
+  px(ctx, -15 + stride, -3, 4, 3, '#1e171c');
+  px(ctx, 10 - stride, -14, 4, 12, OUT);
+  px(ctx, 11 - stride, -13, 2, 9, '#854421');
+  px(ctx, 10 - stride, -3, 4, 3, '#1e171c');
+
+  // Royal Crimson & Gold Tudor Saddlecloth + Leather Saddle & Stirrup
+  px(ctx, -8, -27 + bob, 16, 10, '#a82234');
+  px(ctx, -8, -18 + bob, 16, 2, '#f2c85b');
+  px(ctx, -6, -28 + bob, 12, 4, '#4a2614'); // leather saddle seat
+  px(ctx, -1, -24 + bob, 2, 7, '#3b1e10');  // stirrup leather
+  px(ctx, -2, -17 + bob, 4, 2, '#c8d2de');  // steel stirrup
+
+  // Forward-sloping muscular horse neck (proper horse angle, not vertical!)
+  px(ctx, 10, -34 + bob, 11, 12, OUT);
+  px(ctx, 11, -33 + bob, 9, 10, '#8f4a24');
+  px(ctx, 14, -36 + bob, 9, 8, OUT);
+  px(ctx, 15, -35 + bob, 7, 6, '#9c5229');
+  // Flowing dark mane along neck crest
+  px(ctx, 9, -35 + bob, 5, 10, '#2b160c');
+  px(ctx, 12, -37 + bob, 5, 4, '#2b160c');
+
+  // Tapered horse head, white blaze, perked ears & leather bridle!
+  px(ctx, 17, -38 + bob, 12, 7, OUT);
+  px(ctx, 18, -37 + bob, 10, 5, '#9c5229');
+  px(ctx, 24, -36 + bob, 8, 6, OUT); // extended tapered horse muzzle!
+  px(ctx, 25, -35 + bob, 6, 4, '#854421');
+  px(ctx, 28, -35 + bob, 3, 3, '#e8dcc8'); // soft white blaze & muzzle tip
+  px(ctx, 21, -36 + bob, 2, 2, '#18101a'); // bright horse eye
+  px(ctx, 16, -42 + bob, 3, 5, OUT);       // perked horse ear
+  px(ctx, 17, -41 + bob, 1.5, 3, '#7a3d1d');
+  // Leather bridle & golden bit ring
+  px(ctx, 20, -37 + bob, 2, 6, '#3b1e10');
+  px(ctx, 25, -35 + bob, 2, 4, '#3b1e10');
+  px(ctx, 25, -32 + bob, 2, 2, '#f2c85b');
 }
 
 function drawActor(ctx: CanvasRenderingContext2D, bob: number): void {
