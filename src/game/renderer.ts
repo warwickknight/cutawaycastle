@@ -543,10 +543,6 @@ function drawStaticExterior(ctx: CanvasRenderingContext2D): void {
   px(ctx, 766, 454, WORLD_WIDTH - 766, 156, '#162638');
   px(ctx, 766, 454, WORLD_WIDTH - 766, 4, '#213952');
 
-  // Open shimmering River Avon water channel between Avon Mill Wharf (1740) and Willow Island (1800)!
-  px(ctx, 1740, 436, 62, 24, '#162638');
-  px(ctx, 1740, 438, 62, 4, '#2c5478');
-
   // Castle, West Gardens, Hill Fort, Farm, Forest of Arden & Guy's Cliffe grassy embankment
   px(ctx, -2050, 440, 3794, 12, '#2b4a2e');
   px(ctx, -2046, 439, 3786, 3, '#477a48');
@@ -571,7 +567,6 @@ function drawAnimatedRiver(ctx: CanvasRenderingContext2D, time: number, isMornin
     // Bright sunlit turquoise tint over the River Avon (kept clear of Dungeon & Kingmaker's Vault!)
     px(ctx, WORLD_MIN_X, 454, 56 - WORLD_MIN_X, 156, 'rgba(42, 130, 178, 0.48)');
     px(ctx, 766, 454, WORLD_WIDTH - 766, 156, 'rgba(42, 130, 178, 0.48)');
-    px(ctx, 1740, 436, 62, 24, 'rgba(42, 130, 178, 0.56)');
   }
   for (let i = 0; i < 46; i++) {
     const rx = WORLD_MIN_X + 12 + ((i * 54 + Math.floor(time * (8 + (i % 3) * 2))) % (WORLD_WIDTH - WORLD_MIN_X - 24));
