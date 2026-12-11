@@ -613,6 +613,13 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
           px(ctx, wx + 12, hy + 78, 2, 16, '#2b1c14');
           px(ctx, wx + 2, hy + 85, 22, 2, '#2b1c14');
         }
+        // Tall twisted red-brick Tudor chimneys rising solidly out of the roof valleys!
+        px(ctx, hx + 100, hy + 8, 12, 62, '#8c3b30');
+        px(ctx, hx + 102, hy + 10, 4, 58, '#a64b3e');
+        px(ctx, hx + 98, hy + 6, 16, 4, '#a64b3e');
+        px(ctx, hx + 216, hy + 10, 12, 60, '#8c3b30');
+        px(ctx, hx + 218, hy + 12, 4, 56, '#a64b3e');
+        px(ctx, hx + 214, hy + 8, 16, 4, '#a64b3e');
         // Three steep gabled terracotta Tudor roofs & carved bargeboards!
         const gables = [
           { gx: hx + 2, gw: 102 },
@@ -629,11 +636,6 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
           px(ctx, g.gx + g.gw / 2 - 2, hy + 24, 4, 44, '#2b1c14');
           px(ctx, g.gx + 22, hy + 52, g.gw - 44, 3, '#2b1c14');
         }
-        // Tall twisted red-brick Tudor chimneys!
-        px(ctx, hx + 96, hy - 8, 12, 42, '#8c3b30');
-        px(ctx, hx + 94, hy - 10, 16, 4, '#a64b3e');
-        px(ctx, hx + 216, hy - 6, 12, 40, '#8c3b30');
-        px(ctx, hx + 214, hy - 8, 16, 4, '#a64b3e');
         // Gilded Bear & Ragged Staff Heraldic Plaque on central gable!
         px(ctx, hx + 152, hy + 42, 28, 18, '#2b4d82');
         px(ctx, hx + 156, hy + 45, 20, 12, '#f2c85b');
