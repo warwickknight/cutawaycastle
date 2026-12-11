@@ -1,4 +1,4 @@
-﻿import { GameFlags } from '../types';
+import { GameFlags } from '../types';
 import { FORECOURT_HOTSPOTS } from '../world';
 import { drawAshlarBlockArea, px } from './primitives';
 

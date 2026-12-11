@@ -119,12 +119,15 @@ export function renderWorld(
     }
 
     if (state.nearbyTarget) {
+      const halfViewW = canvasWidth / (2 * state.zoom);
       drawPromptBubble(
         ctx,
         state.nearbyTarget.x,
         state.nearbyTarget.y,
         state.nearbyTarget.label,
-        state.time
+        state.time,
+        state.cameraX - halfViewW,
+        state.cameraX + halfViewW
       );
     }
     ctx.restore();
@@ -337,8 +340,11 @@ export function renderWorld(
   }
 
   // Occasional subtle ambient Tudor chatter above NPCs in the active room (only inside Castle/Grounds)
+  const halfViewW = canvasWidth / (2 * state.zoom);
+  const viewMinX = state.cameraX - halfViewW;
+  const viewMaxX = state.cameraX + halfViewW;
   if (!state.showFullCutaway && !state.onForecourt) {
-    drawNpcChatter(ctx, state.npcs, state.roomFacadeAlpha, state.nearbyTarget, state.time, state.flags);
+    drawNpcChatter(ctx, state.npcs, state.roomFacadeAlpha, state.nearbyTarget, state.time, state.flags, viewMinX, viewMaxX);
   }
 
   // High-res 16-bit Player (Pip)
@@ -406,7 +412,9 @@ export function renderWorld(
       state.nearbyTarget.x,
       state.nearbyTarget.y,
       state.nearbyTarget.label,
-      state.time
+      state.time,
+      viewMinX,
+      viewMaxX
     );
   }
 
@@ -1714,13 +1722,33 @@ const NPC_CHATTER: Record<string, string> = {
   farmer: 'Mind the Tamworth pigs!',
 };
 
+function wrapTwoLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  if (ctx.measureText(text).width <= maxWidth) return [text];
+  const words = text.split(' ');
+  if (words.length < 2) return [text];
+  let bestIdx = 1;
+  let bestMax = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const l1 = words.slice(0, i).join(' ');
+    const l2 = words.slice(i).join(' ');
+    const m = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width);
+    if (m < bestMax) {
+      bestMax = m;
+      bestIdx = i;
+    }
+  }
+  return [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')];
+}
+
 function drawNpcChatter(
   ctx: CanvasRenderingContext2D,
   npcs: NPC[],
   alphas: Record<RoomId, number>,
   nearby: { x: number; y: number; label: string } | null,
   time: number,
-  flags: GameFlags
+  flags: GameFlags,
+  viewMinX?: number,
+  viewMaxX?: number
 ): void {
   const cycle = Math.floor(time / 4.5);
   const phase = (time % 4.5) / 4.5;
@@ -1743,20 +1771,38 @@ function drawNpcChatter(
     ) {
       continue;
     }
-    const line = NPC_CHATTER[npc.id];
+    let line = NPC_CHATTER[npc.id];
+    if (npc.id === 'falconer' && (flags.returnedFalcon || flags.trainedFalcon)) {
+      line = 'Aurora flies true and proud!';
+    }
     if (!line) continue;
     if (alphas[npc.roomId] > 0.3) continue; // Only show in currently open room
     if (nearby && Math.abs(nearby.x - npc.x) < 12) continue; // Don't overlap interact bubble
     if ((cycle + i) % 2 !== 0) continue;
 
     ctx.font = 'italic 7px monospace';
-    const tw = ctx.measureText(line).width + 8;
-    const bx = Math.round(npc.x - tw / 2);
-    const by = Math.round(npc.y - 36);
-    px(ctx, bx, by, tw, 11, 'rgba(26, 17, 25, 0.78)');
+    const maxBubbleW = viewMinX !== undefined && viewMaxX !== undefined
+      ? Math.min(92, Math.max(60, viewMaxX - viewMinX - 18))
+      : 92;
+    const lines = wrapTwoLines(ctx, line, maxBubbleW);
+    const maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const tw = Math.ceil(maxLineW) + 8;
+    const th = lines.length === 2 ? 19 : 11;
+    let bx = Math.round(npc.x - tw / 2);
+    if (viewMinX !== undefined && viewMaxX !== undefined) {
+      bx = Math.max(Math.round(viewMinX + 4), Math.min(Math.round(viewMaxX - tw - 4), bx));
+    }
+    const by = Math.round(npc.y - 36 - (lines.length === 2 ? 8 : 0));
+    px(ctx, bx, by, tw, th, 'rgba(26, 17, 25, 0.78)');
     ctx.fillStyle = '#e8d9bd';
     ctx.textAlign = 'center';
-    ctx.fillText(line, Math.round(npc.x), by + 8);
+    const textCx = Math.round(bx + tw / 2);
+    if (lines.length === 2) {
+      ctx.fillText(lines[0], textCx, by + 8);
+      ctx.fillText(lines[1], textCx, by + 16);
+    } else {
+      ctx.fillText(lines[0], textCx, by + 8);
+    }
   }
 }
 
@@ -1765,23 +1811,40 @@ function drawPromptBubble(
   x: number,
   y: number,
   label: string,
-  time: number
+  time: number,
+  viewMinX?: number,
+  viewMaxX?: number
 ): void {
   const floatY = y - 36 + Math.round(Math.sin(time * 6) * 2);
   ctx.font = 'bold 8px monospace';
   const text = `\u25C6 ${label}`;
-  const tw = ctx.measureText(text).width + 10;
-  const bx = Math.round(x - tw / 2);
-  const by = Math.round(floatY - 12);
+  const maxBubbleW = viewMinX !== undefined && viewMaxX !== undefined
+    ? Math.min(114, Math.max(72, viewMaxX - viewMinX - 18))
+    : 114;
+  const lines = wrapTwoLines(ctx, text, maxBubbleW);
+  const maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const tw = Math.ceil(maxLineW) + 10;
+  const th = lines.length === 2 ? 22 : 13;
+  let bx = Math.round(x - tw / 2);
+  if (viewMinX !== undefined && viewMaxX !== undefined) {
+    bx = Math.max(Math.round(viewMinX + 4), Math.min(Math.round(viewMaxX - tw - 4), bx));
+  }
+  const by = Math.round(floatY - th);
 
-  px(ctx, bx, by, tw, 13, 'rgba(20, 13, 24, 0.92)');
+  px(ctx, bx, by, tw, th, 'rgba(20, 13, 24, 0.92)');
   ctx.strokeStyle = '#f5c851';
   ctx.lineWidth = 1;
-  ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, 12);
+  ctx.strokeRect(bx + 0.5, by + 0.5, tw - 1, th - 1);
 
   ctx.fillStyle = '#f5c851';
   ctx.textAlign = 'center';
-  ctx.fillText(text, Math.round(x), by + 9);
+  const textCx = Math.round(bx + tw / 2);
+  if (lines.length === 2) {
+    ctx.fillText(lines[0], textCx, by + 9);
+    ctx.fillText(lines[1], textCx, by + 18);
+  } else {
+    ctx.fillText(lines[0], textCx, by + 9);
+  }
 }
 
 function getRoomFacadeCanvas(room: RoomDef): HTMLCanvasElement {
@@ -2005,12 +2068,21 @@ function drawCutawayLabels(
     const cy = room.bounds.y + 18;
     const isHidden = alphas[room.id] > 0.5;
     const label = isHidden ? '??? UNEXPLORED ???' : room.name.toUpperCase();
-    const tw = ctx.measureText(label).width + 12;
-    px(ctx, cx - tw / 2, cy - 10, tw, 14, 'rgba(18, 12, 22, 0.88)');
+    const maxW = Math.max(76, Math.min(room.bounds.w - 14, 148));
+    const lines = wrapTwoLines(ctx, label, maxW);
+    const maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const tw = Math.ceil(maxLineW) + 12;
+    const th = lines.length === 2 ? 24 : 14;
+    px(ctx, cx - tw / 2, cy - 10, tw, th, 'rgba(18, 12, 22, 0.88)');
     ctx.strokeStyle = isHidden ? '#6c6278' : '#b88446';
     ctx.lineWidth = 1;
-    ctx.strokeRect(cx - tw / 2 + 0.5, cy - 9.5, tw - 1, 13);
+    ctx.strokeRect(cx - tw / 2 + 0.5, cy - 9.5, tw - 1, th - 1);
     ctx.fillStyle = isHidden ? '#b5a8c4' : '#f5c851';
-    ctx.fillText(label, cx, cy);
+    if (lines.length === 2) {
+      ctx.fillText(lines[0], cx, cy);
+      ctx.fillText(lines[1], cx, cy + 10);
+    } else {
+      ctx.fillText(lines[0], cx, cy);
+    }
   }
 }
