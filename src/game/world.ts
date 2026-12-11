@@ -346,8 +346,8 @@ export const ROOMS: RoomDef[] = [
     floorColor: '#5e554d',
     ambientLight: 'rgba(255, 225, 160, 0.09)',
     torches: [
-      { x: 2240, y: 382 },
-      { x: 2442, y: 388 },
+      { x: 2201, y: 394 },
+      { x: 2410, y: 398 },
     ],
     decor: [
       { kind: 'leycester_westgate', x: 2190, y: 222, w: 94, h: 218 },

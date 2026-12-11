@@ -1,4 +1,4 @@
-﻿import { RoomDef } from '../types';
+import { RoomDef } from '../types';
 import { drawAshlarBlockArea, px } from './primitives';
 
 export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef): void {
