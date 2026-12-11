@@ -848,7 +848,7 @@ export const INITIAL_NPCS: NPC[] = [
   },
   {
     id: 'cat',
-    name: 'Bramble',
+    name: 'Nutmeg',
     role: 'Scullery Cat',
     sprite: 'cat',
     x: 522,

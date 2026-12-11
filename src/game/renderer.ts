@@ -1455,11 +1455,11 @@ function drawStairHint(ctx: CanvasRenderingContext2D, p: PlayerState, time: numb
 
   for (const s of STAIRCASES) {
     if (Math.abs(pxCenter - s.bottomX) <= 20 && Math.abs(pyBot - s.bottomY) <= 10) {
-      drawMiniBadge(ctx, s.bottomX, s.bottomY - 28 + bob, 'â–² Stairs');
+      drawMiniBadge(ctx, s.bottomX, s.bottomY - 28 + bob, '\u25B2 Stairs');
       return;
     }
     if (Math.abs(pxCenter - s.topX) <= 22 && Math.abs(pyBot - s.topY) <= 10) {
-      drawMiniBadge(ctx, s.topX, s.topY - 28 + bob, 'â–¼ Stairs');
+      drawMiniBadge(ctx, s.topX, s.topY - 28 + bob, '\u25BC Stairs');
       return;
     }
   }
@@ -1691,7 +1691,7 @@ function drawPromptBubble(
 ): void {
   const floatY = y - 36 + Math.round(Math.sin(time * 6) * 2);
   ctx.font = 'bold 8px monospace';
-  const text = `â—† ${label}`;
+  const text = `\u25C6 ${label}`;
   const tw = ctx.measureText(text).width + 10;
   const bx = Math.round(x - tw / 2);
   const by = Math.round(floatY - 12);

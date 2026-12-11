@@ -598,11 +598,11 @@ export function getNpcDialogue(npcId: string, ctx: StoryContext): DialogueNode {
     case 'cat': {
       flags.petCat = true;
       return {
-        speaker: 'Bramble',
+        speaker: 'Nutmeg',
         role: 'Scullery Cat',
         sprite: 'cat',
-        text: '*Purrrrr!* Bramble rubs against your boots and stares meaningfully up at the high kitchen rafters where a golden Saffron Tin glints.',
-        choices: [{ label: 'Give Bramble a chin scratch' }],
+        text: '*Purrrrr!* Nutmeg rubs against your boots and stares meaningfully up at the high kitchen rafters where a golden Saffron Tin glints.',
+        choices: [{ label: 'Give Nutmeg a chin scratch' }],
       };
     }
 
