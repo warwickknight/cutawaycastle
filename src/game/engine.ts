@@ -44,6 +44,7 @@ import {
   ROOMS,
   SILVER_GROATS,
   SLINGSHOT_TARGETS,
+  LEYCESTER_GALLERY_STAIR,
   STAIRCASES,
   STMARYS_CRYPT_STAIR,
   WORLD_HEIGHT,
@@ -488,6 +489,13 @@ export class GameEngine {
           this.interactWith({ x: 96, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' });
         }
       }
+      if (this.activeInterior === 'leycester_courtyard') {
+        const tapDist = Math.hypot(worldX - 128, worldY - 428);
+        const playerDist = Math.hypot(px - 128, py - 430);
+        if (tapDist <= 24 && playerDist <= 56) {
+          this.interactWith({ x: 128, y: 440, label: 'Master Brother Hugh', type: 'npc', id: 'brethren' });
+        }
+      }
       return;
     }
 
@@ -778,6 +786,7 @@ export class GameEngine {
 
   private getActiveStaircases(): Staircase[] {
     if (this.activeInterior === 'st_marys_chapel') return [STMARYS_CRYPT_STAIR];
+    if (this.activeInterior === 'leycester_courtyard') return [LEYCESTER_GALLERY_STAIR];
     if (this.activeInterior || this.onForecourt) return [];
     return STAIRCASES;
   }
@@ -1529,6 +1538,12 @@ export class GameEngine {
         const d = Math.hypot(96 - px, 430 - py);
         if (d < bestDist) {
           best = { x: 96, y: 440, label: 'Dean Thomas', type: 'npc', id: 'dean' };
+        }
+      }
+      if (this.activeInterior === 'leycester_courtyard') {
+        const d = Math.hypot(128 - px, 430 - py);
+        if (d < bestDist) {
+          best = { x: 128, y: 440, label: 'Master Brother Hugh', type: 'npc', id: 'brethren' };
         }
       }
       this.nearbyTarget = best;
@@ -2400,6 +2415,42 @@ export class GameEngine {
           sprite: 'dean',
           text: 'Commissioned in 1447 from John Prudde, Chief Glazier to King Henry VI at Westminster! Its upper tracery preserves rare medieval stained-glass angels playing lutes, organs, and shawms — casting jewel-toned gold, ruby, and sapphire light across the chequered marble floor.',
           choices: [{ label: 'The colours are breathtaking! ✨' }],
+        });
+        break;
+      }
+
+      case 'leycester_chapel': {
+        sfx.pickup();
+        this.cb.onOpenDialogue({
+          speaker: "St James's Chantry Chapel",
+          role: 'Perched Atop the 12th-Century West Gate',
+          sprite: 'brethren',
+          text: "Built directly over Warwick's 1123 West Gate archway, St James's Chapel has been the private chapel of the Lord Leycester Brethren since 1571. The Brethren gather here each morning in their Tudor blue cloaks & silver Bear-and-Ragged-Staff badges for daily prayer!",
+          choices: [{ label: 'What a peaceful sanctuary! ⛪' }],
+        });
+        break;
+      }
+
+      case 'leycester_guildhall': {
+        sfx.pickup();
+        this.cb.onOpenDialogue({
+          speaker: '1383 Medieval Guildhall',
+          role: 'Great Hall of the Warwick Guilds',
+          sprite: 'brethren',
+          text: 'Built in 1383 from towering Warwickshire oak beams, this soaring Guildhall was granted by Queen Elizabeth I to Robert Dudley in 1571. King James I himself will later dine in this very hall at a royal feast in 1617!',
+          choices: [{ label: 'Magnificent medieval timberwork! 🏛️' }],
+        });
+        break;
+      }
+
+      case 'leycester_garden': {
+        sfx.pickup();
+        this.cb.onOpenDialogue({
+          speaker: "Master's Old Kitchen & Knot Garden",
+          role: 'Lord Leycester Hospital · 1571',
+          sprite: 'brethren',
+          text: 'Copper kettles simmer rosemary and sage grown just outside in the Master’s walled Elizabethan Knot Garden — a tranquil oasis tucked behind Warwick’s medieval town walls.',
+          choices: [{ label: 'Smells of fresh Tudor herbs! 🌿' }],
         });
         break;
       }

@@ -9,6 +9,7 @@ import {
   PRESSURE_PLATES,
   ROOMS,
   SILVER_GROATS,
+  LEYCESTER_GALLERY_STAIR,
   SLINGSHOT_TARGETS,
   STAIRCASES,
   STMARYS_CRYPT_STAIR,
@@ -116,6 +117,8 @@ export function renderWorld(
 
     if (state.activeInterior === 'st_marys_chapel' && !state.player.onStairs) {
       drawStairHint(ctx, state.player, state.time, [STMARYS_CRYPT_STAIR]);
+    } else if (state.activeInterior === 'leycester_courtyard' && !state.player.onStairs) {
+      drawStairHint(ctx, state.player, state.time, [LEYCESTER_GALLERY_STAIR]);
     }
 
     if (state.nearbyTarget) {

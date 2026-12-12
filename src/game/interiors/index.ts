@@ -1,4 +1,5 @@
 import { GameFlags, InteriorId, PlayerState } from '../types';
+import { drawLeycesterInterior } from '../leycesterInterior';
 import { drawStMarysInterior } from '../stMarysInterior';
 import { drawOtherInterior } from './otherInteriors';
 
@@ -11,6 +12,10 @@ export function drawInteriorScene(
 ): void {
   if (id === 'st_marys_chapel') {
     drawStMarysInterior(ctx, time, flags, player);
+    return;
+  }
+  if (id === 'leycester_courtyard') {
+    drawLeycesterInterior(ctx, time, flags, player);
     return;
   }
   drawOtherInterior(ctx, id, time, flags, player);
