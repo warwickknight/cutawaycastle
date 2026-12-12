@@ -489,8 +489,8 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
   drawStoneAshlar(ctx, 0, 120, 16, 336, '#36302c', '#453e39', '#292421', '#1c1816', 8, 6);
   drawStoneAshlar(ctx, 904, 120, 16, 336, '#36302c', '#453e39', '#292421', '#1c1816', 8, 6);
   drawStoneAshlar(ctx, 0, 120, SCENE_W, 14, '#36302c', '#453e39', '#292421', '#1c1816', 14, 7);
-  drawStoneAshlar(ctx, 208, 440, 14, 120, '#36302c', '#453e39', '#292421', '#1c1816', 8, 6);
-  drawStoneAshlar(ctx, 580, 440, 14, 120, '#36302c', '#453e39', '#292421', '#1c1816', 8, 6);
+  drawStoneAshlar(ctx, 208, 456, 14, 104, '#36302c', '#453e39', '#292421', '#1c1816', 8, 6);
+  drawStoneAshlar(ctx, 580, 456, 14, 104, '#36302c', '#453e39', '#292421', '#1c1816', 8, 6);
 
   // Subtle carved architectural zone titles for heritage presentation!
   ctx.font = 'bold 7px monospace';
