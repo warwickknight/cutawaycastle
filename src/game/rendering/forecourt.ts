@@ -1,6 +1,6 @@
 import { GameFlags } from '../types';
 import { FORECOURT_HOTSPOTS } from '../world';
-import { drawAshlarBlockArea, px } from './primitives';
+import { drawAshlarBlockArea, drawHalfOpenOakDoor, px } from './primitives';
 
 export function drawForecourtScene(
   ctx: CanvasRenderingContext2D,
@@ -167,13 +167,13 @@ export function drawForecourtScene(
   px(ctx, 540, 326, 28, 22, '#3b241c');
   px(ctx, 542, 328, 24, 18, '#a82234');
   px(ctx, 548, 331, 12, 12, '#f2c85b');
-  // Grand Arched Main Castle Portal (x=518..590) with raised portcullis & wall torches
+  // Grand Arched Main Castle Portal (x=518..590) with half-open oak doors, raised portcullis & wall torches
   px(ctx, 518, 362, 72, 78, '#574c40');
-  px(ctx, 526, 372, 56, 68, '#1a141c');
+  drawHalfOpenOakDoor(ctx, 526, 372, 56, 68, true, '#d99a42');
   for (let pxX = 530; pxX < 580; pxX += 8) {
-    px(ctx, pxX, 372, 3, 16, '#757f8f');
+    px(ctx, pxX, 372, 3, 14, '#757f8f');
   }
-  px(ctx, 526, 382, 56, 3, '#757f8f');
+  px(ctx, 526, 381, 56, 3, '#757f8f');
   for (const tx of [512, 594]) {
     px(ctx, tx, 386, 4, 10, '#4a3525');
     px(ctx, tx - 1, 380, 6, 6, '#e85d2a');

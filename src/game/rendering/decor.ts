@@ -1,5 +1,5 @@
 import { RoomDef } from '../types';
-import { drawAshlarBlockArea, px } from './primitives';
+import { drawAshlarBlockArea, drawHalfOpenOakDoor, px } from './primitives';
 
 export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef): void {
   for (const d of room.decor) {
@@ -319,9 +319,9 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         px(ctx, d.x + 6, d.y + 26, 6, bh - 26, '#54331d');
         px(ctx, d.x + bw - 12, d.y + 26, 6, bh - 26, '#54331d');
         px(ctx, d.x + 6, d.y + 58, bw - 12, 5, '#54331d');
-        // Double wooden barn doors & hayloft window
-        px(ctx, d.x + bw / 2 - 18, d.y + 62, 36, 34, '#6e4527');
-        px(ctx, d.x + bw / 2 - 1, d.y + 62, 2, 34, '#362113');
+        // Half-open double wooden barn doors & hayloft window
+        px(ctx, d.x + bw / 2 - 20, d.y + 60, 40, 36, '#422816');
+        drawHalfOpenOakDoor(ctx, d.x + bw / 2 - 18, d.y + 62, 36, 34, true, '#d9a441');
         px(ctx, d.x + bw / 2 - 10, d.y + 34, 20, 18, '#2b1b12');
         px(ctx, d.x + bw / 2 - 8, d.y + 46, 16, 6, '#d9b259'); // hay peeking out!
         // Golden thatched roof
@@ -537,9 +537,9 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
           px(ctx, wx + 8, d.y + 54, 2, 30, '#1c141e');
           px(ctx, wx + 2, d.y + 68, 14, 2, '#1c141e');
         }
-        // Grand arched Kenilworth Castle Entrance Portal
+        // Grand arched Kenilworth Castle Entrance Portal with half-open oak doors!
         px(ctx, d.x + 68, d.y + gh - 72, 60, 72, '#592924');
-        px(ctx, d.x + 76, d.y + gh - 64, 44, 64, '#1f151c');
+        drawHalfOpenOakDoor(ctx, d.x + 76, d.y + gh - 64, 44, 64, true, '#d99a42');
         px(ctx, d.x + 86, d.y + gh - 84, 24, 14, '#f2c85b'); // Leicester's gilded Bear crest!
         break;
       }
@@ -676,11 +676,11 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         // Gilded Bear & Ragged Staff Heraldic Plaque centered on the middle gable!
         px(ctx, hx + 152, hy + 42, 28, 18, '#2b4d82');
         px(ctx, hx + 156, hy + 45, 20, 12, '#f2c85b');
-        // Grand Carved Oak Entrance Archway into the famous Courtyard (aligned at hx+134 = 2418!)
+        // Grand Carved Oak Entrance Archway into the famous Courtyard (half-open oak doors at hx+134 = 2418!)
         const doorX = hx + 134;
         px(ctx, doorX, hy + 132, 48, 54, '#2b1c14');       // heavy carved oak surround
-        px(ctx, doorX + 6, hy + 140, 36, 46, '#1a1216');   // recessed dark archway opening
-        px(ctx, doorX + 10, hy + 136, 28, 6, '#1a1216');   // arched top
+        px(ctx, doorX + 10, hy + 136, 28, 6, '#24181c');   // arched top
+        drawHalfOpenOakDoor(ctx, doorX + 6, hy + 140, 36, 42, true, '#e0a94c');
         px(ctx, doorX + 12, hy + 133, 24, 3, '#f2c85b');   // gilded 1571 lintel crest!
         px(ctx, doorX - 2, hy + 182, 52, 4, '#a39580');    // worn stone threshold step
         break;
@@ -727,9 +727,9 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
           px(ctx, wx + 7, sy + 184, 8, 14, '#f2c85b');
           px(ctx, wx + 10, sy + 177, 2, wh - 6, '#1c1521');
         }
-        // Carved South Porch Entrance Doorway (x=3266, y=396)
+        // Carved South Porch Entrance Doorway with half-open Gothic oak church doors (x=3266, y=396)
         px(ctx, 3260, 384, 50, 56, '#7a705f');
-        px(ctx, 3266, 392, 38, 48, '#241a1d');
+        drawHalfOpenOakDoor(ctx, 3266, 392, 38, 48, true, '#e8be66');
         px(ctx, 3272, 388, 26, 4, '#f2c85b');
 
         // 3. The Exquisite Beauchamp Chapel (east wing, x=sx+272..sx+436, completed 1464!)
@@ -869,10 +869,11 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         for (let r = 0; r < 10; r++) {
           px(ctx, d.x - 4 + r * 4, d.y + 22 - r * 2.4, mw + 8 - r * 8, 3, r % 2 === 0 ? '#572831' : '#6e343f');
         }
-        // Mill window & arched doorway
+        // Mill window & half-open oak mill doorway
         px(ctx, d.x + 14, d.y + 34, 18, 16, '#2b2029');
         px(ctx, d.x + 16, d.y + 36, 14, 12, '#d9a43b');
-        px(ctx, d.x + 62, d.y + 64, 20, 32, '#3d2415');
+        px(ctx, d.x + 60, d.y + 62, 24, 34, '#3d2415');
+        drawHalfOpenOakDoor(ctx, d.x + 62, d.y + 64, 20, 32, false, '#d99a42');
         break;
       }
     }
