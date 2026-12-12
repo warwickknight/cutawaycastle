@@ -227,14 +227,20 @@ export function renderWorld(
     }
   }
 
-  if (state.onForecourt && !state.showFullCutaway) {
-    // ---- FRONT-OF-CASTLE FORECOURT LAYER (Stables & Grand Jousting Arena!) ----
-    drawForecourtScene(ctx, state.time, state.flags);
-    drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, true);
-    drawSilverGroats(ctx, state.collectedGroatIds, state.time, true);
-    drawForecourtHotspots(ctx, state.flags, state.time);
-    drawPebbles(ctx, state.pebbles);
+  // Dynamic room decor (hearth flames, forge fire, cauldron steam, swinging bell, torches, light shafts)
+  for (const room of ROOMS) {
+    if (showCastleExterior && room.bounds.x >= CASTLE_LEFT && room.bounds.x < CASTLE_RIGHT) continue;
+    drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
+  }
 
+  if (showCastleExterior) {
+    // Realistic Warwick Castle Exterior, Courtyard, Stables, Stage & Live Jousting Arena!
+    drawForecourtScene(ctx, state.time, state.flags);
+    if (state.onForecourt) {
+      drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, true);
+      drawSilverGroats(ctx, state.collectedGroatIds, state.time, true);
+    }
+    drawForecourtHotspots(ctx, state.flags, state.time);
     for (const npc of FORECOURT_NPCS) {
       if (npc.id === 'pony' && state.ridingPony) continue;
       drawCharacter(ctx, npc.sprite, {
@@ -246,153 +252,152 @@ export function renderWorld(
       });
     }
   } else {
-    // Dynamic room decor (hearth flames, cauldron steam, swinging bell, torches, light shafts)
-    for (const room of ROOMS) {
-      drawAnimatedRoomDecor(ctx, room, state.time, state.flags);
+    // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
+    drawSlidingBookcase(ctx, state.bookcaseSlide);
+
+    // Pressure-plate flagstones & pushable oak crates
+    drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
+
+    // Secret doors & iron portcullis grate (dynamic state)
+    drawDynamicDoors(ctx, state.flags, state.time);
+
+    // Secret priest-hole shadow veil until grate is unlocked
+    if (!state.flags.unlockedGrate) {
+      px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
     }
-
-    if (showCastleExterior) {
-      // Outdoors beside Warwick Castle: keep the realistic Castle exterior, Gatehouse & East Gate visible seamlessly!
-      drawForecourtScene(ctx, state.time, state.flags);
-      drawForecourtHotspots(ctx, state.flags, state.time);
-      for (const npc of FORECOURT_NPCS) {
-        if (npc.id === 'pony' && state.ridingPony) continue;
-        drawCharacter(ctx, npc.sprite, {
-          x: npc.x,
-          y: npc.y,
-          facing: npc.facing,
-          animTime: state.time + npc.x * 0.05,
-          moving: false,
-        });
-      }
-    } else {
-      // Secret sliding bookcase in Queen's Solar + hidden Tudor relic alcove
-      drawSlidingBookcase(ctx, state.bookcaseSlide);
-
-      // Pressure-plate flagstones & pushable oak crates
-      drawPressurePlatesAndCrates(ctx, state.crates, state.flags);
-
-      // Secret doors & iron portcullis grate (dynamic state)
-      drawDynamicDoors(ctx, state.flags, state.time);
-
-      // Secret priest-hole shadow veil until grate is unlocked
-      if (!state.flags.unlockedGrate) {
-        px(ctx, 350, 332, 86, 108, 'rgba(12, 8, 18, 0.62)');
-      }
-      // Secret Kingmaker's Vault shadow veil until Dungeon wall is opened
-      if (!state.flags.openedVaultWall) {
-        px(ctx, 422, 452, 326, 104, 'rgba(12, 8, 18, 0.78)');
-      }
+    // Secret Kingmaker's Vault shadow veil until Dungeon wall is opened
+    if (!state.flags.openedVaultWall) {
+      px(ctx, 422, 452, 326, 104, 'rgba(12, 8, 18, 0.78)');
     }
+  }
 
-    // Interactive hotspots (skip castle-interior hotspots like forecourt_from_courtyard when showing Castle exterior!)
-    drawHotspots(ctx, state.flags, state.time, showCastleExterior);
+  // Interactive hotspots (skip castle-interior hotspots when showing Castle exterior!)
+  drawHotspots(ctx, state.flags, state.time, showCastleExterior);
 
-    // Queen Elizabeth I's Gilded Royal Carriage & Tournament Bunting in Outer Bailey
-    if (state.flags.isMorning) {
-      drawTournamentBunting(ctx, state.time);
-    }
+  // Queen Elizabeth I's Gilded Royal Carriage & Tournament Bunting in Outer Bailey
+  if (state.flags.isMorning && !isInsideCastle) {
+    drawTournamentBunting(ctx, state.time);
+  }
+  if (!isInsideCastle) {
     if (state.flags.day2Complete && !state.flags.kenilworthComplete) {
       drawRoyalCarriage(ctx, state.time, 1192);
     } else if (state.flags.kenilworthComplete) {
       drawRoyalCarriage(ctx, state.time, 4324);
     }
+  }
 
-    // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
+  // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
+  if (!state.onForecourt) {
     drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, false, showCastleExterior);
     drawSilverGroats(ctx, state.collectedGroatIds, state.time, false, showCastleExterior);
-    if (state.flags.isMorning) {
-      drawSlingshotTargets(ctx, state.flags, state.time);
-    }
-    drawPebbles(ctx, state.pebbles);
+  }
+  if (state.flags.isMorning && !isInsideCastle) {
+    drawSlingshotTargets(ctx, state.flags, state.time);
+  }
+  drawPebbles(ctx, state.pebbles);
 
-    // High-res 16-bit NPCs
-    for (const npc of state.npcs) {
-      if (showCastleExterior && npc.x >= CASTLE_LEFT && npc.x <= CASTLE_RIGHT) continue;
-      if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
-      if (npc.id === 'tom' && state.flags.freedTom && state.flags.gotFlintFuse) continue;
-      if (npc.id === 'queen' && !state.flags.day2Complete) continue;
-      if (npc.id === 'archer' && !state.flags.isMorning) continue;
-      if (npc.id === 'falconer' && !state.flags.isMorning) continue;
-      if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
-      if (npc.id === 'owen' && !state.flags.isMorning) continue;
-      if (npc.id === 'farmer' && !state.flags.isMorning) continue;
-      if (npc.id === 'knight' && !state.flags.isDay3) continue;
-      if (npc.id === 'hermit' && !state.flags.isMorning) continue;
-      if (npc.id === 'brethren' && !state.flags.isMorning) continue;
-      if (npc.id === 'dean' && !state.flags.isMorning) continue;
-      if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !state.flags.isMorning) continue;
-      if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
-      if (
-        (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
-        !state.flags.isBallNight
-      ) {
-        continue;
-      }
-      if (npc.id === 'mask_violet' && state.flags.unmaskedSaboteur) continue;
-      if (
-        npc.id === 'falcon' &&
-        (!state.flags.isMorning ||
-          state.flags.trainedFalcon ||
-          (state.flags.rescuedFalcon && !state.flags.returnedFalcon))
-      ) {
-        continue;
-      }
-      const drawX =
-        npc.id === 'falcon' && state.flags.returnedFalcon
-          ? -124
-          : npc.id === 'queen' && state.flags.kenilworthComplete
-            ? 4496
-            : npc.id === 'queen' && state.flags.isBallNight
-              ? 644
-              : npc.x;
-      const drawY =
-        npc.id === 'falcon' && state.flags.returnedFalcon
-          ? 416
-          : npc.id === 'queen' && state.flags.kenilworthComplete
-            ? 440
-            : npc.id === 'queen' && state.flags.isBallNight
-              ? 320
-              : npc.y;
-      if (npc.id === 'falcon' && state.flags.returnedFalcon) {
-        // Wooden falconer's hawk perch beside Aldous
-        px(ctx, -126, 416, 4, 24, '#5e3a22');
-        px(ctx, -132, 415, 16, 3, '#7d4f2c');
-      }
-      drawCharacter(ctx, npc.sprite, {
-        x: drawX,
-        y: drawY,
-        facing: npc.facing,
-        animTime: state.time + npc.x * 0.05,
-        moving: Boolean(npc.patrolSpeed),
-        holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
+  // High-res 16-bit NPCs (includes neighboring Outer Bailey & West Rose Gardens NPCs when standing near Forecourt edges!)
+  for (const npc of state.npcs) {
+    if (showCastleExterior && npc.x >= CASTLE_LEFT && npc.x <= CASTLE_RIGHT) continue;
+    if (isInsideCastle && (npc.x < CASTLE_LEFT || npc.x > CASTLE_RIGHT)) continue;
+    if (npc.id === 'spy' && state.flags.confrontedSpy) continue;
+    if (npc.id === 'tom' && state.flags.freedTom && state.flags.gotFlintFuse) continue;
+    if (npc.id === 'queen' && !state.flags.day2Complete) continue;
+    if (npc.id === 'archer' && !state.flags.isMorning) continue;
+    if (npc.id === 'falconer' && !state.flags.isMorning) continue;
+    if (npc.id === 'pedlar' && !state.flags.isMorning) continue;
+    if (npc.id === 'owen' && !state.flags.isMorning) continue;
+    if (npc.id === 'farmer' && !state.flags.isMorning) continue;
+    if (npc.id === 'knight' && !state.flags.isDay3) continue;
+    if (npc.id === 'hermit' && !state.flags.isMorning) continue;
+    if (npc.id === 'brethren' && !state.flags.isMorning) continue;
+    if (npc.id === 'dean' && !state.flags.isMorning) continue;
+    if ((npc.id === 'kenilworth_guard' || npc.id === 'leicester') && !state.flags.isMorning) continue;
+    if ((npc.id === 'baker' || npc.id === 'tailor' || npc.id === 'butcher') && !state.flags.isMorning) continue;
+    if (
+      (npc.id === 'minstrel' || npc.id === 'mask_red' || npc.id === 'mask_green' || npc.id === 'mask_violet') &&
+      !state.flags.isBallNight
+    ) {
+      continue;
+    }
+    if (npc.id === 'mask_violet' && state.flags.unmaskedSaboteur) continue;
+    if (
+      npc.id === 'falcon' &&
+      (!state.flags.isMorning ||
+        state.flags.trainedFalcon ||
+        (state.flags.rescuedFalcon && !state.flags.returnedFalcon))
+    ) {
+      continue;
+    }
+
+    // Master Rowan live archery routine: draw longbow -> loose arrow into bullseye -> walk over & collect -> walk back!
+    if (npc.id === 'archer') {
+      const arch = getArcherCycle(state.time);
+      drawCharacter(ctx, 'archer', {
+        x: arch.x,
+        y: npc.y,
+        facing: arch.facing,
+        animTime: state.time * (arch.moving ? 1.5 : 0.8),
+        moving: arch.moving,
       });
+      drawArcherBowAndArrow(ctx, arch, state.time);
+      continue;
     }
 
-    // Tudor Farm livestock & Forest of Arden wildlife!
-    if (state.flags.isMorning) {
-      for (const animal of state.wildlife) {
-        if (animal.respawnTimer > 0) continue;
-        drawCharacter(ctx, animal.kind, {
-          x: animal.x,
-          y: animal.y,
-          facing: animal.facing,
-          animTime: state.time + animal.x * 0.08,
-          moving: animal.stunTimer <= 0,
-        });
-        // Spinning golden stars above flushed Squirrel/Rabbit ready for Aurora's swoop!
-        if (animal.stunTimer > 0) {
-          for (let s = 0; s < 3; s++) {
-            const a = state.time * 7 + (s * Math.PI * 2) / 3;
-            px(
-              ctx,
-              animal.x + Math.cos(a) * 8 - 1,
-              animal.y - 16 + Math.sin(a) * 3,
-              2.5,
-              2.5,
-              '#fff4b8'
-            );
-          }
+    const drawX =
+      npc.id === 'falcon' && state.flags.returnedFalcon
+        ? -124
+        : npc.id === 'queen' && state.flags.kenilworthComplete
+          ? 4496
+          : npc.id === 'queen' && state.flags.isBallNight
+            ? 644
+            : npc.x;
+    const drawY =
+      npc.id === 'falcon' && state.flags.returnedFalcon
+        ? 416
+        : npc.id === 'queen' && state.flags.kenilworthComplete
+          ? 440
+          : npc.id === 'queen' && state.flags.isBallNight
+            ? 320
+            : npc.y;
+    if (npc.id === 'falcon' && state.flags.returnedFalcon) {
+      // Wooden falconer's hawk perch beside Aldous
+      px(ctx, -126, 416, 4, 24, '#5e3a22');
+      px(ctx, -132, 415, 16, 3, '#7d4f2c');
+    }
+    drawCharacter(ctx, npc.sprite, {
+      x: drawX,
+      y: drawY,
+      facing: npc.facing,
+      animTime: state.time + npc.x * 0.05,
+      moving: Boolean(npc.patrolSpeed),
+      holdingKey: npc.id === 'raven' && !state.flags.fedRaven,
+    });
+  }
+
+  // Tudor Farm livestock & Forest of Arden wildlife!
+  if (state.flags.isMorning && !isInsideCastle) {
+    for (const animal of state.wildlife) {
+      if (animal.respawnTimer > 0) continue;
+      drawCharacter(ctx, animal.kind, {
+        x: animal.x,
+        y: animal.y,
+        facing: animal.facing,
+        animTime: state.time + animal.x * 0.08,
+        moving: animal.stunTimer <= 0,
+      });
+      // Spinning golden stars above flushed Squirrel/Rabbit ready for Aurora's swoop!
+      if (animal.stunTimer > 0) {
+        for (let s = 0; s < 3; s++) {
+          const a = state.time * 7 + (s * Math.PI * 2) / 3;
+          px(
+            ctx,
+            animal.x + Math.cos(a) * 8 - 1,
+            animal.y - 16 + Math.sin(a) * 3,
+            2.5,
+            2.5,
+            '#fff4b8'
+          );
         }
       }
     }
@@ -1556,6 +1561,89 @@ function drawHotspots(
       px(ctx, h.x - 6, h.y + 14, 4, 10, '#5e3a1f');
       px(ctx, h.x - 6, h.y + 10 + flick, 4, 4, '#ffcf54');
     }
+  }
+}
+
+function getArcherCycle(time: number): {
+  x: number;
+  facing: 1 | -1;
+  moving: boolean;
+  phase: 'aim' | 'flight' | 'stuck' | 'walk_to' | 'pull' | 'walk_back';
+  t: number;
+} {
+  const cyc = time % 5.4;
+  if (cyc < 1.3) {
+    return { x: 1294, facing: 1, moving: false, phase: 'aim', t: cyc / 1.3 };
+  }
+  if (cyc < 1.75) {
+    return { x: 1294, facing: 1, moving: false, phase: 'flight', t: (cyc - 1.3) / 0.45 };
+  }
+  if (cyc < 2.8) {
+    return { x: 1294, facing: 1, moving: false, phase: 'stuck', t: (cyc - 1.75) / 1.05 };
+  }
+  if (cyc < 3.75) {
+    const p = (cyc - 2.8) / 0.95;
+    return { x: 1294 + p * 38, facing: 1, moving: true, phase: 'walk_to', t: p };
+  }
+  if (cyc < 4.2) {
+    return { x: 1332, facing: 1, moving: false, phase: 'pull', t: (cyc - 3.75) / 0.45 };
+  }
+  const p = (cyc - 4.2) / 1.2;
+  return { x: 1332 - p * 38, facing: -1, moving: true, phase: 'walk_back', t: p };
+}
+
+function drawArcherBowAndArrow(
+  ctx: CanvasRenderingContext2D,
+  arch: ReturnType<typeof getArcherCycle>,
+  time: number
+): void {
+  // Draw Master Rowan's Tudor yew longbow when aiming / shooting
+  if (arch.phase === 'aim' || arch.phase === 'flight') {
+    const bx = Math.round(arch.x + 7);
+    const by = 420;
+    // Curved yew bow stave
+    px(ctx, bx, by - 8, 2, 16, '#8a582c');
+    px(ctx, bx - 1, by - 9, 2, 3, '#b57b43');
+    px(ctx, bx - 1, by + 6, 2, 3, '#b57b43');
+    // Pulled bowstring (taut during aim, straight on release!)
+    const pull = arch.phase === 'aim' ? Math.round(arch.t * 4) : 0;
+    ctx.strokeStyle = '#e8dcc4';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 8);
+    ctx.lineTo(bx - 1 - pull, by);
+    ctx.lineTo(bx, by + 8);
+    ctx.stroke();
+    // Nocked arrow being drawn back!
+    if (arch.phase === 'aim') {
+      px(ctx, bx - 1 - pull, by - 0.5, 11, 1.5, '#d9b57e');
+      px(ctx, bx + 9 - pull, by - 1, 2, 2.5, '#d5e0ed'); // steel arrowhead
+      px(ctx, bx - 2 - pull, by - 1.5, 3, 3, '#f5f2e6'); // white goose-feather fletching
+    }
+  }
+
+  // Arrow flying smoothly into the Tudor Archery Target bullseye (x=1350, y=420)!
+  if (arch.phase === 'flight') {
+    const ax = 1304 + arch.t * 46;
+    const ay = 420 - Math.sin(arch.t * Math.PI) * 4;
+    px(ctx, ax - 8, ay - 0.5, 11, 1.5, '#d9b57e');
+    px(ctx, ax + 2, ay - 1, 2.5, 2.5, '#d5e0ed');
+    px(ctx, ax - 10, ay - 1.5, 3, 3, '#f5f2e6');
+  } else if (arch.phase === 'stuck' || arch.phase === 'walk_to') {
+    // Arrow embedded in the target bullseye with subtle impact quiver!
+    const quiver = arch.phase === 'stuck' && arch.t < 0.25 ? Math.round(Math.sin(time * 48) * 1) : 0;
+    px(ctx, 1341, 419.5 + quiver * 0.4, 10, 1.5, '#d9b57e');
+    px(ctx, 1339, 418.5 + quiver * 0.6, 3, 3, '#f5f2e6');
+    // Tiny golden impact spark right on hit!
+    if (arch.phase === 'stuck' && arch.t < 0.18) {
+      px(ctx, 1350, 417, 2, 2, '#fff4a3');
+      px(ctx, 1352, 421, 2, 2, '#f5c851');
+    }
+  } else if (arch.phase === 'pull' || arch.phase === 'walk_back') {
+    // Arrow held in Rowan's hand as he pulls it free and walks back to his mark!
+    const hx = arch.facing === 1 ? arch.x + 5 : arch.x - 11;
+    px(ctx, hx, 424, 9, 1.5, '#d9b57e');
+    px(ctx, hx + (arch.facing === 1 ? 0 : 7), 423, 2.5, 3, '#f5f2e6');
   }
 }
 

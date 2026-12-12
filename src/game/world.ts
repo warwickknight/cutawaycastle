@@ -579,9 +579,9 @@ export const PLATFORMS: Platform[] = [
   { x: 804, y: 388, w: 52, h: 6, oneWay: true, style: 'branch' },
   { x: 866, y: 362, w: 76, h: 6, oneWay: true, style: 'window_ledge' },
 
-  // Day 2 Outer Bailey & Ethelfleda's Mound: forge roof -> pavilion awning -> grassy Mound crest (holds Forged Winch Pin!)
-  { x: 1188, y: 414, w: 54, h: 6, oneWay: true, style: 'roof_eave' },
-  { x: 1244, y: 386, w: 68, h: 6, oneWay: true, style: 'awning' },
+  // Day 2 Outer Bailey & Ethelfleda's Mound: Blacksmith's forge top -> pavilion awning -> grassy Mound crest (holds Forged Winch Pin!)
+  { x: 1154, y: 400, w: 34, h: 6, oneWay: true, style: 'stone' },
+  { x: 1226, y: 386, w: 86, h: 6, oneWay: true, style: 'awning' },
   { x: 1316, y: 358, w: 72, h: 6, oneWay: true, style: 'grass_ledge' },
 
   // Day 2 Avon Castle Mill: mill porch eave -> waterwheel pier -> high grain loft roof (holds Royal Feast Basket!)

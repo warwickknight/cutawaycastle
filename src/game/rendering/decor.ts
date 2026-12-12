@@ -250,22 +250,12 @@ export function drawStaticRoomDecor(ctx: CanvasRenderingContext2D, room: RoomDef
         break;
       }
       case 'forge': {
-        // Castle Forge stone furnace, timber lean-to shelter posts (supports roof eave at x=1188..1242!), iron anvil & quench barrel
-        drawAshlarBlockArea(ctx, d.x, d.y, 32, 40, '#4f4959', '#625b6e', '#3a3542', '#231f29', 8, 5);
-        px(ctx, d.x + 6, d.y + 18, 20, 14, '#1c1218');
-        // Sturdy timber lean-to shelter posts holding up the terracotta forge canopy (x=1188..1242, y=414..440)
-        px(ctx, d.x + 38, d.y + 16, 4, 24, '#4d2f1c');
-        px(ctx, d.x + 39, d.y + 16, 2, 24, '#6e4526');
-        px(ctx, d.x + 80, d.y + 16, 4, 24, '#4d2f1c');
-        px(ctx, d.x + 81, d.y + 16, 2, 24, '#6e4526');
-        // Diagonal timber knee-braces & oak quenching barrel under the lean-to
-        px(ctx, d.x + 42, d.y + 18, 6, 3, '#5c3920');
-        px(ctx, d.x + 74, d.y + 18, 6, 3, '#5c3920');
-        px(ctx, d.x + 60, d.y + 26, 12, 14, '#5e3a22');
-        px(ctx, d.x + 60, d.y + 29, 12, 2, '#474f5c'); // iron barrel hoop
-        px(ctx, d.x + 60, d.y + 36, 12, 2, '#474f5c');
-        px(ctx, d.x + 36, d.y + 28, 14, 12, '#3d424f'); // anvil
-        px(ctx, d.x + 33, d.y + 25, 20, 5, '#697282');
+        // Castle Forge stone furnace (jumpable top at y=400!) & iron anvil
+        drawAshlarBlockArea(ctx, d.x, d.y, 34, 40, '#4f4959', '#625b6e', '#3a3542', '#231f29', 8, 5);
+        px(ctx, d.x - 1, d.y, 36, 3, '#7c748a'); // crisp stone cap ledge on top of forge
+        px(ctx, d.x + 7, d.y + 18, 20, 14, '#1c1218');
+        px(ctx, d.x + 38, d.y + 28, 14, 12, '#3d424f'); // anvil
+        px(ctx, d.x + 35, d.y + 25, 20, 5, '#697282');
         break;
       }
       case 'merchant_stall': {
