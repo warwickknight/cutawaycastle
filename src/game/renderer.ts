@@ -285,8 +285,8 @@ export function renderWorld(
       }
     }
 
-    // Interactive hotspots (Saffron tin, Cipher chest, Sconce, Royal Signet, Archery Target)
-    drawHotspots(ctx, state.flags, state.time);
+    // Interactive hotspots (skip castle-interior hotspots like forecourt_from_courtyard when showing Castle exterior!)
+    drawHotspots(ctx, state.flags, state.time, showCastleExterior);
 
     // Queen Elizabeth I's Gilded Royal Carriage & Tournament Bunting in Outer Bailey
     if (state.flags.isMorning) {
@@ -299,8 +299,8 @@ export function renderWorld(
     }
 
     // Collectible 1572 Warwick Historical Fact Scrolls & Tudor Silver Groats
-    drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, false);
-    drawSilverGroats(ctx, state.collectedGroatIds, state.time, false);
+    drawHistoryScrolls(ctx, state.collectedHistoryIds, state.time, false, showCastleExterior);
+    drawSilverGroats(ctx, state.collectedGroatIds, state.time, false, showCastleExterior);
     if (state.flags.isMorning) {
       drawSlingshotTargets(ctx, state.flags, state.time);
     }
@@ -1255,10 +1255,16 @@ function drawDynamicDoors(ctx: CanvasRenderingContext2D, flags: GameFlags, time:
   }
 }
 
-function drawHotspots(ctx: CanvasRenderingContext2D, flags: GameFlags, time: number): void {
+function drawHotspots(
+  ctx: CanvasRenderingContext2D,
+  flags: GameFlags,
+  time: number,
+  skipCastleInterior = false
+): void {
   const bob = Math.round(Math.sin(time * 4.5) * 1.5);
 
   for (const h of HOTSPOTS) {
+    if (skipCastleInterior && h.x >= CASTLE_LEFT && h.x <= CASTLE_RIGHT) continue;
     if (h.removedWhenFlag && flags[h.removedWhenFlag as keyof GameFlags]) continue;
     if (h.hiddenUntilFlag && !flags[h.hiddenUntilFlag as keyof GameFlags]) continue;
 
@@ -1559,9 +1565,9 @@ function drawTournamentBunting(ctx: CanvasRenderingContext2D, time: number): voi
   // Arc 2: Pavilion peak finial (1269, 346) -> Ethelfleda's Mound timber banner pole (1372, 334)
   const colors = ['#a82834', '#f5c851', '#2b589c', '#f5c851'];
 
-  // Carved oak wall bracket & iron ring on the Castle East Gate wall (left anchor)
-  px(ctx, 1102, 342, 6, 4, '#54351e');
-  px(ctx, 1106, 343, 3, 3, '#8f99a8');
+  // Carved oak wall bracket & iron ring flush on the outer Castle East Gate wall (x=1116)
+  px(ctx, 1112, 342, 6, 4, '#54351e');
+  px(ctx, 1116, 343, 3, 3, '#8f99a8');
 
   const drawBuntingArc = (x1: number, y1: number, x2: number, y2: number, count: number, maxSag: number, seed: number) => {
     const step = (x2 - x1) / count;
@@ -1583,7 +1589,7 @@ function drawTournamentBunting(ctx: CanvasRenderingContext2D, time: number): voi
     }
   };
 
-  drawBuntingArc(1108, 344, 1269, 346, 8, 12, 0);
+  drawBuntingArc(1118, 344, 1269, 346, 8, 12, 0);
   drawBuntingArc(1269, 346, 1372, 334, 5, 9, 8);
 
   // Fluttering Warwick crimson-and-gold banner hanging from the Mound standard cross-arm (x=1372, y=335)!
@@ -1775,12 +1781,14 @@ function drawHistoryScrolls(
   ctx: CanvasRenderingContext2D,
   collected: Set<string>,
   time: number,
-  onlyForecourt = false
+  onlyForecourt = false,
+  skipCastleInterior = false
 ): void {
   for (const card of HISTORY_CARDS) {
     if (collected.has(card.id)) continue;
     const isForecourt = card.roomId === 'forecourt';
     if (isForecourt !== onlyForecourt) continue;
+    if (skipCastleInterior && card.x >= CASTLE_LEFT && card.x <= CASTLE_RIGHT) continue;
     const bob = Math.round(Math.sin(time * 4 + card.x * 0.1) * 2);
     const sx = card.x;
     const sy = card.y + bob;
@@ -1802,12 +1810,14 @@ function drawSilverGroats(
   ctx: CanvasRenderingContext2D,
   collected: Set<string>,
   time: number,
-  onlyForecourt = false
+  onlyForecourt = false,
+  skipCastleInterior = false
 ): void {
   for (const g of SILVER_GROATS) {
     if (collected.has(g.id)) continue;
     const isForecourt = g.roomId === 'forecourt';
     if (isForecourt !== onlyForecourt) continue;
+    if (skipCastleInterior && g.x >= CASTLE_LEFT && g.x <= CASTLE_RIGHT) continue;
     const bob = Math.round(Math.sin(time * 5 + g.x * 0.08) * 2);
     const gx = g.x;
     const gy = g.y + bob;

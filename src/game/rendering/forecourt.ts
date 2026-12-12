@@ -241,10 +241,10 @@ export function drawForecourtScene(
   px(ctx, 1020, 70, 20, 9, '#2b4d82');
   px(ctx, 1025 - cWave, 72, 8, 4, '#f2c85b');
 
-  // C3. East Courtyard Stone Gate (walk-through portal to Outer Bailey, x=1040..1106)
-  drawAshlarBlockArea(ctx, 1040, 146, 66, 294, '#8f7d65', '#a69277', '#756550', '#4d4236', 14, 8);
-  px(ctx, 1040, 144, 66, 4, '#b5a184');
-  for (let cx = 1042; cx < 1104; cx += 16) {
+  // C3. East Courtyard Stone Gate (walk-through portal to Outer Bailey, x=1040..1116 — flush with Bailey edge!)
+  drawAshlarBlockArea(ctx, 1040, 146, 76, 294, '#8f7d65', '#a69277', '#756550', '#4d4236', 14, 8);
+  px(ctx, 1040, 144, 76, 4, '#b5a184');
+  for (let cx = 1042; cx < 1114; cx += 16) {
     px(ctx, cx, 134, 10, 10, '#ab977a');
     px(ctx, cx, 134, 10, 2, '#c7b395');
   }
@@ -263,22 +263,26 @@ export function drawForecourtScene(
     px(ctx, tx, 383, 3, 4, tFlick);
   }
 
-  // 2. Lush Sunlit Courtyard Lawn, Cobbled Gate Approaches & Sandy Jousting Track (y=440)
-  px(ctx, -24, 438, 1130, 16, '#3b6b38');
-  px(ctx, -24, 438, 1130, 4, '#528f4d');
-  px(ctx, -24, 438, 76, 8, '#9c8f7d'); // cobbled approach through West Gatehouse
-  px(ctx, 1046, 438, 60, 8, '#9c8f7d'); // cobbled approach through East Gate
-  px(ctx, 580, 438, 466, 8, '#c9a66b');
+  // 2. Seamless River Embankment Foundation (y=442..454, matches Outer Bailey stone slab!) + Sunlit Courtyard Lawn (y=438..442)
+  drawAshlarBlockArea(ctx, -24, 440, 1140, 14, '#524b5e', '#655d73', '#3e3847', '#26212e', 14, 6);
+  px(ctx, -24, 438, 1140, 5, '#3b6b38');
+  px(ctx, -24, 438, 1140, 2, '#528f4d');
+  px(ctx, -24, 438, 76, 5, '#9c8f7d'); // cobbled approach through West Gatehouse
+  px(ctx, 1046, 438, 70, 5, '#9c8f7d'); // cobbled approach through East Gate
+  px(ctx, 580, 438, 466, 5, '#c9a66b');
 
-  // 2b. 100% Opaque River Avon flowing in front of the Castle (hides underground Dungeon & Vault!)
+  // 2b. 100% Opaque River Avon flowing in front of the Castle — exact same colour & y=454 waterline as Outer Bailey!
   const isDaylight = _flags.isMorning && !_flags.isBallNight;
-  px(ctx, -24, 452, 1130, 158, isDaylight ? '#286f99' : '#162638');
-  px(ctx, -24, 452, 1130, 5, isDaylight ? '#4298c4' : '#213952');
+  px(ctx, -24, 454, 1140, 156, '#162638');
+  px(ctx, -24, 454, 1140, 4, '#213952');
+  if (isDaylight) {
+    px(ctx, -24, 454, 1140, 156, 'rgba(42, 130, 178, 0.48)');
+  }
   for (let i = 0; i < 30; i++) {
     const rx = -24 + ((i * 42 + Math.floor(time * (10 + (i % 3) * 3))) % 1140);
     const ry = 464 + (i % 6) * 18;
     const col = isDaylight ? (i % 3 === 0 ? '#c4f0ff' : '#5cb6db') : '#2a4866';
-    px(ctx, rx, ry, 14, 2, col);
+    px(ctx, rx, ry, 14, 1.5, col);
   }
 
   // 3. The Royal Castle Stables (West side of Forecourt, x=144..394)
