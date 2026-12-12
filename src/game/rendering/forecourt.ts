@@ -269,7 +269,7 @@ export function drawForecourtScene(
   px(ctx, -24, 438, 1140, 2, '#528f4d');
   px(ctx, -24, 438, 76, 5, '#9c8f7d'); // cobbled approach through West Gatehouse
   px(ctx, 1046, 438, 70, 5, '#9c8f7d'); // cobbled approach through East Gate
-  px(ctx, 580, 438, 466, 5, '#c9a66b');
+  px(ctx, 604, 438, 416, 5, '#c9a66b');
 
   // 2b. 100% Opaque River Avon flowing in front of the Castle — exact same colour & y=454 waterline as Outer Bailey!
   const isDaylight = _flags.isMorning && !_flags.isBallNight;
@@ -356,16 +356,22 @@ export function drawForecourtScene(
   px(ctx, 408, 430, 94, 10, '#7a4b29');
   px(ctx, 448, 386, 14, 7, '#f2c85b');
 
-  // 4. Grand Jousting Arena & Spectator Pavilions (Center-East, x=596..1026)
-  px(ctx, 606, 376, 288, 64, '#5c3920');
-  px(ctx, 616, 384, 268, 56, '#2b1b24');
-  for (let i = 0; i < 16; i++) {
-    px(ctx, 598 + i * 19, 356, 19, 18, i % 2 === 0 ? '#a82234' : '#f2c85b');
+  // 4. Grand Jousting Arena & Spectator Pavilions (Center-East, x=614..1010 — aligned cleanly with the lists!)
+  px(ctx, 614, 374, 396, 66, '#5c3920');
+  px(ctx, 622, 382, 380, 58, '#2b1b24');
+  // Vertical oak grandstand support posts
+  for (const postX of [618, 714, 810, 906, 1002]) {
+    px(ctx, postX, 374, 5, 66, '#6e4526');
   }
-  px(ctx, 620, 420, 390, 6, '#8a5934');
-  px(ctx, 620, 426, 390, 14, '#5e3a1f');
-  for (let sx = 640; sx <= 980; sx += 56) {
-    px(ctx, sx, 422, 12, 14, sx % 112 === 0 ? '#a82234' : '#2b4d82');
+  // Striped crimson & gold tournament grandstand canopy (evenly overhanging x=603..1021)
+  for (let i = 0; i < 22; i++) {
+    px(ctx, 603 + i * 19, 356, 19, 18, i % 2 === 0 ? '#a82234' : '#f2c85b');
+  }
+  // Jousting Lists wooden barrier / tilt fence (exact match x=614..1010!)
+  px(ctx, 614, 420, 396, 6, '#8a5934');
+  px(ctx, 614, 426, 396, 14, '#5e3a1f');
+  for (let sx = 636; sx <= 976; sx += 56) {
+    px(ctx, sx, 422, 12, 14, (sx - 636) % 112 === 0 ? '#a82234' : '#2b4d82');
     px(ctx, sx + 3, 425, 6, 8, '#f2c85b');
   }
 
@@ -378,9 +384,9 @@ function drawLiveForecourtJoust(ctx: CanvasRenderingContext2D, time: number): vo
   const cycle = 4.6;
   const raw = (time % (cycle * 2)) / cycle;
   const reverse = raw >= 1;
-  const p = reverse ? raw - 1 : raw; // 0..1 across the lists
-  const leftX = reverse ? 980 - p * 340 : 640 + p * 340;
-  const rightX = reverse ? 640 + p * 340 : 980 - p * 340;
+  const p = reverse ? raw - 1 : raw; // 0..1 across the lists (x=638..986, center x=812)
+  const leftX = reverse ? 986 - p * 348 : 638 + p * 348;
+  const rightX = reverse ? 638 + p * 348 : 986 - p * 348;
   const clashDist = Math.abs(leftX - rightX);
   const broken = p > 0.48;
 

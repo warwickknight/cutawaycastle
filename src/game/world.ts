@@ -1916,10 +1916,10 @@ export const FORECOURT_PLATFORMS: Platform[] = [
   { x: 144, y: 412, w: 44, h: 6, oneWay: true, style: 'wood' },
   { x: 186, y: 386, w: 66, h: 6, oneWay: true, style: 'rafter' },
   { x: 256, y: 358, w: 86, h: 6, oneWay: true, style: 'rafter' },
-  // Grand Jousting Arena Spectator Pavilion stands
-  { x: 606, y: 406, w: 72, h: 6, oneWay: true, style: 'wood' },
-  { x: 688, y: 374, w: 124, h: 6, oneWay: true, style: 'wood' },
-  { x: 822, y: 406, w: 72, h: 6, oneWay: true, style: 'wood' },
+  // Grand Jousting Arena Spectator Pavilion stands (aligned cleanly across x=614..1010)
+  { x: 622, y: 406, w: 88, h: 6, oneWay: true, style: 'wood' },
+  { x: 740, y: 374, w: 144, h: 6, oneWay: true, style: 'wood' },
+  { x: 914, y: 406, w: 88, h: 6, oneWay: true, style: 'wood' },
 ];
 
 export const FORECOURT_NPCS: NPC[] = [
