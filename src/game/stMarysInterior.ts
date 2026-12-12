@@ -463,7 +463,7 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
   // CHEQUERED PURBECK MARBLE & LIMESTONE FLOOR SLAB (y = 440..456)
   // =========================================================================
   for (let fx = 0; fx < SCENE_W; fx += 12) {
-    if (fx >= 286 && fx < 336) continue; // Crypt stairway opening
+    const isStairOpening = fx >= 286 && fx < 336;
     const isChapel = fx >= 570;
     const even = Math.floor(fx / 12) % 2 === 0;
     const col = isChapel
@@ -473,6 +473,12 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
       : even
         ? '#6e655c'
         : '#59514a';
+    if (isStairOpening) {
+      // Thin continuous flagstone landing beam across the stair opening (just like Warwick Castle's stairs!)
+      px(ctx, fx, 440, 12, 4, col);
+      px(ctx, fx, 444, 12, 1.5, '#36302c');
+      continue;
+    }
     px(ctx, fx, 440, 12, 6, col);
     px(ctx, fx, 446, 12, 10, '#36302c');
   }
@@ -494,7 +500,6 @@ function getStMarysStaticCanvas(): HTMLCanvasElement {
     [420, 152, '1394 CHOIR & CHANCEL'],
     [400, 466, '1123 NORMAN CRYPT'],
     [736, 162, '1464 BEAUCHAMP CHAPEL'],
-    [311, 434, '▼ CRYPT STAIRS'],
   ];
   for (const [lx, ly, text] of labels) {
     const tw = ctx.measureText(text).width + 10;
@@ -632,6 +637,5 @@ export function drawStMarysInterior(
   // Hide the 1123 Norman Crypt behind solid stone masonry until Pip walks down the stairs into it!
   if (!inCrypt) {
     drawStoneAshlar(ctx, 208, 456, 386, 104, '#241f26', '#2e2830', '#1c181e', '#141117', 16, 8);
-    px(ctx, 286, 456, 50, 10, '#18141a'); // subtle shadowy hint of steps descending
   }
 }
